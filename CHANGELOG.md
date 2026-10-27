@@ -16,15 +16,6 @@ Targeted at **2026b2** (tracked in the
 [roadmap](https://github.com/ltsim/cmenpy/blob/main/ROADMAP.md)).
 
 ### Added
-### Added
-- Numba is now an **optional backend**. The core install only requires NumPy;
-- The `numba` compile option controls **whether compilation takes place**:
-- Uncompiled kernels keep their specs (arguments are still auto-cast) and run
-- `cm.prepare(model)` reports uncompiled kernels as `["<python>"]`.
-- Models accept a `prepare` constructor option: `MyOptimizer(numba=True,
-- Kernels cast array-protocol arguments **automatically, even when declared
-- `from cmenpy import prange` binds numba's `prange` when the backend is
-
 
 - Composable termination criteria in `cmenpy.terminator`: `MaxEvaluation`
   (with `cm.Terminator(nfe=...)` as an alias), `MaxEpoch`, `MaxPatience`,
@@ -98,12 +89,43 @@ Targeted at **2026b2** (tracked in the
   scored with `TargetFunction.evaluate`, which now dispatches a vectorized
   target as a one-row block.
 
-## [2026b1] - unreleased
+## [2026b1] - 2026-10-21
 
 ### Added
+
+- Numba is now an **optional backend**. The core install only requires NumPy;
+  `pip install "cmenpy[numba]"` restores compilation. Declaring kernels no
+  longer imports numba: the package is probed lazily and nothing is compiled
+  unless a kernel actually asks for it.
+- The `numba` compile option controls **whether compilation takes place**:
+  `MyOptimizer(numba=True)` demands compilation (`ImportError` with an install
+  hint when numba is missing), `numba=False` runs the kernels uncompiled even
+  when numba is installed, and omitting it compiles if and only if numba is
+  available. It works on the model constructor and on each decorator
+  (`@cm.precompile(numba=False)`), with the model option winning.
+- Uncompiled kernels keep their specs (arguments are still auto-cast) and run
+  as pure NumPy/Python: `@cm.precompile` calls the plain function,
+  `@cm.vectorize` uses `numpy.vectorize`, and `@cm.reduce` uses a
+  layout-driven NumPy loop over the core signature.
+- `cm.prepare(model)` reports uncompiled kernels as `["<python>"]`.
+- Models accept a `prepare` constructor option: `MyOptimizer(numba=True,
+  prepare=True)` compiles every class kernel during instantiation — the
+  equivalent of calling `model.prepare()` right away — while `prepare=False`
+  (the default) keeps lazy compilation and `model.prepare()` still available.
+- Kernels cast array-protocol arguments **automatically, even when declared
+  without specs**: a buffer view such as `pop.X` reaches the kernel as the
+  ndarray it wraps, and a call returns a NumPy array ready for the
+  `pop.X << result` write-back. Plain arrays, NumPy scalars, lists and tuples
+  pass through untouched; declared specs still control dtype and layout.
+- `from cmenpy import prange` binds numba's `prange` when the backend is
+  installed and the builtin `range` otherwise, so `parallel` kernels stay
+  importable in both modes.
 - `cm.cast(value, dtype=None, layout="A")` is the explicit way to turn a
-
-
+  population view (`pop.X` / `pop.F`) or any array-like into a NumPy array. The
+  views expose a `to_numpy()` conversion, and kernels, comparators and buffer
+  writes unwrap them internally. Implicit casting via `np.asarray` is now
+  **deprecated** (it still works, emitting a `DeprecationWarning`) and will be
+  removed in a later release.
 - `@cm.module` turns a class into a reusable **Operator Module** (a Ruby-style
   mixin). It marks the class, materializes its `cm.Constant` annotations and
   keeps it usable as a plain base: `@cm.template class GA(Selection)` inherits
@@ -187,7 +209,7 @@ A decent and civilized version, compatible with GNU GPLv3.
 - Implementation of basic and primitive structure.
 - Population vectorization to leverage SIMD.
 
-[Unreleased]: https://github.com/ltsim/cmenpy/compare/2026b0...HEAD
-[2026b1]: https://github.com/ltsim/cmenpy/compare/2026b0...HEAD
+[Unreleased]: https://github.com/ltsim/cmenpy/compare/2026b1...HEAD
+[2026b1]: https://github.com/ltsim/cmenpy/compare/2026b0...2026b1
 [2026b0]: https://github.com/ltsim/cmenpy/compare/2026a0...2026b0
 [2026a0]: https://github.com/ltsim/cmenpy/commits/2026a0/
