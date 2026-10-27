@@ -1,6 +1,6 @@
 """Compute Metaheuristic Engine for Python (cmenpy)."""
 
-__version__ = "2026b1"
+__version__ = "2026b2"
 
 import typing
 
