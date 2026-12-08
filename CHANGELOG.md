@@ -82,6 +82,8 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- Inactive and unscored rows always rank last, so `pop.worst` no longer picks
+  an inactive row and `pop.sort` no longer starts with one under `"max"`.
 - The NFE counter now charges **one evaluation per individual scored** for
   every way `pop.compute` selects rows. A NumPy row index — what `pop.best`,
   `pop.worst` and `pop.sort` return — used to be treated as a block: it spent

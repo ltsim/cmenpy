@@ -40,28 +40,32 @@ class BufferIndex:
         """Return the indices of rows whose fitness is set (not NaN)."""
         return np.where(~np.isnan(self.__buffer[:, 0]))[0].astype(int)
 
+    def __scored(self) -> npt.NDArray[np.bool_]:
+        """Flag the rows that are active and hold a (non-NaN) fitness."""
+        scored: npt.NDArray[np.bool_] = self.__mask[:] & ~np.isnan(self.__buffer[:, 0])
+
+        return scored
+
     @property
     def sort(self) -> npt.NDArray[np.intp]:
-        """Row indices ordered best-first (respecting ``sense``)."""
-        _idx = np.argsort(self.__buffer[:, 0])
+        """Row indices ordered best-first (respecting ``sense``).
 
-        if self.__sense == "max":
-            return _idx[::-1]
+        Inactive and unscored rows come last. Ties keep the lower row first.
+        """
+        fitness = self.__buffer[:, 0]
+        key = -fitness if self.__sense == "max" else fitness
 
-        return _idx
+        # lexsort is stable and treats its last key as the primary one.
+        return np.lexsort((key, ~self.__scored()))
 
     @property
     def best(self) -> np.intp:
         """Row index of the best individual."""
-        if self.__sense == "max":
-            return typing.cast(np.intp, self.sort[-1])
-
         return typing.cast(np.intp, self.sort[0])
 
     @property
     def worst(self) -> np.intp:
-        """Row index of the worst individual."""
-        if self.__sense == "max":
-            return typing.cast(np.intp, self.sort[0])
+        """Row index of the worst active, scored individual."""
+        last = max(int(np.count_nonzero(self.__scored())), 1) - 1
 
-        return typing.cast(np.intp, self.sort[-1])
+        return typing.cast(np.intp, self.sort[last])
