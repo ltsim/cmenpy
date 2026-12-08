@@ -207,6 +207,26 @@ support types.
    :members:
 ```
 
+```{eval-rst}
+.. autoclass:: cmenpy.BaseDecoder
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Permutations
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Binaries
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Integers
+   :members:
+```
+
 ## Runtime
 
 The per-run machinery: the context handed to models, the epoch iterator, the

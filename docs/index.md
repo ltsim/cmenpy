@@ -46,6 +46,8 @@ found and its fitness.
 - **Two declaration styles.** `@cm.declare` wraps a function that drives the run;
   `@cm.template` wraps a class with `initialize`/`evolve`. Both produce the same
   `solve` contract.
+- **Combinatorial spaces.** Permutations, bit vectors and integers for tours,
+  knapsacks and schedules — see [Combinatorial problems](spaces.md).
 - **Reusable operator modules.** `@cm.module` bundles kernels, helpers and
   `cm.Constant` fields that any number of models inherit.
 - **Compiled kernels.** `@cm.precompile`, `@cm.vectorize` and `@cm.reduce` defer
@@ -82,6 +84,7 @@ benchmarks
 models/index
 population/index
 target/index
+spaces
 compile/index
 :::
 

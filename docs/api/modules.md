@@ -30,6 +30,17 @@ Documented in [Functions → Kernel decorators](functions.md#kernel-decorators),
 .. automodule:: cmenpy.compile
 ```
 
+## cmenpy.decoder
+
+Combinatorial search spaces: sampling, repair and decoding of rows.
+
+Documented in [Classes → Search space](classes.md#search-space) and
+[Functions → Search spaces](functions.md#search-spaces).
+
+```{eval-rst}
+.. automodule:: cmenpy.decoder
+```
+
 ## cmenpy.model
 
 Model declaration: the function-style `declare` and class-style `template`

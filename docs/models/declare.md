@@ -56,8 +56,7 @@ a history snapshot per epoch.
 ### `ctx`
 
 One `Context` is built **before** your function runs and lives for the whole
-run. `ctx.epoch` is therefore fixed at `0` in this style — read progress from
-the `epoch` iterator instead.
+run. `ctx.epoch` still follows the `epoch` iterator as you loop.
 
 ## Declaring and binding parameters
 
@@ -132,8 +131,7 @@ decorator's own options — see
 
 - fields: `cm.Argument` only (no `Constant`, no `Variable`);
 - state: locals/closures, no per-instance attributes;
-- no `prepare()` / compile options;
-- `ctx.epoch` is fixed at 0.
+- no `prepare()` / compile options.
 
 If you need any of these, use the [class style](template.md).
 

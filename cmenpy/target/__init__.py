@@ -1,12 +1,15 @@
 """Objective wrappers: vectorized targets and the NFE-counting `TargetFunction`."""
 
+import math
 import typing
 
 import numpy as np
 
 from cmenpy.bounds import Bounds
 from cmenpy.casting import unwrap_array
+from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType
+from cmenpy.hints.option import SenseType
 from cmenpy.hints.protocol import Target as Target
 
 
@@ -18,8 +21,7 @@ class VectorizedTarget:
     """A target that maps a whole ``(pop, ndim)`` matrix to a ``(pop,)`` vector.
 
     Marking a target as vectorized lets ``KernelBuffer.apply`` score a whole
-    population with a single call instead of ``np.apply_along_axis``, which
-    spends one Python call per individual.
+    population with a single call instead of one Python call per individual.
     """
 
     vectorized = True
@@ -65,29 +67,90 @@ class TargetFunction:
         target: The raw objective callable.
         bounds: The search space.
         max_nfe: Evaluation budget; ``None`` means unlimited.
+        sense: ``"min"`` (default) or ``"max"``; the direction of `best`.
+        space: Decoder of a combinatorial space. Rows are corrected, then
+            decoded, before the objective sees them.
 
     Attributes:
         nfe: Evaluations spent so far.
         max: The budget (``inf`` when unlimited).
         bounds: The search space.
         vectorized: Whether the target scores whole blocks.
+        best: Best ``(fitness, solution)`` scored so far, or ``None``.
     """
 
     def __init__(
-        self, target: Target, bounds: Bounds, max_nfe: int | None = None
+        self,
+        target: Target,
+        bounds: Bounds,
+        max_nfe: int | None = None,
+        sense: SenseType = "min",
+        space: BaseDecoder | None = None,
     ) -> None:
         """Wrap ``target``, counting evaluations against the ``max_nfe`` budget."""
         self.__raw = target
+        self.__space = space
         self.__vectorized = getattr(target, "vectorized", False) is True
         self.__bounds = bounds
         self.__nfe = 0
         self.__max_nfe = np.inf if max_nfe is None else max_nfe
+        self.__sense = sense
+        self.__best: tuple[float, NDArrayType] | None = None
 
+    def __offer(self, solution: NDArrayType, score: typing.Any) -> None:
+        """Keep a copy of ``solution`` if its ``score`` beats the best so far.
+
+        This runs on every evaluation, so a float score that does not improve
+        costs a single comparison.
+        """
+        if not isinstance(score, float):
+            values = np.asarray(score, dtype=float)
+
+            if values.size != 1:
+                return
+
+            score = values.item()
+
+        if self.__best is not None:
+            held = self.__best[0]
+
+            # A NaN score never compares as better.
+            if not (score < held if self.__sense == "min" else score > held):
+                return
+
+        # Ignore NaN, and calls that did not score one solution vector.
+        if math.isnan(score) or np.shape(solution) != (self.__bounds.ndim,):
+            return
+
+        self.__best = float(score), np.array(solution, dtype=float)
+
+    def __offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
+        """Offer the best of a freshly scored block to `__offer`."""
+        values = np.asarray(scores, dtype=float).reshape(-1)
+
+        if len(values) != len(rows) or np.isnan(values).all():
+            return
+
+        i = np.nanargmin(values) if self.__sense == "min" else np.nanargmax(values)
+        self.__offer(rows[i], values[i])
+
+    # REVIEW(cmenlab): no max_fe/max_time/early stop is reachable from solve(), and
+    # MaxNumberOfCalls escapes it, so the run's result is lost. A vectorized block that
+    # overshoots is also rejected whole, leaving budget unused -> add terminators
+    # (roadmap #33) that score only the rows that fit, then stop cleanly.
     def __spend(self, calls: int) -> None:
         if self.__nfe + calls > self.__max_nfe:
             raise MaxNumberOfCalls("Max number of function calls exceeded.")
 
         self.__nfe += calls
+
+    def __decode(self, x: NDArrayType) -> NDArrayType:
+        """Turn corrected rows into what the raw objective expects."""
+        return x if self.__space is None else self.__space.decode(x)
+
+    def correct(self, x: NDArrayType) -> NDArrayType:
+        """Return ``x`` repaired for the run's space (``x`` itself without one)."""
+        return x if self.__space is None else self.__space.correct(x)
 
     def __call__(self, x: NDArrayType) -> NDArrayType | typing.Any:
         """Score one individual, spending a single evaluation."""
@@ -106,20 +169,25 @@ class TargetFunction:
         Returns:
             The fitness of that individual.
         """
-        solution = unwrap_array(x)
+        solution = self.correct(unwrap_array(x))
 
         if self.__vectorized:
             rows = np.atleast_2d(solution)
 
             self.__spend(len(rows))
 
-            scores = typing.cast(NDArrayType, self.__raw(rows))
+            # A nested TargetFunction returns a bare scalar for a single row.
+            scores = np.atleast_1d(self.__raw(self.__decode(rows)))
+            self.__offer_block(rows, scores)
 
             return scores[0] if len(rows) == 1 else scores
 
         self.__spend(1)
 
-        return self.__raw(solution)
+        score = self.__raw(self.__decode(solution))
+        self.__offer(solution, score)
+
+        return score
 
     def evaluate_matrix(self, x: NDArrayType) -> NDArrayType:
         """Score a whole ``(pop, ndim)`` block and return a ``(pop,)`` vector.
@@ -140,9 +208,21 @@ class TargetFunction:
                 "solution with `evaluate`."
             )
 
+        block = self.correct(block)
         self.__spend(len(block))
 
-        return typing.cast(NDArrayType, self.__raw(block))
+        scores = typing.cast(NDArrayType, self.__raw(self.__decode(block)))
+        self.__offer_block(block, scores)
+
+        return scores
+
+    @property
+    def best(self) -> tuple[float, NDArrayType] | None:
+        """Best ``(fitness, solution)`` scored so far, or ``None``."""
+        if self.__best is None:
+            return None
+
+        return self.__best[0], self.__best[1].copy()
 
     @property
     def nfe(self) -> int:

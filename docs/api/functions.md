@@ -26,6 +26,23 @@ decorator.
 .. autofunction:: cmenpy.vectorized_target
 ```
 
+## Search spaces
+
+Combinatorial spaces for `solve(space=...)`; see
+[Combinatorial problems](../spaces.md).
+
+```{eval-rst}
+.. autofunction:: cmenpy.permutations
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.binaries
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.integers
+```
+
 ## Kernel decorators
 
 Numba kernel decorators, re-exported at the top level, so `cmenpy.precompile`

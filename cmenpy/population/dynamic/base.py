@@ -48,7 +48,7 @@ class DynamicBase:
         if idx is None:
             raise ValueError("Max agents in memory.")
 
-        mask[idx] = True
         self.__buffer.apply(x, idx)
+        mask[idx] = True
 
         return idx

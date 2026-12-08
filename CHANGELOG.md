@@ -17,22 +17,12 @@ Targeted at **2026b2** (tracked in the
 
 ### Added
 
-- Composable termination criteria in `cmenpy.terminator`: `MaxEvaluation`
-  (with `cm.Terminator(nfe=...)` as an alias), `MaxEpoch`, `MaxPatience`,
-  `MaxTime`, `EpochStagnation`, `TargetFitness`, `SpreadFitness` and
-  `UserInterrupt`, combined with `&` (AND) and `|` (OR) — issue [#33](https://github.com/ltsim/cmenpy/issues/33).
-- Opt-in run history in `cmenpy.history`: in-memory, JSONL, CSV and NPZ sinks
-  with summary and full-snapshot levels, retention options, and a
-  schema-versioned reader — issue [#35](https://github.com/ltsim/cmenpy/issues/35).
-- Domain decoders and heterogeneous search spaces in `cmenpy.decoder` and
-  `cmenpy.space` (floats, integers, strings, categories, sequences, binaries,
-  booleans) with both the `cm.Space[...]` standard form and the
-  `cm.Space(float=..., string=...)` sugar form — issue [#34](https://github.com/ltsim/cmenpy/issues/34).
-- Multiobjective optimization: vector fitness columns, per-objective `sense`,
-  Pareto dominance utilities, fronts and crowding distance, and an NSGA-II
-  example — issue [#36](https://github.com/ltsim/cmenpy/issues/36).
-- Per-dimension search-space helpers: `Bounds.lows`, `Bounds.ups`,
-  `Bounds.sample()` and `Bounds.clip()` — issue [#37](https://github.com/ltsim/cmenpy/issues/37).
+- Combinatorial search spaces: `cm.permutations`, `cm.binaries` and
+  `cm.integers`, passed as `solve(space=...)` in both model styles and exposed
+  as `ctx.space`. Each works on continuous rows (`mode="keys"`) or on the
+  solutions themselves (`mode="native"`), and `correct` can be overridden to
+  repair problem constraints. First part of issue
+  [#34](https://github.com/ltsim/cmenpy/issues/34).
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from
@@ -82,9 +72,19 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- `sense="max"` now maximizes. `pop.best` returned the minimum, and
+  `@cm.declare` models ignored `sense` altogether.
 - Inactive and unscored rows always rank last, so `pop.worst` no longer picks
   an inactive row and `pop.sort` no longer starts with one under `"max"`.
+- `solve` returns the best solution scored during the run, not the best row
+  left in the population. Fitness written with `pop.assign` no longer decides
+  the result.
+- `ctx.target` is the run's own objective wrapper, so `ctx.target.nfe` counts
+  the run, and `ctx.epoch` advances inside `@cm.declare` functions.
+- An objective that raises no longer leaves a new solution next to an old
+  fitness; a failed `pop.insert` leaves its row free.
 - Epoch timings are wall-clock time instead of process CPU time.
+- A pre-wrapped vectorized `TargetFunction` can score a single row.
 - The NFE counter now charges **one evaluation per individual scored** for
   every way `pop.compute` selects rows. A NumPy row index — what `pop.best`,
   `pop.worst` and `pop.sort` return — used to be treated as a block: it spent

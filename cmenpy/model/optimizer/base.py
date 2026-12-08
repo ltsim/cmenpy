@@ -5,6 +5,7 @@ import typing
 
 from cmenpy.bounds import Bounds, SequenceStructure, create_bounds
 from cmenpy.context import MainContextManager
+from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.kernel import KernelSize
@@ -23,12 +24,14 @@ class BaseOptimizer(abc.ABC):
     def solve(
         self,
         f: Target,
-        bounds: Bounds | SequenceStructure[ScalarType],
-        epochs: int,
-        pop_size: int,
+        bounds: Bounds | SequenceStructure[ScalarType] | None = None,
+        epochs: int | None = None,
+        pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
         sense: SenseType = "min",
+        *,
+        space: BaseDecoder | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
@@ -51,17 +54,22 @@ class BaseOptimizer(abc.ABC):
         """Per-epoch history (empty before the first ``solve``)."""
 
 
+# REVIEW(cmenlab): no public way to drive or hook the loop. This helper plus
+# model_class() works but is internal -> add solve(..., callback=fn) called from
+# EpochIteration, which covers both styles, passing epoch, nfe and best; a true return
+# stops the run.
 def build_context_manager(
     f: Target,
-    bounds: Bounds | SequenceStructure[ScalarType],
-    epochs: int,
-    pop_size: int,
+    bounds: Bounds | SequenceStructure[ScalarType] | None,
+    epochs: int | None,
+    pop_size: int | None,
     pop_range: tuple[int, int] | None,
     seed: int | None,
     debug: bool,
     sense: SenseType,
+    space: BaseDecoder | None = None,
 ) -> MainContextManager:
-    """Validate the population size and build a `MainContextManager`.
+    """Validate the arguments of ``solve`` and build a `MainContextManager`.
 
     Args:
         f: The objective callable.
@@ -72,13 +80,30 @@ def build_context_manager(
         seed: Random seed.
         debug: Record per-epoch history.
         sense: ``"min"`` (default) or ``"max"``.
+        space: Decoder of a combinatorial space, instead of ``bounds``.
 
     Returns:
         The wired per-run resource holder.
 
     Raises:
+        TypeError: If ``epochs`` or ``pop_size`` is missing, or not exactly
+            one of ``bounds`` and ``space`` is given.
         IndexError: If ``pop_size`` falls outside ``pop_range``.
     """
+    if epochs is None or pop_size is None:
+        raise TypeError("`solve` requires `epochs` and `pop_size`.")
+
+    if isinstance(bounds, BaseDecoder):
+        raise TypeError("Pass a decoder as `space=`, not as `bounds`.")
+
+    if space is not None:
+        if bounds is not None:
+            raise TypeError("Pass either `bounds` or `space`, not both.")
+
+        bounds = space.bounds
+    elif bounds is None:
+        raise TypeError("`solve` requires `bounds` or `space`.")
+
     if pop_range is None:
         pop_range = pop_size, pop_size
 
@@ -92,5 +117,5 @@ def build_context_manager(
     size = KernelSize(pop_size, min_size=min_pop, max_size=max_pop)
 
     return MainContextManager(
-        f, create_bounds(bounds), epochs, size, seed, debug, sense
+        f, create_bounds(bounds), epochs, size, seed, debug, sense, space
     )

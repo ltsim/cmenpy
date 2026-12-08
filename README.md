@@ -78,6 +78,7 @@ Full guides and the API reference are published at **[ltsim.github.io/cmenpy](ht
 | [Numba kernels](https://ltsim.github.io/cmenpy/compile/) | `@cm.precompile`, `@cm.vectorize`, `@cm.reduce` |
 | [Population](https://ltsim.github.io/cmenpy/population/) | `PopulationSwarm`, buffers, selection, ranking |
 | [Target functions](https://ltsim.github.io/cmenpy/target/) | Objectives, NFE budget, vectorized targets |
+| [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/) | Permutations, bit vectors and integers: tours, knapsacks, schedules |
 | [Examples](https://ltsim.github.io/cmenpy/examples/) | Runnable algorithms in `example/` |
 | [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) | Benchmarks with `opfunu-core` and `enoppy-core` |
 | [API reference](https://ltsim.github.io/cmenpy/api/) | Full reference for every public symbol, by category |
