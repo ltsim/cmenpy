@@ -79,6 +79,27 @@ Combinatorial spaces for `solve(space=...)`; see
 .. autofunction:: cmenpy.decoder.tour.neighbours
 ```
 
+## Multiobjective
+
+Pareto dominance, sorting and crowding over `(n, m)` objective matrices,
+with `sense` per objective. Module: `cmenpy.multiobjective`.
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.dominates
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.non_dominated
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.non_dominated_sort
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.crowding_distance
+```
+
 ## Kernel decorators
 
 Numba kernel decorators, re-exported at the top level, so `cmenpy.precompile`

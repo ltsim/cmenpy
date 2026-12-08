@@ -4,7 +4,7 @@ __version__ = "2026b2"
 
 import typing
 
-from cmenpy import history
+from cmenpy import history, multiobjective
 from cmenpy.bounds import Bounds
 from cmenpy.casting import cast
 from cmenpy.compile import (
@@ -114,6 +114,7 @@ __all__ = [
     "jit",
     "knapsack",
     "module",
+    "multiobjective",
     "permutations",
     "prange",
     "precompile",

@@ -383,6 +383,13 @@ The structural types models and kernels are checked against.
    :members:
 ```
 
+## Multiobjective
+
+```{eval-rst}
+.. autoclass:: cmenpy.multiobjective.ParetoArchive
+   :members:
+```
+
 ## Support types and aliases
 
 Exception/argument holders raised or built by the declaration machinery, and

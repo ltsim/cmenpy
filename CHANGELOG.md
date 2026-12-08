@@ -89,6 +89,12 @@ Targeted at **2026b2** (tracked in the
   has a `name`, and `low` and `up` give the limits of every variable. Issue
   [#34](https://github.com/ltsim/cmenpy/issues/34); see
   [Mixed spaces](https://ltsim.github.io/cmenpy/spaces/#mixed-spaces).
+- `cmenpy.multiobjective` (exported as `cm.multiobjective`): NumPy-only Pareto
+  helpers `dominates`, `non_dominated`, `non_dominated_sort` and
+  `crowding_distance`, which take `sense` per objective, and `ParetoArchive`,
+  an elite archive with optional `capacity`. Issue
+  [#36](https://github.com/ltsim/cmenpy/issues/36), step 1; see
+  [Functions → Multiobjective](https://ltsim.github.io/cmenpy/api/functions/#multiobjective).
 
 ### Changed
 
