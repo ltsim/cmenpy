@@ -104,6 +104,8 @@ Targeted at **2026b2** (tracked in the
   an elite archive with optional `capacity`. Issue
   [#36](https://github.com/ltsim/cmenpy/issues/36), step 1; see
   [Functions → Multiobjective](https://ltsim.github.io/cmenpy/api/functions/#multiobjective).
+- Continuous integration builds the documentation as a PDF and keeps it as a
+  workflow artifact. Issue [#48](https://github.com/ltsim/cmenpy/issues/48).
 
 ### Changed
 
