@@ -68,11 +68,11 @@ solver was run, so these numbers do not compare cmenpy with one.
 
 ## TSPLIB files
 
-[tsp-core](https://github.com/ltsim/tsp-core) reads TSPLIB files. It is not on
-PyPI, and the instance files stay in its repository:
+[tsp-core](https://github.com/ltsim/tsp-core) reads TSPLIB files. The package
+does not carry the instance files, which stay in its repository:
 
 ```bash
-pip install git+https://github.com/ltsim/tsp-core
+pip install tsp-core
 git clone https://github.com/ltsim/tsp-core
 python example/combinatorial/tsplib_demo.py tsp-core/archives/problems/tsp/kroA100.tsp
 ```

@@ -16,7 +16,7 @@ overshoot is rejected whole, so such a run ends below `nfe`.
 ```python
 import cmenpy as cm
 
-model = my_algorithm(x=1)
+model = my_algorithm()  # any model of yours
 fitness, x = model.solve(
     sphere,
     bounds,
@@ -130,7 +130,8 @@ model.solve(sphere, bounds, epochs=100, pop_size=20, history=True)
 model.history[-1].best   # best fitness at the last boundary
 ```
 
-Pass a path to also write the records. The suffix chooses the format:
+Pass a path to also write the records. Its folder must already exist. The
+suffix chooses the format:
 
 - `.jsonl` writes a header line, then one JSON object per record. It is
   streamed, so a run that fails midway still leaves a readable file.
