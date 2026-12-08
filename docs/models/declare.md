@@ -80,8 +80,11 @@ model.solve(f, bounds, epochs=100, pop_size=20)
 - `seed` is **keyword-only**. It seeds the run's `ctx.rng`. Passing it
   positionally, as in `my_algorithm(7)`, still works for one release but emits
   a `DeprecationWarning`. Giving it both ways raises `TypeError`.
-- Every field **with a range and no default** must be bound; a field that was
-  declared but never bound raises `AttributeError` when read through `args`.
+- A field declared with a default (`cm.Argument[type, default]` or the
+  range+default form) is **bound to that default** until you pass a value, so
+  `args` reads it on a model you have not called. Every other field must be
+  bound; a field that was declared but never bound raises `AttributeError`
+  when read through `args`.
 - Only `cm.Argument` is supported — see [Fields](fields.md). `cm.Constant`
   raises at declaration time (it is a class-style feature).
 

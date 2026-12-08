@@ -12,6 +12,8 @@ from cmenpy.model.optimizer import (
 )
 from cmenpy.model.optimizer.functions import AlgorithmFunction
 from cmenpy.model.optimizer.variables import (
+    convert_scalar,
+    field_default,
     install_constants,
     is_constant,
 )
@@ -137,16 +139,18 @@ def declare_from_class(cls: type[ModelProtocol]) -> TemplateOptimizerModel:
                     typing.get_args(field_type)[1],
                 )
 
+                if value is None:
+                    value = field_default(field_type)
+
                 if (
                     isinstance(metadata, dict)
                     and "min" in metadata
                     and "max" in metadata
                 ):
-                    if value is None and "default" in metadata:
-                        value = metadata["default"]
-
                     if value is None:
                         raise TypeError(f"Missing required argument: '{field_name}'")
+
+                    value = convert_scalar(value, base_type)
 
                     if not isinstance(value, base_type):
                         raise TypeError(

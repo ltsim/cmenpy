@@ -22,6 +22,7 @@ from cmenpy.model.optimizer.functions.protocols import (
     AlgorithmFunction,
     CallableFunction,
 )
+from cmenpy.model.optimizer.variables import field_default
 from cmenpy.target import Target
 from cmenpy.tracker import EpochHistory
 
@@ -55,6 +56,18 @@ class FunctionOptimizerModel(BaseOptimizer):
         self.__resource: MainContextManager | None = None
         self.__fields: dict[str, typing.Any] = kwargs
         self.__arguments: FunctionParamsArguments = FunctionParamsArguments(kwargs)
+        defaults = {
+            name: default
+            for name, field_type in kwargs.items()
+            if (default := field_default(field_type)) is not None
+        }
+        try:
+            # A field with a declared default is bound to it until a value is passed.
+            self.__arguments.load(defaults)
+        except ExceptionValueParams as e:
+            raise ValueError(f"Invalid default in arguments: {e!s}")
+        except ExceptionTypeParams as e:
+            raise TypeError(f"Invalid default in arguments: {e!s}")
         self.__seed: int | None = seed
         self.__debug = False
 

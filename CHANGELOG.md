@@ -93,6 +93,12 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- `cm.Argument` accepts NumPy scalars: an `int` field takes a NumPy integer and
+  a `float` field a NumPy floating scalar, stored as Python `int` / `float`.
+  `@cm.declare` fields now fall back to their default when unbound, and a
+  `@cm.template` field declared as `cm.Argument[int, 5]` (default without a
+  range) stores its default instead of `None` (issue
+  [#54](https://github.com/ltsim/cmenpy/issues/54)).
 - `cm.permutations` in `mode="keys"` no longer orders equal keys by item
   number. Ties follow a fixed pseudo-random order of the items that depends
   only on `n`, so clipped keys no longer favour the input order. Untied keys

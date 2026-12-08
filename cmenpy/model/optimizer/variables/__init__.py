@@ -2,6 +2,8 @@
 
 import typing
 
+import numpy as np
+
 ANNOTATED_KIND = typing.get_origin(typing.Annotated[int, int])
 
 
@@ -43,6 +45,49 @@ def _field_metadata(field_type: typing.Any) -> dict[str, typing.Any] | None:
             return type_args[1]
 
     return None
+
+
+def field_default(field_type: typing.Any) -> typing.Any:
+    """Return the default declared on an ``Argument`` field, or ``None``.
+
+    A default of ``None`` counts as no default, as it always has for
+    range-declared fields.
+
+    Args:
+        field_type: A resolved annotation (possibly ``Annotated``).
+
+    Returns:
+        The declared default value, or ``None`` when there is none.
+    """
+    metadata = _field_metadata(field_type)
+
+    return None if metadata is None else metadata.get("default")
+
+
+def convert_scalar(value: typing.Any, base_type: typing.Any) -> typing.Any:
+    """Convert a NumPy scalar to the Python scalar a field type expects.
+
+    This is the single rule shared by both model styles: a NumPy integer is
+    accepted by an ``int`` field and a NumPy floating scalar by a ``float``
+    field, and both are stored as Python ``int`` / ``float``. Any other value
+    is returned unchanged, so the caller's ``isinstance`` check still rejects
+    wrong kinds (``5.5`` for ``int``, ``np.bool_`` for ``int``, ``5`` for
+    ``float``).
+
+    Args:
+        value: The value being bound.
+        base_type: The declared base type of the field.
+
+    Returns:
+        The converted value, or ``value`` itself.
+    """
+    if base_type is int and isinstance(value, np.integer):
+        return int(value)
+
+    if base_type is float and isinstance(value, np.floating):
+        return float(value)
+
+    return value
 
 
 def _check_constant_type(target_type: typing.Any, value: typing.Any) -> None:
