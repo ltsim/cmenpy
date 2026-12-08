@@ -1,11 +1,14 @@
 """Destinations of a `Tracker` (`Storage`, `CSV`, `HDF5`) and reading them back (`load`)."""
 
+import contextlib
 import csv
 import dataclasses
 import importlib
 import io
 import json
 import math
+import signal
+import threading
 import typing
 
 import numpy as np
@@ -74,6 +77,57 @@ class Storage:
         self.write(row)
 
 
+def is_text(file: typing.Any) -> bool:
+    """Whether ``file`` takes ``str``: a text file, or one with an ``encoding``.
+
+    The wrappers of ``tempfile`` and ``codecs`` are not `io.TextIOBase`.
+    """
+    return isinstance(file, io.TextIOBase) or isinstance(
+        getattr(file, "encoding", None), str
+    )
+
+
+def _has_content(file: typing.Any) -> bool:
+    """Whether a seekable file is not empty; ``False`` when that cannot be told."""
+    seekable = getattr(file, "seekable", None)
+
+    if seekable is None or not seekable():
+        return False
+
+    try:
+        if file.tell():
+            return True
+
+        file.seek(0, io.SEEK_END)
+        size = file.tell()  # a `codecs` file returns nothing from `seek`
+        file.seek(0)
+    except (OSError, ValueError):  # gzip cannot seek from the end
+        return False
+
+    return bool(size)
+
+
+def _write_all(file: typing.Any, data: typing.Any) -> None:
+    """Write every byte of ``data``; an unbuffered file may take only a part.
+
+    Raises:
+        OSError: If the file takes nothing.
+    """
+    left = memoryview(data).cast("B")
+    written = file.write(data)
+
+    while isinstance(written, int) and written < len(left):
+        if written <= 0:
+            raise OSError(f"The file took no data: {file!r}.")
+
+        left = left[written:]
+        written = file.write(left)
+
+    # `None` from a raw file means it would block; other writers just return it.
+    if written is None and isinstance(file, io.RawIOBase):
+        raise OSError(f"The file took no data: {file!r}.")
+
+
 class FileStorage(Storage):
     """A `Storage` over an open file, which holds one run and is never closed.
 
@@ -100,18 +154,22 @@ class FileStorage(Storage):
             dtype: Layout of the rows.
 
         Raises:
-            RuntimeError: If the file already holds a run.
+            RuntimeError: If the file already holds a run, or a seekable file
+                is not empty.
             ValueError: If the file is closed or not writable.
         """
+        taken = "This file already holds a run; give each solve its own file."
+
         if self.__used:
-            raise RuntimeError(
-                "This file already holds a run; give each solve its own file."
-            )
+            raise RuntimeError(taken)
 
         writable = getattr(self.file, "writable", None)
 
         if getattr(self.file, "closed", False) or (writable and not writable()):
             raise ValueError(f"The file is closed or not writable: {self.file!r}.")
+
+        if _has_content(self.file):
+            raise RuntimeError(taken)
 
         self.__used = True
 
@@ -126,7 +184,7 @@ class FileStorage(Storage):
 def _jsonable(value: typing.Any) -> typing.Any:
     """``value`` as JSON types; anything JSON cannot hold becomes its ``repr``."""
     if isinstance(value, Meta):
-        value = vars(value)
+        return {name: _storable(item) for name, item in vars(value).items()}
 
     if isinstance(value, (np.ndarray, np.generic)):
         value = value.tolist()
@@ -141,6 +199,20 @@ def _jsonable(value: typing.Any) -> typing.Any:
         return value
 
     return repr(value)
+
+
+def _storable(value: typing.Any) -> typing.Any:
+    """`_jsonable`, or a placeholder for a value that cannot be serialised.
+
+    A list holding itself, or an integer too long to print, must not fail a run.
+    """
+    try:
+        found = _jsonable(value)
+        json.dumps(found)
+    except Exception:  # noqa: BLE001
+        return f"<unserialisable {type(value).__name__}>"
+
+    return found
 
 
 def _spec(dtype: np.dtype[typing.Any]) -> list[tuple[str, str, tuple[int, ...]]]:
@@ -266,7 +338,7 @@ class NPZ(FileStorage):
         # Built in memory: `file` need not be seekable.
         buffer = io.BytesIO()
         np.savez(buffer, **arrays)
-        self.file.write(buffer.getvalue())
+        _write_all(self.file, buffer.getvalue())
         self._flush()
 
 
@@ -286,6 +358,115 @@ def _h5py() -> typing.Any:
         raise ImportError(
             "HDF5 output needs h5py: install it with 'cmenpy[hdf5]'."
         ) from error
+
+
+@contextlib.contextmanager
+def _hold_interrupts() -> typing.Iterator[None]:
+    """Hold Ctrl-C back until the block ends, then deliver it.
+
+    An interrupt raised inside h5py corrupts the file or is swallowed. Only the
+    main thread handles signals, so other threads are left as they are.
+    """
+    previous = None
+
+    if threading.current_thread() is threading.main_thread():
+        previous = signal.getsignal(signal.SIGINT)
+
+    # `None` also stands for a handler not set from Python: it cannot be restored.
+    if previous is None:
+        yield
+        return
+
+    held: list[int] = []
+    signal.signal(signal.SIGINT, lambda number, frame: held.append(number))
+
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+        if held:
+            signal.raise_signal(signal.SIGINT)
+
+
+class _Guard:
+    """The file as h5py gets it: no call raises, and the first error is kept.
+
+    An exception raised inside an h5py call can crash the process, so `HDF5`
+    raises `error` after that call has returned. From the first error on, the
+    file is not touched again.
+    """
+
+    def __init__(self, file: typing.Any) -> None:
+        """Wrap ``file``."""
+        self.file = file
+        self.error: BaseException | None = None
+
+    def _call(
+        self,
+        fallback: typing.Any,
+        method: typing.Callable[..., typing.Any],
+        *args: typing.Any,
+    ) -> typing.Any:
+        """Call ``method``, or return ``fallback`` once something has failed."""
+        if self.error is None:
+            try:
+                return method(*args)
+            except BaseException as error:  # noqa: BLE001
+                self.error = error
+
+        return fallback
+
+    def seek(self, offset: int, whence: int = 0) -> typing.Any:
+        """Move in the file."""
+        return self._call(0, self.file.seek, offset, whence)
+
+    def tell(self) -> typing.Any:
+        """Position in the file."""
+        return self._call(0, self.file.tell)
+
+    def read(self, size: int = -1) -> typing.Any:
+        """Read up to ``size`` bytes."""
+        return self._call(b"", self.file.read, size)
+
+    def readinto(self, buffer: typing.Any) -> typing.Any:
+        """Fill ``buffer`` from the file, with zeros after an error."""
+        view = memoryview(buffer).cast("B")
+        count = self._call(None, self._fill, view)
+
+        if self.error is not None:
+            view[:] = bytes(len(view))
+
+        return count
+
+    def _fill(self, view: memoryview) -> typing.Any:
+        """``readinto``, also for a file that only has ``read``."""
+        readinto = getattr(self.file, "readinto", None)
+
+        if readinto is not None:
+            return readinto(view)
+
+        data = self.file.read(len(view))
+        view[: len(data)] = data
+
+        return len(data)
+
+    def write(self, data: typing.Any) -> int:
+        """Write all of ``data``."""
+        self._call(None, _write_all, self.file, data)
+
+        return memoryview(data).nbytes
+
+    def truncate(self, size: int | None = None) -> typing.Any:
+        """Cut the file at ``size``."""
+        return self._call(size, self.file.truncate, size)
+
+    def flush(self) -> None:
+        """Flush the file, if it can be."""
+        flush = getattr(self.file, "flush", None)
+
+        if flush is not None:
+            self._call(None, flush)
 
 
 def _h5_dtype(h5py: typing.Any, base: np.dtype[typing.Any]) -> typing.Any:
@@ -350,13 +531,15 @@ class HDF5(FileStorage):
     """A run written to an open binary file as HDF5, flushed as it goes.
 
     Each data row and snapshot is appended and flushed as it is recorded, so a
-    copy of the file taken mid-run loads with the rows so far. Needs the
-    ``hdf5`` extra, which installs ``h5py``; numpy stays the only runtime
-    dependency.
+    copy of the file taken mid-run loads with the rows so far. In the main
+    thread, Ctrl-C waits for the write in progress to end. An error of the file
+    is raised after the h5py call that met it. Needs the ``hdf5`` extra, which
+    installs ``h5py``; numpy stays the only runtime dependency.
 
     Args:
-        file: A binary file that is readable, seekable and writable, such as
-            ``open(path, "w+b")`` or ``io.BytesIO()``. It is never closed.
+        file: An empty binary file that is readable, seekable and writable, not
+            in append mode, such as ``open(path, "w+b")`` or ``io.BytesIO()``.
+            It is never closed.
 
     Raises:
         TypeError: If ``file`` cannot be written to, such as a path, or is text.
@@ -366,12 +549,12 @@ class HDF5(FileStorage):
         """Keep the file, which must be binary."""
         super().__init__(file)
 
-        if isinstance(file, io.TextIOBase):
+        if is_text(file):
             raise TypeError(f"HDF5 needs a binary file, not {file!r}.")
 
         self._h5: typing.Any = None
+        self._guard = _Guard(file)
         self._rows = 0
-        self._names: tuple[str, ...] = ()
 
     def start(self, meta: Meta, dtype: np.dtype[np.void]) -> None:
         """Create the datasets and write the run data known so far.
@@ -382,49 +565,69 @@ class HDF5(FileStorage):
 
         Raises:
             ImportError: If h5py is not installed.
-            RuntimeError: If the file already holds a run.
-            ValueError: If the file is closed, or not readable, seekable or
-                writable.
+            RuntimeError: If the file already holds a run or is not empty.
+            ValueError: If the file is closed, in append mode, or not readable,
+                seekable and writable.
         """
         h5py = _h5py()
-        super().start(meta, dtype)
         readable = getattr(self.file, "readable", None)
         seekable = getattr(self.file, "seekable", None)
 
         if readable is None or seekable is None or not (readable() and seekable()):
             raise ValueError(f"HDF5 needs a readable, seekable file: {self.file!r}.")
 
-        self._h5 = h5py.File(self.file, "w")
+        # Append mode writes at the end, wherever HDF5 seeks to.
+        if "a" in str(getattr(self.file, "mode", "")):
+            raise ValueError(f"HDF5 cannot use append mode: {self.file!r}.")
+
+        super().start(meta, dtype)
+
+        try:
+            with self._guarded():
+                self._create(h5py, meta, dtype)
+        except BaseException:
+            # `finish` is not called for a run that did not start.
+            with contextlib.suppress(Exception):
+                self._close()
+
+            raise
+
+    @contextlib.contextmanager
+    def _guarded(self) -> typing.Iterator[None]:
+        """Around h5py calls: hold Ctrl-C, then raise what the file raised."""
+        with _hold_interrupts():
+            try:
+                yield
+            finally:
+                if self._guard.error is not None:
+                    raise self._guard.error
+
+    def _create(self, h5py: typing.Any, meta: Meta, dtype: np.dtype[np.void]) -> None:
+        """Make the h5py file, the run data and the empty data rows."""
+        self._h5 = h5py.File(self._guard, "w")
         self._h5.create_dataset(
             "meta",
             data=json.dumps(_jsonable(meta)),
             dtype=h5py.string_dtype("utf-8"),
         )
-        data = self._h5.create_group("data")
+        data = self._h5.create_dataset(
+            "data", shape=(0,), maxshape=(None,), chunks=(64,), dtype=dtype
+        )
         data.attrs["spec"] = json.dumps(_spec(dtype))
-        self._names = tuple(dtype.names or ())
-
-        for name in self._names:
-            field = dtype[name]
-            data.create_dataset(
-                name,
-                shape=(0, *field.shape),
-                maxshape=(None, *field.shape),
-                chunks=(64, *field.shape),
-                dtype=_h5_dtype(h5py, field.base),
-            )
-
         self._sync()
 
     def _write(self, row: Rows, X: typing.Any, F: typing.Any, mask: typing.Any) -> None:
         """Append the row and its snapshot, then flush them."""
+        with self._guarded():
+            self._append(row, X, F, mask)
+
+    def _append(
+        self, row: Rows, X: typing.Any, F: typing.Any, mask: typing.Any
+    ) -> None:
+        """The h5py calls of `_write`."""
         data = self._h5["data"]
-
-        for name in self._names:
-            column = data[name]
-            column.resize(self._rows + 1, axis=0)
-            column[self._rows] = row[name]
-
+        data.resize((self._rows + 1,))
+        data[self._rows] = row
         self._rows += 1
 
         if X is not None:
@@ -451,6 +654,14 @@ class HDF5(FileStorage):
         self._h5.flush()
         self._flush()
 
+    def _close(self) -> None:
+        """Close the h5py file, if it is open."""
+        h5, self._h5 = self._h5, None
+
+        if h5 is not None:
+            with _hold_interrupts():
+                h5.close()
+
     def finish(self, tracker: "Tracker") -> None:
         """Write the final run data and close the h5py file, not the file given.
 
@@ -460,27 +671,43 @@ class HDF5(FileStorage):
         if self._h5 is None:
             return
 
-        h5 = self._h5
-        self._h5 = None
+        # Already raised: the file cannot take the end of the run.
+        if self._guard.error is not None:
+            with contextlib.suppress(Exception):
+                self._close()
 
-        try:
-            h5py = _h5py()
-            del h5["meta"]
-            h5.create_dataset(
-                "meta",
-                data=json.dumps(_jsonable(tracker.meta)),
-                dtype=h5py.string_dtype("utf-8"),
-            )
-            _put_table(h5py, h5, "trace", tracker.trace)
-            _put_table(h5py, h5, "events", tracker.events)
+            return
 
-            if tracker.front is not None:
-                front = h5.create_group("front")
-                front.create_dataset("F", data=np.asarray(tracker.front.F))
-                front.create_dataset("X", data=np.asarray(tracker.front.X))
-        finally:
-            h5.close()
-            self._flush()
+        with self._guarded():
+            try:
+                self._complete(tracker)
+            finally:
+                self._close()
+                self._flush()
+
+    def _complete(self, tracker: "Tracker") -> None:
+        """Write what is only known when the run ends."""
+        h5py, h5 = _h5py(), self._h5
+        del h5["meta"]
+        h5.create_dataset(
+            "meta",
+            data=json.dumps(_jsonable(tracker.meta)),
+            dtype=h5py.string_dtype("utf-8"),
+        )
+        _put_table(h5py, h5, "trace", tracker.trace)
+        _put_table(h5py, h5, "events", tracker.events)
+
+        if tracker.front is not None:
+            front = h5.create_group("front")
+            front.create_dataset("F", data=np.asarray(tracker.front.F))
+            front.create_dataset("X", data=np.asarray(tracker.front.X))
+
+        # No row made the datasets; their shapes are still part of the run.
+        if tracker.snapshots == "buffer" and not self._rows:
+            group = h5.create_group("buffer")
+            group.create_dataset("X", data=tracker.X)
+            group.create_dataset("F", data=tracker.F)
+            group.create_dataset("mask", data=tracker.mask)
 
 
 def _columns(dtype: np.dtype[np.void]) -> list[str]:
@@ -553,7 +780,7 @@ def _meta(values: typing.Any) -> Meta:
         ValueError: If ``values`` is not run data of the current schema.
     """
     if not isinstance(values, dict) or values.get("schema") != SCHEMA:
-        raise ValueError(f"Not a run history of schema {SCHEMA}.")
+        raise ValueError(f"expected run data of schema {SCHEMA}.")
 
     if isinstance(values["sense"], list):
         values["sense"] = tuple(values["sense"])
@@ -579,11 +806,6 @@ def _kept(epochs: Rows) -> Rows:
     return keep
 
 
-def _last_per_epoch(data: Rows) -> Rows:
-    """Drop the rows a later row of the same epoch replaced."""
-    return data[_kept(data["epoch"])]
-
-
 def _load_jsonl(lines: list[str]) -> Run:
     """Read the lines of a jsonl history."""
     header = json.loads(lines[0])
@@ -602,7 +824,8 @@ def _load_jsonl(lines: list[str]) -> Run:
         else:
             end = found["end"]
 
-    data = _last_per_epoch(_table(rows, dtype))
+    data = _table(rows, dtype)
+    data = data[_kept(data["epoch"])]
 
     if end is None:
         return Run(meta, data, _table([], trace_dtype(m)), _table([], events_dtype()))
@@ -645,9 +868,11 @@ def _load_csv(lines: list[str]) -> Run:
 
         rows.append(row)
 
+    data = _table(rows, dtype)
+
     return Run(
         meta,
-        _last_per_epoch(_table(rows, dtype)),
+        data[_kept(data["epoch"])],
         _table([], trace_dtype(_objectives(meta))),
         _table([], events_dtype()),
     )
@@ -695,7 +920,8 @@ def _load_hdf5(content: bytes) -> Run:
     with h5py.File(io.BytesIO(content), "r") as stored:
         meta = _meta(json.loads(str(stored["meta"].asstr()[()])))
         m = _objectives(meta)
-        data = _read_table(h5py, stored["data"])
+        spec = json.loads(str(stored["data"].attrs["spec"]))
+        data = stored["data"][()].astype(_dtype(spec))
         keep = _kept(data["epoch"])
         data = data[keep]
         trace = _table([], trace_dtype(m))
@@ -744,15 +970,34 @@ def load(file: typing.Any) -> Run:
     Raises:
         ImportError: If the content is HDF5 and h5py is not installed.
         TypeError: If ``file`` is not an open file, such as a path.
-        ValueError: If the content is not a run history.
+        ValueError: If the content is not a run history, or is cut short.
     """
     if not callable(getattr(file, "read", None)):
         raise TypeError(f"`load` takes an open file, not {file!r}.")
 
     content = file.read()
 
+    try:
+        return _parse(content)
+    except (ImportError, MemoryError):
+        raise
+    except Exception as error:  # noqa: BLE001
+        # Whatever the reader tripped on. NumPy's advice to allow pickled data
+        # must not reach the user, hence no chaining either.
+        reason = str(error)
+
+        if "pickle" in reason:
+            reason = "it holds Python objects"
+
+        raise ValueError(
+            f"Not a run history ({type(error).__name__}: {reason})"
+        ) from None
+
+
+def _parse(content: typing.Any) -> Run:
+    """Read the content of a history, told apart by how it begins."""
     if isinstance(content, bytes):
-        if content.startswith(b"PK"):
+        if content.startswith(b"PK\x03\x04"):
             return _load_npz(content)
 
         if content.startswith(_HDF5_SIGNATURE):
@@ -769,4 +1014,4 @@ def load(file: typing.Any) -> Run:
     if lines and lines[0].startswith("# "):
         return _load_csv(lines)
 
-    raise ValueError("Not a run history: expected npz, jsonl or csv content.")
+    raise ValueError("expected npz, HDF5, jsonl or csv content.")

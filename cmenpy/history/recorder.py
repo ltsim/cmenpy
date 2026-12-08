@@ -1,7 +1,6 @@
 """The recorder of a run (`cm.Tracker`)."""
 
 import collections
-import io
 import math
 import typing
 
@@ -17,6 +16,7 @@ from cmenpy.history.storage import (
     FileStorage,
     Storage,
     events_dtype,
+    is_text,
     to_frame,
     trace_dtype,
 )
@@ -80,8 +80,9 @@ class Tracker:
 
     The rows are kept in RAM and, with a ``target``, also written out. A file is
     flushed but never closed, holds one run, and can be read back with
-    `cm.history.load`. A text file is written as jsonl, one line per kept row as
-    the run goes; any other file as npz, once, when the run ends.
+    `cm.history.load`. A text file (one with an ``encoding``) is written as
+    jsonl, one line per kept row as the run goes; any other file as npz, once,
+    when the run ends. A seekable file must be empty.
 
     Args:
         target: ``None`` for RAM only, an open file, or a `cm.Storage` such as
@@ -147,14 +148,16 @@ class Tracker:
 
         if isinstance(target, Storage):
             storage = target
-        elif isinstance(target, io.TextIOBase):
+        elif is_text(target):
             storage = JSONL(target)
         elif target is not None:
             storage = NPZ(target)
 
         if storage is not None:
             if snapshots and not storage._accepts_snapshots:
-                raise ValueError("Snapshots need a binary (npz) file or RAM only.")
+                raise ValueError(
+                    "Snapshots need a binary (npz) file, cm.HDF5 or RAM only."
+                )
 
             if declared.hooks and not storage._accepts_hooks:
                 raise ValueError("csv cannot hold the events of hooks.")
@@ -287,7 +290,7 @@ class Tracker:
 
         Raises:
             RuntimeError: If this tracker, or its metrics instance, is already
-                recording a run, or its file already holds one.
+                recording a run, or its file already holds one or is not empty.
             ValueError: If its file is closed or not writable.
         """
         if self.__buff is not None:

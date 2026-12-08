@@ -229,6 +229,8 @@ Changes from the released 2026b1 that code may need to adapt to.
 
 ### Fixed
 
+- A call that a budgeted `TargetFunction` used as the objective refuses is no
+  longer added to the run's evaluation count.
 - A misspelled `sense`, such as `"minimize"`, raises `ValueError` instead of
   silently maximizing.
 - Without numba, `cm.reduce` kernels now broadcast `Scalar` arguments given as

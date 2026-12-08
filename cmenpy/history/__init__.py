@@ -2,8 +2,9 @@
 
 Pass ``history=True`` or a `cm.Tracker` to `solve`, then read the run from
 ``model.history``. `cm.metrics` declares custom columns and hooks. A tracker
-given an open file or a `cm.Storage` also writes the run out; `load` reads a
-file back.
+also writes the run out when given an open file (jsonl for text, npz for
+binary), `cm.CSV`, `cm.HDF5` or your own `cm.Storage`; `load` reads a file of
+any of these formats back.
 """
 
 from cmenpy.history.declare import (

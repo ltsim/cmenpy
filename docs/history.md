@@ -121,7 +121,9 @@ kept in RAM only. An open file is written as the run goes, according to its kind
 - A **binary** file is written as **npz**. The archive is written once, when the
   run ends, and it holds the data, trace, events, front, meta and any snapshots.
 - A **text** file is written as **jsonl**: a header line, one line per kept row
-  as the run goes, then the trace, events and front when the run ends.
+  as the run goes, then the trace, events and front when the run ends. A file
+  counts as text when it is an `io.TextIOBase` or has an `encoding`, as the text
+  files of `tempfile` and `codecs` do.
 
 ```python
 with open("sphere.npz", "wb") as file:
@@ -132,8 +134,9 @@ tracker.file    # the same file object; None for a RAM-only tracker
 ```
 
 The tracker flushes the file but never closes it: the file belongs to you. A
-file holds one run. A second `solve` with the same file raises `RuntimeError`, so
-give each run its own file.
+file holds one run, so give each run its own file. A second `solve` with the
+same file, and a seekable file that is not empty, raise `RuntimeError` before
+anything is evaluated.
 
 Read a file back with `cm.history.load(file)`. The format is told from the
 content, not the name, and the file is read from its current position. It returns
@@ -149,7 +152,12 @@ run.meta.objective
 ```
 
 npz files load with `allow_pickle=False`, so a file from elsewhere cannot run
-code when it is read.
+code when it is read. Content that is not a run history, or that is cut short,
+raises `ValueError`. A jsonl or csv file may end in a half-written line, which is
+ignored.
+
+A model argument that cannot be serialised, such as a list that holds itself, is
+written as a placeholder text.
 
 ### Other formats
 
@@ -159,7 +167,9 @@ code when it is read.
   refused with `ValueError`.
 - `cm.HDF5(file)` writes the data and snapshots to an HDF5 file as the run goes,
   flushing each row. The file must be binary and open for reading and writing,
-  such as `open(path, "w+b")`. It needs the optional `hdf5` extra, which installs
+  such as `open(path, "w+b")`; append mode raises `ValueError`. In the main
+  thread, Ctrl-C waits for the write in progress to end, so the file stays
+  readable. It needs the optional `hdf5` extra, which installs
   h5py: `pip install 'cmenpy[hdf5]'`. Without it, the error names the extra.
   NumPy stays the only runtime dependency. A copy taken during the run loads
   with the rows so far.
@@ -376,8 +386,8 @@ tracker.meta.reason
 
 ## Limits
 
-- One file holds one run. A second `solve` with the same file raises
-  `RuntimeError`.
+- One file holds one run. A second `solve` with the same file, or a seekable
+  file that is not empty, raises `RuntimeError`.
 - `keep_last` limits RAM and an npz file. It does not limit what a streamed
   file or a custom storage receives.
 - A tracker and its metrics instance record one run at a time: a second `solve`
