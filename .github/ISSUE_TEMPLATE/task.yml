@@ -1,0 +1,23 @@
+name: Task
+description: Documentation, performance, CI, tests or maintenance
+title: "<docs|perf|ci|test|chore>(<scope>): "
+type: Task
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What needs doing, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What the work has to cover.
+      value: "- [ ] "
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: target release, related issues, constraints."
