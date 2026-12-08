@@ -18,7 +18,11 @@ from cmenpy.hints.protocol import Target
 from cmenpy.history.declare import Hook
 from cmenpy.history.views import Event, Front, read_only
 from cmenpy.kernel import KernelBuffer, RowSelection
-from cmenpy.target import MultiObjectiveTargetFunction, TargetFunction
+from cmenpy.target import (
+    BudgetExhausted,
+    MultiObjectiveTargetFunction,
+    TargetFunction,
+)
 
 
 class TraceTarget(TargetFunction):
@@ -93,7 +97,11 @@ class TraceTarget(TargetFunction):
 
 
 class TraceMultiTarget(MultiObjectiveTargetFunction):
-    """Notes ``(nfe, F)`` of every row that enters the Pareto archive.
+    """Notes ``(nfe, F)`` of every row that adds to the front, row by row.
+
+    A row is noted when no archive member from before its block, and no earlier
+    row of the block, is at least as good in every objective. The archive's
+    capacity is not taken into account.
 
     Args:
         target: The raw objective callable.
@@ -119,33 +127,36 @@ class TraceMultiTarget(MultiObjectiveTargetFunction):
         """Wrap ``target`` with an empty trace."""
         super().__init__(target, bounds, max_nfe, sense, space, capacity)
         self.entries: list[tuple[int, tuple[float, ...]]] = []
+        self.__signs = np.array([1.0 if word == "min" else -1.0 for word in sense])
 
     def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
-        """Offer one row and note it if it entered."""
-        changes = self.archive.changes
+        """Offer one row and note it if it adds to the front."""
+        # The archive replaces its arrays and never edits them.
+        members = self.archive._F
         super()._offer(solution, score)
 
-        if self.archive.changes != changes:
-            self.__note([score], 1)
+        if np.shape(solution) == (self.bounds.ndim,):
+            self.__note(members, [score], 1)
 
     def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
-        """Offer a block and note the rows that entered."""
-        changes = self.archive.changes
+        """Offer a block and note the rows that add to the front."""
+        members = self.archive._F
         super()._offer_block(rows, scores)
+        self.__note(members, scores, len(rows))
 
-        if self.archive.changes != changes:
-            self.__note(scores, len(rows))
-
-    def __note(self, scores: typing.Any, count: int) -> None:
-        """Append the entered rows of the last ``count`` evaluations."""
-        values = np.asarray(scores, dtype=float)
+    def __note(self, members: NDArrayType, scores: typing.Any, count: int) -> None:
+        """Append the new rows of the last ``count`` evaluations."""
+        values = np.asarray(scores, dtype=float).reshape(count, len(self.__signs))
+        # The members, then the block, all turned into minimization.
+        seen = np.concatenate((members, values)) * self.__signs
         before = self.nfe - count
 
-        # A single row that changed the archive is itself the one that entered.
-        entered = [0] if count == 1 else self.archive._entered.tolist()
+        for i in np.flatnonzero(~np.isnan(values).any(axis=1)).tolist():
+            at = len(members) + i
 
-        for i in entered:
-            self.entries.append((before + i + 1, tuple(values[i].tolist())))
+            # A NaN row compares as false, so it never hides a later one.
+            if not (seen[:at] <= seen[at]).all(axis=1).any():
+                self.entries.append((before + i + 1, tuple(values[i].tolist())))
 
 
 class HookRunner:
@@ -273,24 +284,37 @@ class _Blocks(TargetFunction):
 
     @contextlib.contextmanager
     def block(self) -> typing.Iterator[None]:
-        """One evaluated block; blocks opened inside it are part of it."""
+        """One evaluated block; blocks opened inside it are part of it.
+
+        The hooks fire when the block ends normally or is cut by the run's
+        budget, not when it raises anything else.
+        """
         before, new = self.nfe, len(self.entries)
         self.__depth += 1
 
         try:
             yield
-        finally:
+        except BudgetExhausted as exc:
             # A block cut by the budget has still scored rows.
+            if exc.target is self and self.__depth == 1:
+                self.__fire(before, new)
+
+            raise
+        else:
+            if self.__depth == 1:
+                self.__fire(before, new)
+        finally:
             self.__depth -= 1
 
-            if not self.__depth:
-                archive = self.archive
-                front = None
+    def __fire(self, before: int, new: int) -> None:
+        """Fire the hooks of the block that started at ``before`` evaluations."""
+        archive = self.archive
+        front = None
 
-                if archive is not None:
-                    front = Front(read_only(archive._F), read_only(archive._X))
+        if archive is not None:
+            front = Front(read_only(archive._F), read_only(archive._X))
 
-                self.runner.fire(before, self.nfe, self.entries, new, front)
+        self.runner.fire(before, self.nfe, self.entries, new, front)
 
     def evaluate(
         self, x: NDArrayType, *, corrected: bool = False

@@ -15,7 +15,15 @@ from cmenpy.kernel import KernelBuffer
 from cmenpy.target import TargetFunction
 from cmenpy.terminator import EpochRecord
 
-_EVENTS = np.dtype([("name", "U64"), ("nfe", np.int64), ("value", np.float64)])
+# ``id`` of every metrics instance recording a run.
+_RECORDING: set[int] = set()
+
+
+def _events_dtype(declared: Declaration) -> np.dtype[np.void]:
+    """Layout of an event row; ``name`` fits the longest hook name."""
+    width = max((len(hook.name) for hook in declared.hooks), default=1)
+
+    return np.dtype([("name", f"U{width}"), ("nfe", np.int64), ("value", np.float64)])
 
 
 def _data_dtype(m: int, declared: Declaration) -> np.dtype[np.void]:
@@ -69,7 +77,10 @@ class Tracker:
     """Records a run in RAM: pass it to `solve` as ``history=``.
 
     A data row is taken after initialization (``epoch == -1``) and after each
-    epoch. Each `solve` starts afresh, so a `Tracker` can be reused.
+    epoch. Each `solve` starts afresh, so a `Tracker` can be reused, but it, and
+    its metrics instance, record one run at a time. A run that leaves its loop
+    early, or evaluates after it, ends with a row of the final state. Calling
+    ``ctx.target`` from several threads is not supported.
 
     Args:
         storage: Destination of the rows. Only ``None``, RAM, for now.
@@ -159,15 +170,16 @@ class Tracker:
     def trace(self) -> NDArrayType:
         """One ``(nfe, best)`` row per improvement of the last run.
 
-        With several objectives, one ``(nfe, F)`` row per point that entered
-        the Pareto archive.
+        With several objectives, one ``(nfe, F)`` row per point that no earlier
+        one matched or dominated: the rows are compared one by one with the
+        Pareto archive and each other, ignoring the archive's capacity.
         """
         return np.array(self.__trace, dtype=_trace_dtype(self.__m))
 
     @property
     def events(self) -> NDArrayType:
         """One ``(name, nfe, value)`` row per hook result; empty without hooks."""
-        return np.array(self.__events, dtype=_EVENTS)
+        return np.array(self.__events, dtype=_events_dtype(self.__declared))
 
     @property
     def meta(self) -> Meta | None:
@@ -233,7 +245,26 @@ class Tracker:
             trace: The list the wrapper appends improvements to.
             events: The list hook results are appended to.
             space: Decoder of a combinatorial space, or ``None``.
+
+        Raises:
+            RuntimeError: If this tracker, or its metrics instance, is already
+                recording a run.
         """
+        if self.__buff is not None:
+            raise RuntimeError(
+                "This tracker is already recording a run; give a nested or "
+                "concurrent solve its own cm.Tracker."
+            )
+
+        if self.metrics is not None:
+            if id(self.metrics) in _RECORDING:
+                raise RuntimeError(
+                    "This metrics instance is already recording another run; "
+                    "give each cm.Tracker its own instance."
+                )
+
+            _RECORDING.add(id(self.metrics))
+
         self.__entries.clear()
         self.__values = values
         self.__meta = Meta(values)
@@ -304,11 +335,17 @@ class Tracker:
             ),
         )
 
-    def __custom(self, record: EpochRecord) -> tuple[typing.Any, ...]:
+    def __custom(
+        self, record: EpochRecord, replaced: tuple[typing.Any, ...] | None
+    ) -> tuple[typing.Any, ...]:
         """The record and metric columns of a kept row."""
         declared = self.__declared
         values: list[typing.Any] = [
-            self.__records.get(name, math.nan) for name in declared.records
+            self.__records.get(
+                name,
+                math.nan if replaced is None else replaced[len(BUILTIN_COLUMNS) + i],
+            )
+            for i, name in enumerate(declared.records)
         ]
 
         if not declared.metrics:
@@ -330,12 +367,19 @@ class Tracker:
 
         return tuple(values)
 
+    def _behind(self, nfe: int) -> bool:
+        """Whether evaluations were spent since the last kept row."""
+        kept = self.__entries[-1].row[1] if self.__entries else 0
+
+        return bool(nfe > kept)
+
     def _add(self, record: EpochRecord, final: bool) -> bool:
         """Keep the row of one boundary if the retention settings ask for it.
 
         Args:
             record: The record taken at the boundary.
             final: ``True`` for the record a run stops at, which is always kept.
+                It replaces a kept row of the same epoch.
 
         Returns:
             ``True`` when the row was kept.
@@ -370,6 +414,15 @@ class Tracker:
                 with np.errstate(invalid="ignore"):
                     mean, std = scored.mean(axis=0), scored.std(axis=0)
 
+        wall_time, stall = record.wall_time, record.stall
+        replaced = None
+
+        if final and self.__entries and self.__entries[-1].row[0] == record.epoch:
+            replaced = self.__entries[-1].row
+            # The epoch ran once: keep its time, and do not count it twice.
+            wall_time = replaced[BUILTIN_COLUMNS.index("wall_time")]
+            stall = min(stall, replaced[BUILTIN_COLUMNS.index("stall")])
+
         row = (
             record.epoch,
             record.nfe,
@@ -379,12 +432,15 @@ class Tracker:
             record.pop_size,
             best_index,
             front_size,
-            record.wall_time,
+            wall_time,
             record.elapsed,
-            record.stall,
+            stall,
             record.stall_time,
-            *self.__custom(record),
+            *self.__custom(record, replaced),
         )
+
+        if replaced is not None:
+            self.__entries.pop()
 
         if not self.snapshots:
             self.__entries.append(_Entry(row))
@@ -407,6 +463,7 @@ class Tracker:
         buff, target = self.__buff, self.__target
         assert buff is not None and target is not None
 
+        _RECORDING.discard(id(self.metrics))
         archive = target.archive
         best, best_index = math.nan, -1
 

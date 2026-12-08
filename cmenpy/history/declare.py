@@ -127,7 +127,7 @@ def metric(
 
 
 def on_improve(method: _MethodT) -> _MethodT:
-    """Call the method after a block that improves the best or the Pareto archive.
+    """Call the method after a block that adds a row to ``tracker.trace``.
 
     A hook receives a `cm.history.Event` and returns a number to store in
     ``tracker.events``, or ``None``.

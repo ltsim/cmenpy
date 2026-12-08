@@ -135,11 +135,17 @@ class RunMonitor:
 
         The run is already stopping, so the return value is ignored.
         """
-        record = self.__record(epoch, wall_time)
-        self.__keep(record, final=True)
+        record = self.close(epoch, wall_time)
 
         if self.__callback is not None:
             self.__callback(record)
+
+    def close(self, epoch: int, wall_time: float) -> EpochRecord:
+        """Take and keep the record of the final state, without the callback."""
+        record = self.__record(epoch, wall_time)
+        self.__keep(record, final=True)
+
+        return record
 
     def __keep(self, record: EpochRecord, final: bool) -> bool:
         """Hand the record to the tracker; ``True`` when it kept it."""

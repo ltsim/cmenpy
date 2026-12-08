@@ -131,24 +131,28 @@ def improvements(scores, sense="min"):
 
 
 def entries(calls, capacity, sense=("min", "min")):
-    """``(nfe, F)`` of the rows each objective call adds to a Pareto archive.
+    """``(nfe, F)`` of every row no earlier point matches or dominates.
 
-    A call is offered to the archive as one block, as the run does it, so a
-    row dominated by another row of the same block never enters.
+    Row by row against the archive as it was before the call and the earlier
+    rows of the call; a NaN row is never traced.
     """
+    signs = np.array([1.0 if word == "min" else -1.0 for word in sense])
     archive = ParetoArchive(len(sense), calls[0][0].shape[1], capacity, sense)
     found, spent = [], 0
 
     for X, F in calls:
-        before = archive.F.tolist()
-        archive.offer(F, X)
-        new = [row for row in archive.F.tolist() if row not in before]
+        seen = (archive.F * signs).tolist()
 
         for i, row in enumerate(F.tolist()):
-            if row in new:
-                new.remove(row)
+            point = (np.array(row) * signs).tolist()
+            covered = any(all(a <= b for a, b in zip(old, point)) for old in seen)
+
+            if not covered and not any(map(math.isnan, row)):
                 found.append((spent + i + 1, row))
 
+            seen.append(point)
+
+        archive.offer(F, X)
         spent += len(F)
 
     return found
@@ -371,8 +375,9 @@ def test_scripted_front_with_infinities(style, vectorized) -> None:
 
 
 @both_styles
-def test_a_row_dominated_inside_its_vectorized_block_never_enters(style) -> None:
-    """The archive takes a vectorized block as a whole."""
+@both_targets
+def test_a_row_dominated_later_in_its_block_is_traced(style, vectorized) -> None:
+    """A vectorized block is traced row by row, as a plain target is."""
     written = [[(3, 3), (1, 1)]]
     tracker = cm.Tracker()
 
@@ -380,7 +385,7 @@ def test_a_row_dominated_inside_its_vectorized_block_never_enters(style) -> None
         cm.PopulationSwarm(ctx.buff).compute << np.array(written[0], dtype=float)
 
     make(style, init, lambda e, ctx: None).solve(
-        Log(two, vectorized=True).target,
+        Log(two, vectorized).target,
         cm.Bounds([(0, 9), (0, 9)]),
         1,
         2,
@@ -388,7 +393,7 @@ def test_a_row_dominated_inside_its_vectorized_block_never_enters(style) -> None
         history=tracker,
     )
 
-    assert trace_of(tracker) == [(2, [1, 1])]
+    assert trace_of(tracker) == [(1, [3, 3]), (2, [1, 1])]
 
 
 @both_styles

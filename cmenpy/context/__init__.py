@@ -374,6 +374,12 @@ class MainContextManager:
             done = self.__epoch_it.completed == self.__epoch_it.max
             reason = "epochs" if done else "returned"
 
+        history = self.__history
+
+        # A loop left early, or work after it, has no boundary of its own.
+        if history is not None and history._behind(self.__target.nfe):
+            self.__monitor.close(*self.__epoch_it.unfinished())
+
         found = self.__target.best
         best = math.nan if found is None else found[0]
 
