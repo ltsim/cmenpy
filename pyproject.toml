@@ -110,7 +110,7 @@ profile = "black"
 version = { attr = "cmenpy.__version__" }
 
 [tool.setuptools.packages.find]
-exclude = ["tests*", "example*"]
+include = ["cmenpy*"]
 
 [tool.setuptools]
 include-package-data = true

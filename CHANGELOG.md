@@ -113,6 +113,8 @@ Targeted at **2026b2** (tracked in the
   target as a one-row block.
 - Release packages are built with Python 3.12 instead of 3.10, which is below
   the supported minimum.
+- The built package no longer installs a stray top-level `docs` folder; only
+  the `cmenpy` package is included in the wheel.
 
 ## [2026b1] - 2026-10-21
 
