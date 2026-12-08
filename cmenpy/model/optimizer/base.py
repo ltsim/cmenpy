@@ -148,19 +148,17 @@ def normalize_sense(sense: SenseSpec) -> RunSense:
         The string for one objective, else a tuple with one entry each.
 
     Raises:
-        ValueError: If a sequence is empty or holds another word.
+        ValueError: If a word is not ``"min"`` or ``"max"``, or a sequence
+            is empty.
     """
-    if isinstance(sense, str):
-        return sense
-
-    words = tuple(sense)
+    words = (sense,) if isinstance(sense, str) else tuple(sense)
 
     if not words:
         raise ValueError("`sense` needs at least one 'min' or 'max'.")
 
     for word in words:
         if word not in ("min", "max"):
-            raise ValueError(f"`sense` entries must be 'min' or 'max', not {word!r}.")
+            raise ValueError(f"`sense` must be 'min' or 'max', not {word!r}.")
 
     return words[0] if len(words) == 1 else words
 

@@ -225,3 +225,19 @@ def test_fallback_runs_a_kernel_with_a_scalar_output(
 
     assert np.shape(result) == shape[:-1]
     np.testing.assert_array_equal(result, x.sum(axis=-1))
+
+
+@pytest.mark.parametrize("word", ["minimize", "MIN", ""])
+def test_a_misspelled_sense_is_rejected_before_scoring(word: str) -> None:
+    scored: list[float] = []
+
+    def score(x: np.ndarray) -> float:
+        scored.append(1.0)
+        return 0.0
+
+    model, _ = declared(cm.Argument[float, 1.0])
+
+    with pytest.raises(ValueError, match="sense"):
+        model.solve(score, [(-1.0, 1.0)], epochs=1, pop_size=2, sense=word)
+
+    assert not scored

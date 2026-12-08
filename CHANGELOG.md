@@ -168,6 +168,8 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- A misspelled `sense`, such as `"minimize"`, raises `ValueError` instead of
+  silently maximizing.
 - Without numba, `cm.reduce` kernels now broadcast `Scalar` arguments given as
   per-row vectors, one value per row as the compiled gufunc does, instead of
   passing the whole vector to every row.
