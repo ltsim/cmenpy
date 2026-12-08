@@ -43,6 +43,26 @@ Combinatorial spaces for `solve(space=...)`; see
 .. autofunction:: cmenpy.integers
 ```
 
+```{eval-rst}
+.. autofunction:: cmenpy.tours
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.knapsack
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.choose
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.decoder.tour.improve_tours
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.decoder.tour.neighbours
+```
+
 ## Kernel decorators
 
 Numba kernel decorators, re-exported at the top level, so `cmenpy.precompile`

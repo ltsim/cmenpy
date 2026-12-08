@@ -24,9 +24,10 @@ applied while they shorten it.
 - **2-opt** replaces two edges by reversing the path between them.
 - **Or-opt** moves a run of one to three cities elsewhere.
 
-cmenpy does not ship one. `example/combinatorial/local_search.py` has a
-compiled version that improves one tour per thread, inside an iterated local
-search:
+cmenpy ships one: `cmenpy.decoder.tour.improve_tours` improves a block of tours,
+one thread per tour when numba is compiled, and `cm.tours(dist)` runs it on
+every candidate before it is scored. `example/combinatorial/local_search.py`
+builds an iterated local search on top of it:
 
 ```bash
 python example/combinatorial/local_search.py
@@ -52,7 +53,7 @@ To run an existing optimizer on tours anyway, see
 Percent above the known optimum on TSPLIB instances (lower is better). Averages
 of 5 seeds on one 16-core machine, with fixed time limits and city numbers
 shuffled. They come from a separate benchmark script that uses the same moves
-as `local_search.py` and is not part of the repository.
+as `improve_tours` and is not part of the repository.
 
 | Cities | Time | Greedy | Iterated local search | Genetic + local search | Random keys + DE |
 | ------ | ---- | ------ | --------------------- | ---------------------- | ---------------- |
@@ -91,7 +92,7 @@ length. Take the node numbers from `get_nodes()`.
 When going from `a` to `b` costs something else than returning (the
 *asymmetric* problem), the objective above stays the same. Reversing part of a
 tour changes its length, so use Or-opt and not plain 2-opt.
-`local_search.py` does this by itself.
+`improve_tours` does this by itself.
 
 ## Order constraints
 

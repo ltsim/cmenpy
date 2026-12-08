@@ -38,15 +38,22 @@ Targeted at **2026b2** (tracked in the
   solutions themselves (`mode="native"`), and `correct` can be overridden to
   repair problem constraints. First part of issue
   [#34](https://github.com/ltsim/cmenpy/issues/34).
+- Ready-made combinatorial spaces: `cm.tours(dist)`, `cm.knapsack(weights,
+  values, capacity)` and `cm.choose(n, k)` (classes `Tours`, `Knapsack` and
+  `Choose`), moved from `example/combinatorial/`. `cm.tours` repairs every tour
+  with the 2-opt and Or-opt local search `cmenpy.decoder.tour.improve_tours`,
+  compiled per thread when numba is available. `cm.choose` raises `ValueError`
+  unless `1 <= k <= n`. Issue
+  [#56](https://github.com/ltsim/cmenpy/issues/56); see
+  [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/).
 - `example/combinatorial/`: travelling salesman and knapsack examples with
   reusable `@cm.module` operators, plus a parallel tour local search and a
   TSPLIB demo that reads files with
   [tsp-core](https://github.com/ltsim/tsp-core).
 - Documentation section "Problems": when a metaheuristic fits, and how to
   model travel, scheduling, assignment and subset problems.
-- `example/combinatorial/reuse_spaces.py` and `reuse_demo.py`: run the PSO
-  and GWO examples, which now sample and clip with per-dimension bounds, on
-  discrete problems.
+- `example/combinatorial/reuse_demo.py`: run the PSO and GWO examples, which
+  now sample and clip with per-dimension bounds, on discrete problems.
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from

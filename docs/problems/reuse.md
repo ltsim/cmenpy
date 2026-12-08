@@ -16,10 +16,10 @@ import sys
 
 import numpy as np
 
-sys.path[:0] = ["example/combinatorial", "example/optimizers/pso"]
+sys.path[:0] = ["example/optimizers/pso"]
 
+import cmenpy as cm
 from pso_algorithm import ParticleSwarmOptimization
-from reuse_spaces import ChooseSpace
 
 rng = np.random.default_rng(0)
 sites, customers = rng.random((100, 2)), rng.random((300, 2))
@@ -32,7 +32,7 @@ def total_distance(bits):  # open 8 of the 100 sites
 
 model = ParticleSwarmOptimization(seed=1, w=0.72, c1=2.5, c2=0.5)
 best, bits = model.solve(
-    total_distance, space=ChooseSpace(100, 8), epochs=300, pop_size=40
+    total_distance, space=cm.choose(100, 8), epochs=300, pop_size=40
 )
 ```
 
@@ -45,13 +45,12 @@ each problem type.
 | ------- | ----- | -------------- |
 | Schedules | `cm.permutations(n)` | `c1=2.5, c2=0.5` |
 | Assignments | `cm.permutations(n)` | default |
-| Knapsack | `CapacitySpace(weights, values, capacity)` | `c1=2.5, c2=0.5` |
-| Choose k of n | `ChooseSpace(n, k)` | `c1=2.5, c2=0.5` |
+| Knapsack | `cm.knapsack(weights, values, capacity)` | `c1=2.5, c2=0.5` |
+| Choose k of n | `cm.choose(n, k)` | `c1=2.5, c2=0.5` |
 | Integers | `cm.integers(low, up, n_vars)` | `c1=2.5, c2=0.5` |
-| Tours | `TourSpace(dist)` | any, see below |
+| Tours | `cm.tours(dist)` | any, see below |
 
-`cm.permutations` and `cm.integers` are part of cmenpy. The other three are in
-`example/combinatorial/reuse_spaces.py`.
+All of these are part of cmenpy.
 
 `c1` pulls a particle towards its own best solution and `c2` towards the best of
 the swarm. The default is `1.49` for both. On discrete problems, favouring `c1`
@@ -88,7 +87,7 @@ ordered by item number.
 ## Tours are different
 
 With plain `cm.permutations`, PSO and GWO produce tours far longer than a greedy
-rule. `TourSpace` fixes the quality by running a local search on every candidate
+rule. `cm.tours` fixes the quality by running a local search on every candidate
 before it is scored. The catch is that **the local search then does the work**:
 replacing the algorithm with fresh random numbers does as well.
 
@@ -100,7 +99,7 @@ Percent above the optimum, same time for every method, 5 seeds:
 | pcb442 | 1.30 | 1.52 | 1.38 | 0.29 |
 | pr1002 | 3.25 | 3.31 | 3.16 | 0.74 |
 
-Use `TourSpace` when you need an existing optimizer to run on tours. For the
+Use `cm.tours` when you need an existing optimizer to run on tours. For the
 best tours, use the [iterated local search](travel.md).
 
 ## Limits

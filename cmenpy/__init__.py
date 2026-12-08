@@ -27,6 +27,7 @@ from cmenpy.decoder import (
     integers,
     permutations,
 )
+from cmenpy.decoder.problems import Choose, Knapsack, Tours, choose, knapsack, tours
 from cmenpy.epoch import EpochIteration
 from cmenpy.functools import best_index, is_best, is_worst, worst_index
 from cmenpy.kernel import KernelBuffer, KernelSize
@@ -59,6 +60,7 @@ __all__ = [
     "BaseTerminator",
     "Binaries",
     "Bounds",
+    "Choose",
     "Constant",
     "Contract",
     "EpochIteration",
@@ -68,6 +70,7 @@ __all__ = [
     "Integers",
     "KernelBuffer",
     "KernelSize",
+    "Knapsack",
     "MaxEpoch",
     "MaxEvaluation",
     "MaxPatience",
@@ -80,18 +83,21 @@ __all__ = [
     "TargetFitness",
     "TemplateOptimizerModel",
     "Terminator",
+    "Tours",
     "UserInterrupt",
     "Variable",
     "VectorizedTarget",
     "best_index",
     "binaries",
     "cast",
+    "choose",
     "declare",
     "history",
     "integers",
     "is_best",
     "is_worst",
     "jit",
+    "knapsack",
     "module",
     "permutations",
     "prange",
@@ -99,6 +105,7 @@ __all__ = [
     "prepare",
     "reduce",
     "template",
+    "tours",
     "vectorize",
     "vectorized_target",
     "worst_index",

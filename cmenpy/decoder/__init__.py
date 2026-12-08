@@ -127,6 +127,11 @@ class BaseDecoder(abc.ABC):
 _TIE_SEED = 52
 
 
+def _tie_order(n: int) -> NDArrayType:
+    """Return the fixed pseudo-random ranking of ``n`` items used to break ties."""
+    return np.random.default_rng(_TIE_SEED).permutation(n)
+
+
 class Permutations(BaseDecoder):
     """Orderings of ``0 .. n-1``: tours, schedules, assignments.
 
@@ -150,7 +155,7 @@ class Permutations(BaseDecoder):
 
         super().__init__(np.zeros(n), np.full(n, up), mode)
 
-        self.__tie = np.random.default_rng(_TIE_SEED).permutation(n)
+        self.__tie = _tie_order(n)
 
     def decode(self, x: NDArrayType) -> NDArrayType:
         """Return the permutation held (or ranked) by ``x``."""

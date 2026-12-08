@@ -294,6 +294,21 @@ support types.
    :members:
 ```
 
+```{eval-rst}
+.. autoclass:: cmenpy.Tours
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Knapsack
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Choose
+   :members:
+```
+
 ## Runtime
 
 The per-run machinery: the context handed to models, the epoch iterator, the

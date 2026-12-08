@@ -19,9 +19,9 @@ Here the question is *which* and *how many*, not *in what order*.
   how much it breaks the rule. Easier to write, but check that the final answer
   is valid.
 
-The knapsack repair is shown in [Combinatorial problems](../spaces.md), and
-`example/combinatorial/knapsack.py` is a complete solver checked against the
-exact optimum.
+The knapsack repair is shown in [Combinatorial problems](../spaces.md).
+`cm.knapsack` is the ready-made space, and `example/combinatorial/knapsack.py`
+is a complete solver built on it, checked against the exact optimum.
 
 ## Choose k of n
 

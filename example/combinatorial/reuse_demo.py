@@ -8,7 +8,6 @@ import pathlib
 import sys
 
 import numpy as np
-from reuse_spaces import CapacitySpace, ChooseSpace, TourSpace
 
 import cmenpy as cm
 
@@ -55,12 +54,12 @@ def problems(seed=0):
     goal = rng.integers(0, 11, 30)
 
     return [
-        ("tour", tour_length, TourSpace(dist), "min", 50, 20),
+        ("tour", tour_length, cm.tours(dist), "min", 50, 20),
         ("flow shop", makespan, cm.permutations(20), "min", 300, 40),
         (
             "knapsack",
             lambda bits: values @ bits,
-            CapacitySpace(weights, values, capacity),
+            cm.knapsack(weights, values, capacity),
             "max",
             300,
             40,
@@ -68,7 +67,7 @@ def problems(seed=0):
         (
             "choose 8 of 100",
             lambda bits: reach[:, bits == 1].min(1).sum(),
-            ChooseSpace(100, 8),
+            cm.choose(100, 8),
             "min",
             300,
             40,

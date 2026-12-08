@@ -35,10 +35,9 @@ too.
 | `moves.py` | `@cm.module` operators: OX crossover, 2-opt, bit flip, selection |
 | `tsp.py` | travelling salesman with random-keys DE and with a native GA + 2-opt |
 | `knapsack.py` | 0/1 knapsack with a repairing space, checked against the optimum |
-| `local_search.py` | parallel 2-opt + Or-opt inside an iterated local search |
+| `local_search.py` | an iterated local search over `cm.tours`, which runs the package's parallel 2-opt + Or-opt |
 | `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
-| `reuse_spaces.py` | spaces that adapt [continuous optimizers](problems/reuse.md) to discrete problems |
-| `reuse_demo.py` | the PSO and GWO examples, sampling and clipping with per-dimension bounds, on five problem types (needs Numba and the benchmark extra) |
+| `reuse_demo.py` | the PSO and GWO examples on [discrete problems](problems/reuse.md): tours, flow shop, knapsack, choose k of n and integers (needs Numba and the benchmark extra) |
 
 ## Optimizers
 

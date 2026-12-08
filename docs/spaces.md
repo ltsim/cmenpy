@@ -51,6 +51,13 @@ evaluation.
 | `cm.permutations(n)` | orderings of `0 .. n-1` |
 | `cm.binaries(n)` | `n` values, each 0 or 1 |
 | `cm.integers(low, up, n_vars)` | integers from `low` to `up`, both included |
+| `cm.tours(dist)` | tours of the cities of `dist`, each improved by a 2-opt and Or-opt local search before it is scored |
+| `cm.knapsack(weights, values, capacity)` | bit vectors whose weight fits `capacity`; the least valuable per weight are dropped |
+| `cm.choose(n, k)` | bit vectors of `n` bits with exactly `k` ones, `1 <= k <= n` |
+
+The last three are the classes `cm.Tours`, `cm.Knapsack` and `cm.Choose`, and
+they work in both modes. `cm.tours` is the one that calls a compiled local
+search (`cmenpy.decoder.tour.improve_tours`).
 
 ## Two modes
 
@@ -113,6 +120,9 @@ class Knapsack(cm.Binaries):
 
 space = Knapsack(len(weights), mode="native")
 ```
+
+`cm.knapsack(weights, values, capacity)` is a ready-made version of this idea,
+which drops the items with the least value per weight first.
 
 ## Things to watch
 
