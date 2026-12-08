@@ -341,6 +341,8 @@ class MultiObjectiveTargetFunction(TargetFunction):
         """Wrap ``target`` and create the empty archive."""
         super().__init__(target, bounds, max_nfe, sense, space)
         self.__m = len(sense)
+        self.__minimize = np.array([direction == "min" for direction in sense])
+        self.__ideal = np.full(self.__m, np.nan)
         self.__archive = ParetoArchive(
             self.__m, bounds.ndim, capacity=capacity, sense=sense
         )
@@ -379,13 +381,36 @@ class MultiObjectiveTargetFunction(TargetFunction):
             return
 
         values = self.__check(score, (self.__m,))
+        self.__improve(values[None])
         self.__archive.offer(values[None], np.asarray(solution)[None])
 
     def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
         """Check the ``(k, m)`` objectives of a block and offer it."""
-        self.__archive.offer(self.__check(scores, (len(rows), self.__m)), rows)
+        values = self.__check(scores, (len(rows), self.__m))
+        self.__improve(values)
+        self.__archive.offer(values, rows)
+
+    def __improve(self, values: NDArrayType) -> None:
+        """Fold the ``(k, m)`` objectives into the ideal point; NaN rows are ignored."""
+        values = values[~np.isnan(values).any(axis=1)]
+
+        if not len(values):
+            return
+
+        low = np.fmin(self.__ideal, values.min(axis=0))
+        high = np.fmax(self.__ideal, values.max(axis=0))
+        self.__ideal = np.where(self.__minimize, low, high)
 
     @property
     def archive(self) -> ParetoArchive:
         """The non-dominated points scored so far."""
         return self.__archive
+
+    @property
+    def ideal(self) -> tuple[float, ...]:
+        """The best value of each objective scored so far, in the caller's units.
+
+        ``nan`` for an objective nothing has been scored for yet. Rows with a
+        NaN objective are not counted.
+        """
+        return tuple(float(value) for value in self.__ideal)

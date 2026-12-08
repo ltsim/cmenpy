@@ -9,7 +9,7 @@ import numpy as np
 from cmenpy.hints.option import RunSense, SenseType
 from cmenpy.history import History
 from cmenpy.kernel import KernelBuffer
-from cmenpy.target import TargetFunction
+from cmenpy.target import MultiObjectiveTargetFunction, TargetFunction
 from cmenpy.terminator import BaseTerminator, EpochRecord
 
 #: A callback receives every `EpochRecord`; a truthy return value stops the run.
@@ -173,6 +173,10 @@ class RunMonitor:
 
         mask = self.__buff.mask[:]
         archive = self.__target.archive
+        ideal = None
+
+        if isinstance(self.__target, MultiObjectiveTargetFunction):
+            ideal = self.__target.ideal
 
         if archive is None:
             fitness = self.__buff.raw[:, 0][mask]
@@ -206,4 +210,5 @@ class RunMonitor:
             elapsed=now - self.__started,
             stall=self.__stall,
             stall_time=now - self.__improved,
+            ideal=ideal,
         )

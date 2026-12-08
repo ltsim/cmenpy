@@ -27,6 +27,8 @@ class EpochRecord:
         elapsed: Seconds since the run started.
         stall: Boundaries since the best fitness last improved.
         stall_time: Seconds since the best fitness last improved.
+        ideal: For a multiobjective run, the best value of each objective so
+            far, in the run's units; ``None`` for a single objective.
     """
 
     epoch: int
@@ -39,6 +41,7 @@ class EpochRecord:
     elapsed: float
     stall: int
     stall_time: float
+    ideal: tuple[float, ...] | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -270,21 +273,37 @@ class EpochStagnation(BaseTerminator):
         return repr(self) if rec.stall >= self.generations else None
 
 
-@dataclasses.dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True, repr=False)
 class TargetFitness(BaseTerminator):
     """Stops once the best fitness reaches ``value``.
 
     Reaching means ``<=`` ``value`` when minimizing and ``>=`` when maximizing.
+    In a multiobjective run it watches one objective, its best value so far.
 
     Args:
         value: The goal fitness.
+        objective: Index of the objective to watch; ``0`` for a single objective.
     """
 
     value: float
+    objective: int = 0
+
+    def __repr__(self) -> str:
+        """Show the objective only when it is not the first."""
+        extra = f", objective={self.objective}" if self.objective else ""
+
+        return f"TargetFitness(value={self.value!r}{extra})"
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
-        """Stop once the best fitness has reached the goal."""
-        reached = rec.best <= self.value if sense == "min" else rec.best >= self.value
+        """Stop once the watched fitness has reached the goal."""
+        if isinstance(sense, str):
+            fitness, direction = rec.best, sense
+        else:
+            # A multiobjective record always carries its ideal point.
+            assert rec.ideal is not None
+            fitness, direction = rec.ideal[self.objective], sense[self.objective]
+
+        reached = fitness <= self.value if direction == "min" else fitness >= self.value
 
         return repr(self) if reached else None
 
@@ -304,23 +323,32 @@ class SpreadFitness(BaseTerminator):
         return repr(self) if rec.std <= self.tolerance else None
 
 
-def reject_fitness_terminators(terminator: BaseTerminator | None) -> None:
-    """Refuse, for a multiobjective run, the terminators that read one fitness.
+def reject_fitness_terminators(
+    terminator: BaseTerminator | None, objectives: int
+) -> None:
+    """Check that the fitness terminators of a run name an existing objective.
 
     Args:
         terminator: The terminator of the run, possibly a composition.
+        objectives: Number of objectives of the run; ``1`` for a single one.
 
     Raises:
-        ValueError: If it contains `TargetFitness` or `SpreadFitness`.
+        ValueError: If a `TargetFitness` names an objective the run does not
+            have, or, with several objectives, if it contains `SpreadFitness`.
     """
     if isinstance(terminator, _Combined):
         for child in terminator.children:
-            reject_fitness_terminators(child)
-    elif isinstance(terminator, (TargetFitness, SpreadFitness)):
-        # The run's `sense` is what does not fit, not the argument's type.
-        raise ValueError(  # noqa: TRY004
-            f"{type(terminator).__name__} needs a single fitness; it cannot stop "
-            "a multiobjective run."
+            reject_fitness_terminators(child, objectives)
+    elif isinstance(terminator, TargetFitness):
+        if not 0 <= terminator.objective < objectives:
+            raise ValueError(
+                f"TargetFitness objective {terminator.objective} is out of range "
+                f"for a run with {objectives} objective(s)."
+            )
+    elif isinstance(terminator, SpreadFitness) and objectives > 1:
+        raise ValueError(
+            "SpreadFitness needs a single fitness; it cannot stop a "
+            "multiobjective run."
         )
 
 

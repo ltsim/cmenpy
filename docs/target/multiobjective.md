@@ -61,10 +61,14 @@ each with `k` rows. The `i`-th point is `tuple(part[i] for part in result.front)
 - `MaxEvaluation`, `MaxEpoch`, `MaxTime` and `UserInterrupt` work as before.
 - `EpochStagnation` and `MaxPatience` fire when the archive has stopped
   changing, instead of when a best fitness has stopped improving.
-- `TargetFitness` and `SpreadFitness` need a single fitness and raise
-  `ValueError`.
+- `TargetFitness(value, objective=i)` watches objective `i` (default `0`) and
+  compares it with the ideal point. `SpreadFitness` needs a single fitness and
+  raises `ValueError`. A `TargetFitness` naming an objective the run does not
+  have raises `ValueError` before the first evaluation.
 - In every `EpochRecord`, and in `model.report`, `best`, `mean` and `std` are
-  NaN.
+  NaN. `ideal` holds the best value of each objective so far, in the run's
+  units; a row with a NaN objective is not counted. `ideal` is not written to
+  history files.
 - History snapshots hold `F` with shape `(pop, m)`.
 - With `debug=True`, `best_idx` and `worst_idx` are `-1`.
 

@@ -41,6 +41,12 @@ Targeted at **2026b2** (tracked in the
   `model.report` returns a `RunReport`. Both model styles. Issue
   [#33](https://github.com/ltsim/cmenpy/issues/33); see
   [Stopping a run](https://ltsim.github.io/cmenpy/runs/).
+- `cm.TargetFitness(value, objective=i)` stops a multiobjective run once
+  objective `i` reaches `value`, judged by the run's ideal point. Each
+  `EpochRecord` gains `ideal`, the best value of every objective so far (`None`
+  for a single objective); it is not written to history files. Issue
+  [#33](https://github.com/ltsim/cmenpy/issues/33); see
+  [Multiobjective runs](https://ltsim.github.io/cmenpy/target/multiobjective/).
 - Combinatorial search spaces: `cm.permutations`, `cm.binaries` and
   `cm.integers`, passed as `solve(space=...)` in both model styles and exposed
   as `ctx.space`. Each works on continuous rows (`mode="keys"`) or on the

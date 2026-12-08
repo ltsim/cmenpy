@@ -183,12 +183,14 @@ class MainContextManager:
         max_nfe = None if cap is None else cap[0]
         self.__target: TargetFunction
 
+        objectives = 1 if isinstance(sense, str) else len(sense)
+        reject_fitness_terminators(terminator, objectives)
+
         if isinstance(sense, str):
             self.__target = TargetFunction(
                 f, bounds, max_nfe=max_nfe, sense=sense, space=space
             )
         else:
-            reject_fitness_terminators(terminator)
             self.__target = MultiObjectiveTargetFunction(
                 f, bounds, max_nfe, sense, space, capacity=size.max
             )

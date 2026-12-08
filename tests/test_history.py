@@ -18,7 +18,9 @@ BOUNDS = cm.Bounds([(-100, 100)])
 POP = 4
 IMPROVING = [[9, 9, 9, 9], [8, 8, 8, 8], [7, 7, 7, 7]]
 FORMATS = [".jsonl", ".csv", ".npz"]
-FIELDS = [field.name for field in dataclasses.fields(cm.EpochRecord)]
+FIELDS = [
+    field.name for field in dataclasses.fields(cm.EpochRecord) if field.name != "ideal"
+]
 TIMES = {"wall_time", "elapsed", "stall_time"}
 
 both_styles = pytest.mark.parametrize("style", ["declare", "template"])
@@ -85,7 +87,7 @@ def rows(records, skip=()):
         tuple(
             "nan" if math.isnan(value) else value
             for name, value in dataclasses.asdict(record).items()
-            if name not in skip
+            if name not in skip and name != "ideal"
         )
         for record in records
     ]

@@ -53,7 +53,7 @@ The other built-in conditions are:
 | `MaxTime(seconds)` | The run has lasted `seconds` of wall time. |
 | `MaxPatience(ms)` | The best fitness has not improved for `ms` milliseconds. |
 | `EpochStagnation(generations)` | The best fitness has not improved for `generations` epochs. |
-| `TargetFitness(value)` | The best fitness reaches `value` (at or below it when minimizing, at or above it when maximizing). |
+| `TargetFitness(value, objective=0)` | The best fitness reaches `value` (at or below it when minimizing, at or above it when maximizing). In a multiobjective run, `objective` picks the objective to watch: its ideal value so far is compared. |
 | `SpreadFitness(tolerance)` | The standard deviation of the active population's fitness is at most `tolerance`. |
 | `UserInterrupt()` | The user presses Ctrl-C; see below. |
 
@@ -65,7 +65,8 @@ the run before its first epoch.
 
 `callback` is called with an `EpochRecord` after initialization and after each
 epoch. The record holds the evaluations spent (`nfe`), the best fitness so far
-(`best`), the population's `mean`, `std` and `pop_size`, the time of the epoch
+(`best`), the population's `mean`, `std` and `pop_size`, the best value of each
+objective so far (`ideal`, `None` for a single objective), the time of the epoch
 (`wall_time`), the total `elapsed` time, and the `stall` and `stall_time` since
 the best last improved.
 

@@ -421,9 +421,9 @@ def test_patience_restarts_when_the_archive_changes():
 @pytest.mark.parametrize(
     "terminator, name",
     [
-        (cm.TargetFitness(0.0), "TargetFitness"),
+        (cm.TargetFitness(0.0, objective=2), "objective"),
         (cm.SpreadFitness(0.1), "SpreadFitness"),
-        (cm.MaxEpoch(3) | cm.TargetFitness(0.0), "TargetFitness"),
+        (cm.MaxEpoch(3) | cm.TargetFitness(0.0, objective=2), "objective"),
         (cm.MaxEpoch(3) & cm.SpreadFitness(0.1), "SpreadFitness"),
     ],
     ids=["target", "spread", "target-or", "spread-and"],

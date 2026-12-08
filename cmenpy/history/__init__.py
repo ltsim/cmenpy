@@ -22,8 +22,11 @@ from cmenpy.terminator import EpochRecord
 #: Version of the file layout; `load` rejects any other value.
 SCHEMA = 1
 
-#: Column order of every format; the field names of `EpochRecord`.
-FIELDS: tuple[str, ...] = tuple(field.name for field in dataclasses.fields(EpochRecord))
+#: Column order of every format: the numeric fields of `EpochRecord`. The
+#: multiobjective ``ideal`` point is a tuple, so it is not written to files.
+FIELDS: tuple[str, ...] = tuple(
+    field.name for field in dataclasses.fields(EpochRecord) if field.name != "ideal"
+)
 
 _INTS = frozenset({"epoch", "nfe", "pop_size", "stall"})
 _TEXT = (".jsonl", ".csv")
