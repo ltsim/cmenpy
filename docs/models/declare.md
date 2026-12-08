@@ -47,11 +47,11 @@ for _ in epoch:            # yields 0, 1, ..., epochs-1
 
 epoch.max                  # total epochs
 epoch.current              # index of the epoch most recently yielded
-epoch.cpu_time             # wall CPU time spent so far
+epoch.cpu_time             # wall-clock seconds of the last epoch
 ```
 
-The iterator tracks per-epoch CPU time, and with `debug=True` also records a
-history snapshot per epoch.
+The iterator times each epoch (wall clock), and with `debug=True` also records
+a history snapshot per epoch.
 
 ### `ctx`
 

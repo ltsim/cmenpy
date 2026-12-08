@@ -14,7 +14,7 @@ class EpochHistory:
         best_idx: Row index of the best individual at the end of the epoch.
         worst_idx: Row index of the worst individual at the end of the epoch.
         all: Copy of the full population buffer (fitness in column 0).
-        timeit: CPU time spent in the epoch.
+        timeit: Wall-clock seconds spent in the epoch.
         nfe: Function evaluations spent up to the end of the epoch.
     """
 

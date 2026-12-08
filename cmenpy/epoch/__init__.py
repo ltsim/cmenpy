@@ -8,7 +8,7 @@ from cmenpy.tracker import Tracker
 
 
 class EpochIteration:
-    """Epoch counter you iterate over; tracks per-epoch CPU time and NFE.
+    """Epoch counter you iterate over; tracks per-epoch wall time and NFE.
 
     An ``EpochIteration`` is the ``epoch`` argument passed to a
     ``@cm.declare`` function (and the object behind ``ctx.epoch`` /
@@ -26,7 +26,7 @@ class EpochIteration:
     Attributes:
         current: Index of the epoch most recently yielded.
         max: Total number of epochs.
-        cpu_time: Wall CPU time spent in the most recent epoch body.
+        cpu_time: Wall-clock seconds spent in the most recent epoch body.
     """
 
     def __init__(
@@ -48,13 +48,13 @@ class EpochIteration:
         self.__debug: bool = debug
 
     def __iter__(self) -> typing.Iterator[int]:
-        """Yield each epoch index, tracking CPU time and history."""
+        """Yield each epoch index, tracking wall time and history."""
         for e in range(self.__epochs):
             self.__current_epoch = e
 
-            start = time.process_time()
+            start = time.perf_counter()
             yield e
-            self.__cpu_time = time.process_time() - start
+            self.__cpu_time = time.perf_counter() - start
 
             if self.__debug:
                 self.__tracker.track(e, self.cpu_time, self.__target.nfe)
@@ -71,5 +71,5 @@ class EpochIteration:
 
     @property
     def cpu_time(self) -> float:
-        """Wall CPU time spent in the most recent epoch body."""
+        """Wall-clock seconds spent in the most recent epoch body."""
         return self.__cpu_time
