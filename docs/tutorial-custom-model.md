@@ -116,9 +116,9 @@ clobbering the parents yet:
 
 :::{note} ctx.buff.snapshot
 
-`snapshot` returns a fresh, empty buffer of the same shape wired to the same
-objective and sense. It is the idiomatic place to evaluate a candidate
-generation before merging it back.
+`snapshot` returns an empty buffer of the same shape wired to the same
+objective and sense, whose active rows match the current population's. It is
+the idiomatic place to evaluate a candidate generation before merging it back.
 :::
 
 ## Step 4 — Elitist selection with `cm.is_best`

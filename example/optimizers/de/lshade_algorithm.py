@@ -82,7 +82,6 @@ class LSHADE:
 
         # Evaluate the trials in a snapshot that shares the active mask.
         snap = buff.snapshot
-        snap.mask[:] = buff.mask[:]
         n_pop = cm.PopulationSwarm(snap)
         n_pop.compute << self.clip(trials, bounds.low, bounds.up)
 

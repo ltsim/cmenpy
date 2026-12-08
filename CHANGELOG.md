@@ -128,6 +128,9 @@ Targeted at **2026b2** (tracked in the
   for both `@cm.template` and `@cm.declare`. Configurations built up front no
   longer share fields, seed, tracker or compile options. Issue
   [#41](https://github.com/ltsim/cmenpy/issues/41).
+- `ctx.buff.snapshot` copies the current active mask instead of the initial
+  one, so scoring trials in a snapshot after `pop.remove` or `pop.insert` uses
+  the live rows. Issue [#42](https://github.com/ltsim/cmenpy/issues/42).
 
 ## [2026b1] - 2026-10-21
 

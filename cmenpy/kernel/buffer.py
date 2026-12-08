@@ -49,7 +49,8 @@ class KernelBuffer:
         raw: The underlying buffer array.
         idx: Best/worst/sort lookups over the fitness column.
         size: The population size bounds.
-        snapshot: A fresh empty buffer with the same configuration.
+        snapshot: An empty buffer with the same configuration and a copy of
+            the current active mask.
     """
 
     def __init__(
@@ -199,5 +200,12 @@ class KernelBuffer:
 
     @property
     def snapshot(self) -> "KernelBuffer":
-        """A fresh empty buffer with the same size, bounds, target and sense."""
-        return KernelBuffer(self.__size, self.__bounds, self.__target, self.__sense)
+        """An empty buffer with the same size, bounds, target and sense.
+
+        Its active mask is an independent copy of the current mask, so the
+        rows it scores are the rows active here; its fitness and solutions
+        start empty.
+        """
+        snap = KernelBuffer(self.__size, self.__bounds, self.__target, self.__sense)
+        snap.__mask[:] = self.__mask[:]
+        return snap

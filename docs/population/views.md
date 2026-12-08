@@ -56,10 +56,13 @@ fitness column, which then no longer matches the solutions. Take a copy
 
 ```python
 pop.X[i]                  # live: reflects every write made since
-snap = ctx.buff.snapshot  # a fresh, empty buffer with the same configuration
+snap = ctx.buff.snapshot  # empty buffer, same configuration, copy of the active mask
 ```
 
-`snapshot` is a property returning a new empty `KernelBuffer`, useful for
+`snapshot` is a property returning a new `KernelBuffer` with no fitness or
+solutions yet, but with its own copy of the current active mask. Scoring
+candidate offspring in it touches the same rows that are active here, and
+changing the snapshot's mask does not affect this buffer. This is useful for
 scoring candidate offspring in isolation before merging them (see
 [operators → recipes](operators.md#recipes)).
 
