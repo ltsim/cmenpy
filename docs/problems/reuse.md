@@ -63,7 +63,9 @@ tuned PSO on every one.
 
 Averages over 5 instances and 3 seeds. Random, PSO, GWO and the two simple
 searches score the same number of solutions; greedy and the integer case need
-far fewer.
+far fewer. The permutation rows were measured before the tie-order change
+(issue [#52](https://github.com/ltsim/cmenpy/issues/52)), when equal keys were
+ordered by item number.
 
 | Problem | Random | PSO default | PSO `c1=2.5, c2=0.5` | GWO | Simple method |
 | ------- | ------ | ----------- | -------------------- | --- | ------------- |
@@ -105,6 +107,3 @@ best tours, use the [iterated local search](travel.md).
 - PSO and GWO take the limits of the **first** variable for all of them. With
   `cm.integers`, give every variable the same limits and rescale inside the
   objective if they differ.
-- With plain `cm.permutations`, equal keys are ordered by item number, and
-  clipping creates many equal keys. Shuffle the item order before comparing
-  methods.

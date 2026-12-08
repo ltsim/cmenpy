@@ -38,8 +38,11 @@ In `mode="keys"` a continuous optimizer moves numbers whose sort order is the
 tour. A small change of one number can move a city across the whole tour. In
 our runs, from 100 cities up this did far worse than a greedy rule.
 
-Equal keys are also ordered by city number. Optimizers that clip to the bounds
-produce many equal keys, so tours drift towards the order of the input file.
+Equal keys used to be ordered by city number, so clipping to the bounds pulled
+tours towards the order of the input file. `cm.permutations` now breaks ties
+with a fixed pseudo-random order of the cities, so the input order no longer
+helps (issue [#52](https://github.com/ltsim/cmenpy/issues/52)). The results
+below were measured before this change.
 
 To run an existing optimizer on tours anyway, see
 [Reusing continuous optimizers](reuse.md).

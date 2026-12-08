@@ -58,7 +58,9 @@ Rows in the population are always floats. The `mode` decides what they hold.
 
 - **`"keys"`** (default): rows are continuous and only decoded when scored, so
   an optimizer written for continuous problems works unchanged. Permutations
-  use *random keys*: the solution is the order that sorts the row.
+  use *random keys*: the solution is the order that sorts the row. Equal keys
+  are not ordered by item number: they follow a fixed pseudo-random order of
+  the items that depends only on `n`, so the result is reproducible.
 - **`"native"`**: rows hold the permutation, bits or integers themselves, so
   moves such as 2-opt or bit flips act on the solution directly. Invalid rows
   are repaired before they are scored, and the repaired row is stored.

@@ -123,12 +123,19 @@ class BaseDecoder(abc.ABC):
         """Make native rows valid, leaving valid rows unchanged."""
 
 
+_TIE_SEED = 52
+
+
 class Permutations(BaseDecoder):
     """Orderings of ``0 .. n-1``: tours, schedules, assignments.
 
-    In ``"keys"`` mode a row is a vector of random keys and the solution is
-    their stable argsort. In ``"native"`` mode a row is the permutation, and a
-    broken row is repaired by ranking its values.
+    In ``"keys"`` mode a row is a vector of random keys and the solution lists
+    the items in ascending key order. Equal keys are not ordered by item
+    number: they follow a fixed pseudo-random ranking of the items that depends
+    only on ``n``, so the result is reproducible and does not favour the input
+    order. Keys that differ decode exactly like a plain argsort. In
+    ``"native"`` mode a row is the permutation, and a broken row is repaired by
+    ranking its values.
 
     Args:
         n: Number of items.
@@ -142,10 +149,15 @@ class Permutations(BaseDecoder):
 
         super().__init__(np.zeros(n), np.full(n, up), mode)
 
+        self.__tie = np.random.default_rng(_TIE_SEED).permutation(n)
+
     def decode(self, x: NDArrayType) -> NDArrayType:
         """Return the permutation held (or ranked) by ``x``."""
         if self.mode == "keys":
-            return np.argsort(x, axis=-1, kind="stable")
+            keys = np.asarray(x)
+            ties = np.broadcast_to(self.__tie, keys.shape)
+
+            return np.lexsort((ties, keys), axis=-1)
 
         return np.rint(x).astype(np.intp)
 

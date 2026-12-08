@@ -93,6 +93,11 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- `cm.permutations` in `mode="keys"` no longer orders equal keys by item
+  number. Ties follow a fixed pseudo-random order of the items that depends
+  only on `n`, so clipped keys no longer favour the input order. Untied keys
+  decode as before, and `encode` then `decode` still round-trips (issue
+  [#52](https://github.com/ltsim/cmenpy/issues/52)).
 - The `hello_world` examples no longer collapse their population. They compared
   against the initial best, so every epoch after an improvement removed an
   individual. They now track the best-so-far fitness and update it when the
