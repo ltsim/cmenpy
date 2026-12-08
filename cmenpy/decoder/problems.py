@@ -11,7 +11,7 @@ import typing
 import numpy as np
 
 from cmenpy.decoder import Binaries, ModeType, Permutations, _tie_order
-from cmenpy.decoder.tour import improve_tours, neighbours
+from cmenpy.decoder.tour import _check_distances, improve_all, neighbours
 from cmenpy.hints import NDArrayType
 
 
@@ -30,7 +30,8 @@ class Tours(Permutations):
         dist: The distance matrix, as a float array.
 
     Raises:
-        ValueError: If ``dist`` is not square, or ``mode`` is unknown.
+        ValueError: If ``dist`` is not square or holds NaN, or ``mode`` is
+            unknown.
     """
 
     name = "tours"
@@ -39,23 +40,31 @@ class Tours(Permutations):
         """Declare the tours of the cities of ``dist``."""
         dist = np.asarray(dist, dtype=float)
 
-        if dist.ndim != 2 or dist.shape[0] != dist.shape[1]:
-            raise ValueError("A distance matrix must be square.")
+        _check_distances(dist)
 
         super().__init__(len(dist), mode)
 
         self.dist = dist
         self.__near = neighbours(dist)
+        self.__symmetric = int(np.array_equal(dist, dist.T))
 
     def correct(self, x: NDArrayType) -> NDArrayType:
         """Return ``x`` with every tour locally optimal, as keys or as tours."""
         keys = super().correct(x)
+
+        if not keys.size:
+            return keys
+
         tours = self.decode(np.atleast_2d(keys))
 
         # Repeat until nothing changes, so that correcting twice is the same
         # as correcting once.
         while True:
-            better = improve_tours(tours, self.dist, self.__near).astype(np.intp)
+            # Decoded rows are permutations, so the checks of `improve_tours`
+            # are not repeated here.
+            better = improve_all(
+                tours.astype(float), self.dist, self.__near, self.__symmetric
+            ).astype(np.intp)
             if np.array_equal(better, tours):
                 break
             tours = better
@@ -69,7 +78,8 @@ class Knapsack(Binaries):
     """Items that fit in a knapsack.
 
     `correct` keeps the items with the best value per unit of weight for as long
-    as they fit. A dropped item becomes ``0.5`` in ``"keys"`` mode (not taken)
+    as they fit. An item heavier than the capacity is never taken. A dropped
+    item becomes ``0.5`` in ``"keys"`` mode (not taken)
     and ``0.0`` in ``"native"`` mode.
 
     Args:
@@ -80,7 +90,8 @@ class Knapsack(Binaries):
 
     Raises:
         ValueError: If ``weights`` and ``values`` are not vectors of the same
-            length, or ``mode`` is unknown.
+            length of finite numbers that are zero or more, ``capacity`` is
+            NaN, or ``mode`` is unknown.
     """
 
     name = "knapsack"
@@ -99,12 +110,23 @@ class Knapsack(Binaries):
         if weights.ndim != 1 or weights.shape != values.shape:
             raise ValueError("weights and values must be vectors of one length.")
 
+        numbers = np.concatenate([weights, values])
+
+        if not np.all(np.isfinite(numbers) & (numbers >= 0)) or np.isnan(capacity):
+            raise ValueError(
+                "weights and values must be finite and >= 0, and capacity not NaN."
+            )
+
         super().__init__(len(weights), mode)
 
         self.weights = weights
         self.values = values
         self.capacity = capacity
-        self.__order = np.argsort(weights / values, kind="stable")
+        # Weight per value; an item without value comes last.
+        cost = np.divide(
+            weights, values, out=np.full(len(weights), np.inf), where=values > 0
+        )
+        self.__order = np.argsort(cost, kind="stable")
 
     def correct(self, x: NDArrayType) -> NDArrayType:
         """Return ``x`` with the taken items fitting the capacity."""
@@ -113,12 +135,28 @@ class Knapsack(Binaries):
         drop = 0.0 if self.mode == "native" else 0.5
 
         # Items are considered best value per weight first.
-        taken = (rows > 0.5)[:, self.__order]
-        taken &= np.cumsum(taken * self.weights[self.__order], axis=1) <= self.capacity
+        weights = self.weights[self.__order]
+        taken = (rows > 0.5)[:, self.__order] & (weights <= self.capacity)
+        taken &= np.cumsum(taken * weights, axis=1) <= self.capacity
         fits = np.zeros(rows.shape, dtype=bool)
         fits[:, self.__order] = taken
 
         return np.where(fits | (rows <= 0.5), rows, drop).reshape(bits.shape)
+
+    def encode(self, solution: typing.Any) -> NDArrayType:
+        """Return the row whose decoding is the bit vector ``solution``.
+
+        Raises:
+            ValueError: If ``solution`` is not ``n`` bits, or its items do not
+                fit the capacity.
+        """
+        row = super().encode(solution)
+
+        # Exactly what `correct` leaves alone, rounding included.
+        if not np.array_equal(self.decode(Knapsack.correct(self, row)), row):
+            raise ValueError("The items do not fit the capacity.")
+
+        return row
 
 
 class Choose(Binaries):

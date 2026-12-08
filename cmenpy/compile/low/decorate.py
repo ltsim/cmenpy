@@ -67,7 +67,7 @@ def _python_flavor(
     """Build the factory of the uncompiled (pure-Python) kernel."""
 
     def make_python() -> typing.Any:
-        linked = _link(func, lambda callee: callee.python(), compiled=False)
+        linked = _link(func, lambda callee: callee._python_for_caller(), compiled=False)
 
         if vectorize_mode:
             return _autocast(np.vectorize(linked), casters, func)

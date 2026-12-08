@@ -27,6 +27,11 @@ class JobShop(cm.Permutations):
         self.times = np.asarray(times, dtype=float)
         self.jobs, self.ops = self.times.shape
 
+        if self.machines.shape != self.times.shape or not np.all(
+            np.isin(self.machines, np.arange(self.ops))
+        ):
+            raise ValueError(f"Need a (J, M) order of machines 0..{self.ops - 1}.")
+
         super().__init__(self.jobs * self.ops, mode)
 
     def decode(self, x):
@@ -35,10 +40,15 @@ class JobShop(cm.Permutations):
 
     def encode(self, job_seq):
         """Return the row whose decoding is the job sequence ``job_seq``."""
+        expected = np.repeat(np.arange(self.jobs), self.ops)
+
+        if not np.array_equal(np.sort(job_seq), expected):
+            raise ValueError(f"Every job must appear exactly {self.ops} times.")
+
         seen = np.zeros(self.jobs, dtype=int)
         operations = []
 
-        for job in job_seq:
+        for job in np.asarray(job_seq, dtype=int):
             operations.append(job * self.ops + seen[job])
             seen[job] += 1
 

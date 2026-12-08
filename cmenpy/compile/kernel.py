@@ -1,5 +1,6 @@
 """Deferred-compilation descriptor (`_Kernel`) for numba kernels."""
 
+import dis
 import threading
 import types
 import typing
@@ -18,14 +19,33 @@ _KEEP = object()
 _BUILDING = threading.local()
 
 
-def _building() -> set[int]:
-    """Return the ids of the kernels this thread is compiling right now."""
-    ids: set[int] | None = getattr(_BUILDING, "ids", None)
+def _building(kind: str = "compiled") -> set[int]:
+    """Return the ids of the kernels this thread is building right now."""
+    ids: set[int] | None = getattr(_BUILDING, kind, None)
 
     if ids is None:
-        ids = _BUILDING.ids = set()
+        ids = set()
+        setattr(_BUILDING, kind, ids)
 
     return ids
+
+
+def _global_names(code: types.CodeType) -> set[str]:
+    """Return the globals read by ``code`` and by the code nested in it.
+
+    ``co_names`` is not enough: it also lists attribute names.
+    """
+    names = {
+        instruction.argval
+        for instruction in dis.get_instructions(code)
+        if instruction.opname == "LOAD_GLOBAL"
+    }
+
+    for const in code.co_consts:
+        if isinstance(const, types.CodeType):
+            names |= _global_names(const)
+
+    return names
 
 
 def _config_key(config: dict[str, typing.Any] | None) -> tuple[typing.Any, ...]:
@@ -80,7 +100,7 @@ def _link(
     globals_ = func.__globals__
     replaced: dict[str, typing.Any] = {}
 
-    for name in func.__code__.co_names:
+    for name in _global_names(func.__code__):
         if name in globals_:
             value = _substitute(func, name, globals_[name], resolve, prange)
 
@@ -263,9 +283,26 @@ class _Kernel:
     def python(self) -> typing.Any:
         """Return the cached pure-Python flavor of the kernel."""
         if self._python is None:
-            self._python = self._make_python()
+            linking = _building("python")
+            linking.add(id(self))
+
+            try:
+                self._python = self._make_python()
+            finally:
+                linking.discard(id(self))
 
         return self._python
+
+    def _python_for_caller(self) -> typing.Any:
+        """Return what a pure-Python caller links to.
+
+        A kernel still being linked is part of a cycle, so the caller gets a
+        function that looks its flavor up when called.
+        """
+        if id(self) in _building("python"):
+            return lambda *args, **kwargs: self.python()(*args, **kwargs)
+
+        return self.python()
 
     def compile(self, config: dict[str, typing.Any] | None = None) -> typing.Any:
         """Compile (or return the cached) kernel for ``config``.

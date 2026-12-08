@@ -188,7 +188,8 @@ Some limits apply:
   globals. Import the callee by name; `module.kernel(...)` is not linked.
 - A callee declared with `numba=False` cannot be called from a compiled
   caller; the error names both kernels.
-- Mutual recursion between kernels raises `TypeError`.
+- Mutual recursion between kernels raises `TypeError` when compiled. The
+  pure-Python flavor runs it.
 - An eagerly typed callee (`cm.precompile(cm.Array[float, 1])`) needs
   argument types and layouts that match exactly what the caller passes.
 

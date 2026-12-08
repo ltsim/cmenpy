@@ -57,6 +57,7 @@ def solve_tsp(dist, *, seed=1, epochs=200, pop_size=16, seconds=None):
     """
     D = np.asarray(dist, dtype=float)
     near = neighbours(D)
+    symmetric = np.array_equal(D, D.T)
     deadline = None if seconds is None else time.perf_counter() + seconds
 
     @cm.vectorized_target
@@ -70,14 +71,14 @@ def solve_tsp(dist, *, seed=1, epochs=200, pop_size=16, seconds=None):
         trial = cm.PopulationSwarm(ctx.buff.snapshot)
         starts = ctx.rng.integers(0, len(D), pop.size)
         tours = np.array([nearest_neighbour(D, int(s)) for s in starts])
-        pop.compute << improve_tours(tours, D, near)
+        pop.compute << improve_tours(tours, D, near, symmetric=symmetric)
 
         for _ in epoch:
             if deadline is not None and time.perf_counter() > deadline:
                 break
 
             kicked = double_bridge(pop.X[:], ctx.rng)
-            trial.compute << improve_tours(kicked, D, near)
+            trial.compute << improve_tours(kicked, D, near, symmetric=symmetric)
 
             better = cm.is_best((trial.F, pop.F), ctx.sense)
             pop.assign[better] << trial.access[better]

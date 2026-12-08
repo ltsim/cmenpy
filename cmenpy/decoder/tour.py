@@ -18,6 +18,21 @@ prange = range
 
 
 @precompile
+def _tolerance(a: float, b: float, c: float, d: float, e: float, f: float) -> float:
+    """Return the smallest gain that rounding cannot explain for these edges.
+
+    It grows with the finite edge lengths of the one move being tried, so that
+    large entries elsewhere in the matrix do not blunt other moves.
+    """
+    total = 0.0
+    for x in (a, b, c, d, e, f):
+        if abs(x) < np.inf:
+            total += abs(x)
+
+    return 1e-9 + 1e-12 * total
+
+
+@precompile
 def _improve(
     row: npt.NDArray[np.float64],
     D: npt.NDArray[np.float64],
@@ -55,7 +70,10 @@ def _improve(
                     d = t[(pos[c] + step) % n]
                     if c == b or d == a:
                         continue
-                    if D[a, c] + D[b, d] - D[a, b] - D[c, d] < -1e-9:
+                    delta = D[a, c] + D[b, d] - D[a, b] - D[c, d]
+                    if delta < -1e-9 and delta < -_tolerance(
+                        D[a, c], D[b, d], D[a, b], D[c, d], 0.0, 0.0
+                    ):
                         i, j = (pos[b], pos[c]) if side == 0 else (pos[a], pos[d])
                         length = (j - i) % n + 1
                         if 2 * length > n:  # reverse the shorter side
@@ -92,12 +110,24 @@ def _improve(
                             continue
                         forward = D[c, a] + D[last, d] - D[c, d]
                         backward = D[c, last] + D[a, d] - D[c, d] if sym else np.inf
-                        if gain - min(forward, backward) <= 1e-9:
+                        flip = backward < forward
+                        delta = gain - (backward if flip else forward)
+                        # ``inf - inf`` is NaN, which must not count as a gain.
+                        if not delta > 1e-9:
+                            continue
+                        if delta <= _tolerance(
+                            D[p, a],
+                            D[last, q],
+                            D[p, q],
+                            D[c, d],
+                            D[c, last] if flip else D[c, a],
+                            D[a, d] if flip else D[last, d],
+                        ):
                             continue
                         piece = np.empty(seg, np.int64)
                         for s in range(seg):
                             piece[s] = t[(first + s) % n]
-                        if backward < forward:
+                        if flip:
                             piece = piece[::-1].copy()
                         new = np.empty(n, np.int64)
                         w = 0
@@ -163,32 +193,76 @@ def neighbours(dist: npt.ArrayLike, k: int = 10) -> npt.NDArray[np.int64]:
     return np.argsort(far, axis=1, kind="stable")[:, :k].astype(np.int64)
 
 
+def _check_distances(D: npt.NDArray[np.float64]) -> None:
+    """Reject a distance matrix that the local search cannot work on.
+
+    Raises:
+        ValueError: If ``D`` is not square or holds NaN.
+    """
+    if D.ndim != 2 or D.shape[0] != D.shape[1]:
+        raise ValueError("A distance matrix must be square.")
+
+    if np.isnan(D).any():
+        raise ValueError("A distance matrix must not hold NaN.")
+
+
 def improve_tours(
     tours: npt.ArrayLike,
     dist: npt.ArrayLike,
     near: npt.ArrayLike | None = None,
+    *,
+    symmetric: bool | None = None,
 ) -> npt.NDArray[np.float64]:
     """Run the 2-opt and Or-opt local search on a block of tours.
 
     Args:
         tours: ``(pop, n)`` block of tours, each a permutation of ``0 .. n-1``.
             A single tour is accepted as a ``(1, n)`` block.
-        dist: ``(n, n)`` distance matrix, symmetric or not.
+        dist: ``(n, n)`` distance matrix, symmetric or not. ``inf`` marks a
+            forbidden edge.
         near: ``(n, k)`` nearest neighbours, from `neighbours`. The default
             uses the 10 nearest cities of each city.
+        symmetric: ``np.array_equal(dist, dist.T)``, to compute it once when
+            calling repeatedly. The default computes it. A wrong ``True`` can
+            keep the search from ending.
 
     Returns:
         A ``(pop, n)`` float block of locally optimal tours. The input is not
         changed. Each tour is no longer than the one it came from.
+
+    Raises:
+        ValueError: If ``dist`` is not square or holds NaN, or a row of
+            ``tours`` is not a permutation of ``0 .. n-1``.
     """
     D = np.asarray(dist, dtype=float)
+    _check_distances(D)
     rows = np.atleast_2d(np.asarray(tours, dtype=float))
+    n = len(D)
+
+    # The kernel indexes with these values without bounds checks.
+    if (
+        rows.ndim != 2
+        or rows.shape[1] != n
+        or np.any(np.sort(rows, axis=1) != np.arange(n))
+    ):
+        raise ValueError(f"Every tour must be a permutation of 0..{n - 1}.")
+
     if near is None:
         near = neighbours(D)
-    sym = int(np.array_equal(D, D.T))
+    else:
+        near = np.asarray(near)
+        # The compiled search indexes with these ids without a bounds check.
+        if (
+            near.ndim != 2
+            or len(near) != len(D)
+            or ((near < 0) | (near >= len(D))).any()
+        ):
+            raise ValueError("near must be (n, k) city numbers, as from neighbours().")
+    if symmetric is None:
+        symmetric = np.array_equal(D, D.T)
 
     better: npt.NDArray[np.float64] = improve_all(
-        rows, D, np.asarray(near, dtype=np.int64), sym
+        rows, D, np.asarray(near, dtype=np.int64), int(symmetric)
     )
 
     return better

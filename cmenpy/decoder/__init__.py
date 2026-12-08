@@ -356,7 +356,8 @@ class Floats(BaseDecoder):
         mode: ``"keys"`` (default) or ``"native"``.
 
     Raises:
-        ValueError: If some ``low`` is above its ``up``, or ``mode`` is unknown.
+        ValueError: If some ``low`` is above its ``up`` or a limit is NaN, or
+            ``mode`` is unknown.
     """
 
     name = "floats"
@@ -373,7 +374,8 @@ class Floats(BaseDecoder):
         self.__low = np.array(np.broadcast_to(low, shape), dtype=float)
         self.__up = np.array(np.broadcast_to(up, shape), dtype=float)
 
-        if np.any(self.__low > self.__up):
+        # Written so that NaN fails the check.
+        if not np.all(self.__low <= self.__up):
             raise ValueError("Limits must satisfy low <= up.")
 
         super().__init__(self.__low, self.__up, mode)
@@ -409,7 +411,7 @@ class Categories(Integers):
     Each variable holds the index of one choice. `decode` returns the choices
     themselves, so numbers, strings and ``None`` keep their types: the solution
     is an object array. `encode` finds a choice that is equal to the value and
-    of the same type.
+    of the same type, where a NumPy scalar counts as the Python value it holds.
 
     Args:
         *choices: The values to choose from. There must be at least one.
@@ -449,21 +451,53 @@ class Categories(Integers):
         Raises:
             ValueError: If a value is not one of the choices.
         """
-        values = np.asarray(solution, dtype=object)
+        # NumPy would split a tuple choice into its items, so then the
+        # nesting is walked by hand.
+        if any(isinstance(choice, tuple) for choice in self.__choices):
+            index = np.array(self.__nested(solution, top=True), dtype=float)
+        else:
+            values = np.asarray(solution, dtype=object)
+            found = [self.__index(value) for value in values.reshape(-1)]
+            index = np.array(found, dtype=float).reshape(values.shape)
 
-        if values.ndim == 0 or values.shape[-1] != self.n_vars:
+        if index.ndim == 0 or index.shape[-1] != self.n_vars:
             raise ValueError(f"Need {self.n_vars} choices per row.")
 
-        index = [self.__index(value) for value in values.reshape(-1)]
+        return index
 
-        return np.array(index, dtype=float).reshape(values.shape)
+    def __nested(self, value: typing.Any, top: bool = False) -> typing.Any:
+        # The outermost level is a row or a block, never a choice.
+        if not top:
+            found = self.__find(value)
 
-    def __index(self, value: typing.Any) -> int:
+            if found is not None:
+                return found
+
+        if isinstance(value, (list, tuple, np.ndarray)):
+            return [self.__nested(item) for item in value]
+
+        raise ValueError(f"{value!r} is not one of the choices.")
+
+    def __find(self, value: typing.Any) -> int | None:
+        if isinstance(value, np.generic):
+            value = value.item()
+
         for i, choice in enumerate(self.__choices):
+            if isinstance(choice, np.generic):
+                choice = choice.item()
+
             if type(choice) is type(value) and choice == value:
                 return i
 
-        raise ValueError(f"{value!r} is not one of the choices.")
+        return None
+
+    def __index(self, value: typing.Any) -> int:
+        found = self.__find(value)
+
+        if found is None:
+            raise ValueError(f"{value!r} is not one of the choices.")
+
+        return found
 
 
 def floats(
