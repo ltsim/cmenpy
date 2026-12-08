@@ -32,8 +32,9 @@ class BaseDecoder(abc.ABC):
       it directly.
 
     Override `correct` to enforce a problem constraint. Whatever it returns is
-    what gets scored and stored. It must be idempotent, because a row can be
-    corrected more than once on its way to the objective.
+    what gets scored and stored. It must be idempotent: a stored row is
+    corrected once when it is written, but it can be corrected again when it
+    is read back, for instance by a direct call to the target or by `result`.
 
     Args:
         low: Lower limit of each row entry, one per variable.

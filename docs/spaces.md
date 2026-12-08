@@ -84,8 +84,10 @@ variables have different limits, sample with `ctx.space.generate`.
 ## Constraints
 
 Override `correct` to enforce a rule of the problem. What it returns is scored
-and stored. It must be idempotent (correcting twice changes nothing), and it
-usually runs twice per evaluation, so keep it vectorized.
+and stored. It must be idempotent (correcting twice changes nothing). It runs
+once per row written through the population buffer (`pop.compute`, `pop.insert`)
+and once per direct call to the target (`ctx.target(x)`,
+`ctx.target.evaluate_matrix`), so keep it vectorized.
 
 The example below needs `mode="native"`, where `super().correct` returns bits.
 In `"keys"` mode it returns the continuous row, which you would have to

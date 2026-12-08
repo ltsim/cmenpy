@@ -115,6 +115,10 @@ Targeted at **2026b2** (tracked in the
   fitness; a failed `pop.insert` leaves its row free.
 - Epoch timings are wall-clock time instead of process CPU time.
 - A pre-wrapped vectorized `TargetFunction` can score a single row.
+- In a combinatorial space, a row written through the population buffer is
+  repaired once, not twice (`correct` ran in the buffer and again before
+  scoring). Direct calls to the target still repair (issue
+  [#53](https://github.com/ltsim/cmenpy/issues/53)).
 - The NFE counter now charges **one evaluation per individual scored** for
   every way `pop.compute` selects rows. A NumPy row index — what `pop.best`,
   `pop.worst` and `pop.sort` return — used to be treated as a block: it spent

@@ -125,7 +125,9 @@ class KernelBuffer:
         evaluation keeps the rows it had already scored.
 
         In a combinatorial space the rows are repaired by the space's
-        ``correct`` first, and the repaired rows are what gets stored.
+        ``correct`` once, here, and the repaired rows are what gets stored and
+        scored. The scoring call is told they are already repaired, so each
+        row is corrected exactly once per write.
 
         Args:
             x: An array containing the new solution data to be inserted into
@@ -142,7 +144,8 @@ class KernelBuffer:
             solution = np.empty(self.__buffer.shape[1] - 1)
             solution[:] = x
             solution = self.__target.correct(solution)
-            self.__write(rows, solution, self.__target.evaluate(solution.copy()))
+            score = self.__target.evaluate(solution.copy(), corrected=True)
+            self.__write(rows, solution, score)
 
             return
 
@@ -156,14 +159,15 @@ class KernelBuffer:
         selected = self.__target.correct(selected)
 
         if self.__target.vectorized:
-            scores = self.__target.evaluate_matrix(selected.copy())
+            scores = self.__target.evaluate_matrix(selected.copy(), corrected=True)
             self.__buffer[indices, 0] = scores
             self.__buffer[indices, 1:] = selected
 
             return
 
         for i, solution in zip(indices, selected):
-            self.__write(i, solution, self.__target.evaluate(solution.copy()))
+            score = self.__target.evaluate(solution.copy(), corrected=True)
+            self.__write(i, solution, score)
 
     def __write(self, row: int, solution: NDArrayType, score: typing.Any) -> None:
         """Commit one scored solution to ``row``."""

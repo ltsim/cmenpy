@@ -156,7 +156,9 @@ class TargetFunction:
         """Score one individual, spending a single evaluation."""
         return self.evaluate(x)
 
-    def evaluate(self, x: NDArrayType) -> NDArrayType | typing.Any:
+    def evaluate(
+        self, x: NDArrayType, *, corrected: bool = False
+    ) -> NDArrayType | typing.Any:
         """Score a single individual, spending exactly one evaluation.
 
         A plain target receives the solution vector as it is; a vectorized
@@ -165,11 +167,17 @@ class TargetFunction:
 
         Args:
             x: The solution vector, or a one-row ``(1, ndim)`` block.
+            corrected: Set when ``x`` already went through `correct` (the
+                buffer does this before scoring), so it is not repaired again.
+                The objective still receives it decoded.
 
         Returns:
             The fitness of that individual.
         """
-        solution = self.correct(unwrap_array(x))
+        solution = unwrap_array(x)
+
+        if not corrected:
+            solution = self.correct(solution)
 
         if self.__vectorized:
             rows = np.atleast_2d(solution)
@@ -189,11 +197,19 @@ class TargetFunction:
 
         return score
 
-    def evaluate_matrix(self, x: NDArrayType) -> NDArrayType:
+    def evaluate_matrix(
+        self, x: NDArrayType, *, corrected: bool = False
+    ) -> NDArrayType:
         """Score a whole ``(pop, ndim)`` block and return a ``(pop,)`` vector.
 
         Spending is one evaluation per row of the block, so masked and
         index-selected blocks cost only what they actually score.
+
+        Args:
+            x: The ``(pop, ndim)`` block.
+            corrected: Set when the rows already went through `correct`, so
+                they are not repaired again. The objective still receives them
+                decoded.
         """
         if not self.__vectorized:
             raise TypeError(
@@ -208,7 +224,9 @@ class TargetFunction:
                 "solution with `evaluate`."
             )
 
-        block = self.correct(block)
+        if not corrected:
+            block = self.correct(block)
+
         self.__spend(len(block))
 
         scores = typing.cast(NDArrayType, self.__raw(self.__decode(block)))
