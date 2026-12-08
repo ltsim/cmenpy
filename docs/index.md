@@ -47,7 +47,8 @@ found and its fitness.
   `@cm.template` wraps a class with `initialize`/`evolve`. Both produce the same
   `solve` contract.
 - **Combinatorial spaces.** Permutations, bit vectors and integers for tours,
-  knapsacks and schedules — see [Combinatorial problems](spaces.md).
+  knapsacks and schedules — see [Combinatorial problems](spaces.md) and
+  [which problems suit a metaheuristic](problems/index.md).
 - **Reusable operator modules.** `@cm.module` bundles kernels, helpers and
   `cm.Constant` fields that any number of models inherit.
 - **Compiled kernels.** `@cm.precompile`, `@cm.vectorize` and `@cm.reduce` defer
@@ -86,6 +87,14 @@ population/index
 target/index
 spaces
 compile/index
+:::
+
+:::{toctree}
+:hidden:
+:caption: Problems
+:maxdepth: 2
+
+problems/index
 :::
 
 :::{toctree}

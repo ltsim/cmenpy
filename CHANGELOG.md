@@ -24,7 +24,11 @@ Targeted at **2026b2** (tracked in the
   repair problem constraints. First part of issue
   [#34](https://github.com/ltsim/cmenpy/issues/34).
 - `example/combinatorial/`: travelling salesman and knapsack examples with
-  reusable `@cm.module` operators.
+  reusable `@cm.module` operators, plus a parallel tour local search and a
+  TSPLIB demo that reads files with
+  [tsp-core](https://github.com/ltsim/tsp-core).
+- Documentation section "Problems": when a metaheuristic fits, and how to
+  model travel, scheduling, assignment and subset problems.
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from

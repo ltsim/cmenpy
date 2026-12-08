@@ -1,7 +1,9 @@
 # Combinatorial problems
 
 Tours, schedules, subsets and other discrete problems are searched by passing
-a **space** to `solve` instead of bounds.
+a **space** to `solve` instead of bounds. To decide whether a metaheuristic
+suits your problem and how to model it, see
+[Choosing problems for metaheuristics](problems/index.md).
 
 ```python
 import numpy as np
