@@ -115,6 +115,8 @@ Targeted at **2026b2** (tracked in the
   the supported minimum.
 - The built package no longer installs a stray top-level `docs` folder; only
   the `cmenpy` package is included in the wheel.
+- The package license is declared as an SPDX expression, so release builds
+  keep working with new setuptools versions.
 
 ## [2026b1] - 2026-10-21
 
