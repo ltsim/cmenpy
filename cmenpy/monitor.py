@@ -117,6 +117,9 @@ class RunMonitor:
             reason = self.__terminator.check(record, sense)
 
         if reason is None:
+            if self.__history is not None:
+                self.__history._next()
+
             return False
 
         self.__reason = reason

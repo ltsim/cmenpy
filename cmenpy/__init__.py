@@ -38,8 +38,17 @@ from cmenpy.decoder import (
 from cmenpy.decoder.problems import Choose, Knapsack, Tours, choose, knapsack, tours
 from cmenpy.decoder.space import Space
 from cmenpy.epoch import EpochIteration
+from cmenpy.fields import Record
 from cmenpy.functools import best_index, is_best, is_worst, worst_index
-from cmenpy.history import Tracker
+from cmenpy.history import (
+    DiversityMetrics,
+    Tracker,
+    metric,
+    metrics,
+    on_improve,
+    on_nfe,
+    on_target,
+)
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.mixin import module
 from cmenpy.model import declare, template
@@ -75,6 +84,7 @@ __all__ = [
     "Choose",
     "Constant",
     "Contract",
+    "DiversityMetrics",
     "EpochIteration",
     "EpochRecord",
     "EpochStagnation",
@@ -90,6 +100,7 @@ __all__ = [
     "MaxTime",
     "Permutations",
     "PopulationSwarm",
+    "Record",
     "RunReport",
     "RunResult",
     "Scalar",
@@ -117,8 +128,13 @@ __all__ = [
     "is_worst",
     "jit",
     "knapsack",
+    "metric",
+    "metrics",
     "module",
     "multiobjective",
+    "on_improve",
+    "on_nfe",
+    "on_target",
     "permutations",
     "prange",
     "precompile",

@@ -269,6 +269,6 @@ class KernelBuffer:
         rows it scores are the rows active here; its fitness and solutions
         start empty.
         """
-        snap = KernelBuffer(self.__size, self.__bounds, self.__target, self.__sense)
+        snap = type(self)(self.__size, self.__bounds, self.__target, self.__sense)
         snap.__mask[:] = self.__mask[:]
         return snap

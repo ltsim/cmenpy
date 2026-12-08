@@ -6,8 +6,11 @@ import typing
 
 import numpy as np
 
+from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType
+from cmenpy.history.declare import BUILTIN_COLUMNS, Declaration, count, declaration_of
 from cmenpy.history.meta import Meta
+from cmenpy.history.views import Front, State, read_only
 from cmenpy.kernel import KernelBuffer
 from cmenpy.target import TargetFunction
 from cmenpy.terminator import EpochRecord
@@ -15,22 +18,25 @@ from cmenpy.terminator import EpochRecord
 _EVENTS = np.dtype([("name", "U64"), ("nfe", np.int64), ("value", np.float64)])
 
 
-def _data_dtype(m: int) -> np.dtype[np.void]:
-    """Layout of a data row; ``best``, ``mean`` and ``std`` hold ``m`` values."""
+def _data_dtype(m: int, declared: Declaration) -> np.dtype[np.void]:
+    """Layout of a data row; ``best``, ``mean`` and ``std`` hold ``m`` values.
+
+    The columns of ``declared`` (records, then metrics) follow the built-in ones.
+    """
     shape = () if m == 1 else (m,)
+    integers = ("epoch", "nfe", "pop_size", "best_index", "front_size", "stall")
     fields: list[tuple[typing.Any, ...]] = [
-        ("epoch", np.int64),
-        ("nfe", np.int64),
-        ("best", np.float64, shape),
-        ("mean", np.float64, shape),
-        ("std", np.float64, shape),
-        ("pop_size", np.int64),
-        ("best_index", np.int64),
-        ("front_size", np.int64),
-        ("wall_time", np.float64),
-        ("elapsed", np.float64),
-        ("stall", np.int64),
-        ("stall_time", np.float64),
+        (
+            name,
+            np.int64 if name in integers else np.float64,
+            shape if name in ("best", "mean", "std") else (),
+        )
+        for name in BUILTIN_COLUMNS
+    ]
+    fields += [(name, np.float64) for name in declared.records]
+    fields += [
+        (name, np.float64, shape if per_objective else ())
+        for name, per_objective in declared.metrics
     ]
 
     return np.dtype(fields)
@@ -43,34 +49,11 @@ def _trace_dtype(m: int) -> np.dtype[np.void]:
     return np.dtype([("nfe", np.int64), value])
 
 
-def _count(name: str, value: typing.Any) -> int:
-    """Return ``value`` as an ``int`` of 1 or more, rejecting anything else."""
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
-        raise TypeError(f"`{name}` must be an integer, not {value!r}.")
-
-    if value < 1:
-        raise ValueError(f"`{name}` must be at least 1, not {value}.")
-
-    return int(value)
-
-
 def _best_row(buff: KernelBuffer) -> int:
     """Buffer row of the best active, scored individual, or ``-1``."""
     scored = buff.mask[:] & ~np.isnan(buff.raw[:, 0])
 
     return int(buff.idx.best) if scored.any() else -1
-
-
-class Front(typing.NamedTuple):
-    """The final Pareto front of a multiobjective run.
-
-    Attributes:
-        F: Objectives, ``(k, m)``.
-        X: The stored rows, ``(k, ndim)``; not decoded.
-    """
-
-    F: NDArrayType
-    X: NDArrayType
 
 
 class _Entry(typing.NamedTuple):
@@ -96,18 +79,20 @@ class Tracker:
         keep_last: Keep only the last ``keep_last`` rows, or ``None`` for all.
         snapshots: ``True`` also keeps the active rows at each kept boundary,
             ``"buffer"`` every row of the buffer and the active mask.
-        metrics: Reserved for custom metrics; only ``None`` for now.
+        metrics: An instance of a `cm.metrics` class, which adds columns to
+            `data` and fills `events`. Its time counts towards ``elapsed``.
 
     Attributes:
-        metrics: Always ``None`` for now.
+        metrics: The metrics instance, or ``None``.
         every: Boundary interval of the kept rows.
         keep_last: Number of most recent rows kept, or ``None`` for all.
         snapshots: ``False``, ``True`` or ``"buffer"``.
 
     Raises:
-        TypeError: If ``every`` or ``keep_last`` is not an integer.
+        TypeError: If ``every`` or ``keep_last`` is not an integer, or
+            ``metrics`` is not an instance of a metrics class.
         ValueError: If one of them is below 1, or ``snapshots`` is unknown.
-        NotImplementedError: If ``storage`` or ``metrics`` is not ``None``.
+        NotImplementedError: If ``storage`` is not ``None``.
     """
 
     def __init__(
@@ -117,14 +102,23 @@ class Tracker:
         every: int = 1,
         keep_last: int | None = None,
         snapshots: bool | typing.Literal["buffer"] = False,
-        metrics: None = None,
+        metrics: typing.Any = None,
     ) -> None:
         """Validate the retention settings."""
         if storage is not None:
             raise NotImplementedError("Only RAM storage is available for now.")
 
+        declared = Declaration((), (), ())
+
         if metrics is not None:
-            raise NotImplementedError("Custom metrics are not available yet.")
+            found = declaration_of(metrics)
+
+            if found is None:
+                raise TypeError(
+                    f"`metrics` takes an instance of a cm.metrics class, not {metrics!r}."
+                )
+
+            declared = found
 
         if not (isinstance(snapshots, bool) or snapshots == "buffer"):
             raise ValueError(
@@ -132,13 +126,18 @@ class Tracker:
             )
 
         self.metrics = metrics
-        self.every = _count("every", every)
-        self.keep_last = None if keep_last is None else _count("keep_last", keep_last)
+        self.__declared = declared
+        self.every = count("every", every)
+        self.keep_last = None if keep_last is None else count("keep_last", keep_last)
         self.snapshots = snapshots
         self.__entries: collections.deque[_Entry] = collections.deque(
             maxlen=self.keep_last
         )
         self.__trace: list[typing.Any] = []
+        self.__events: list[tuple[str, int, float]] = []
+        # What `ctx.record` wrote since the last boundary.
+        self.__records: dict[str, float] = {}
+        self.__space: BaseDecoder | None = None
         self.__m = 1
         # ``(max_pop, ndim)`` of the buffer.
         self.__shape = (0, 0)
@@ -154,7 +153,7 @@ class Tracker:
         """The kept rows of the last run, as a structured array."""
         rows = [entry.row for entry in self.__entries]
 
-        return np.array(rows, dtype=_data_dtype(self.__m))
+        return np.array(rows, dtype=_data_dtype(self.__m, self.__declared))
 
     @property
     def trace(self) -> NDArrayType:
@@ -168,7 +167,7 @@ class Tracker:
     @property
     def events(self) -> NDArrayType:
         """One ``(name, nfe, value)`` row per hook result; empty without hooks."""
-        return np.empty(0, dtype=_EVENTS)
+        return np.array(self.__events, dtype=_EVENTS)
 
     @property
     def meta(self) -> Meta | None:
@@ -222,6 +221,8 @@ class Tracker:
         buff: KernelBuffer,
         target: TargetFunction,
         trace: list[typing.Any],
+        events: list[tuple[str, int, float]],
+        space: BaseDecoder | None,
     ) -> None:
         """Drop the previous run and begin recording one.
 
@@ -230,6 +231,8 @@ class Tracker:
             buff: The population buffer of the run.
             target: The objective wrapper of the run.
             trace: The list the wrapper appends improvements to.
+            events: The list hook results are appended to.
+            space: Decoder of a combinatorial space, or ``None``.
         """
         self.__entries.clear()
         self.__values = values
@@ -238,8 +241,94 @@ class Tracker:
         self.__buff = buff
         self.__target = target
         self.__trace = trace
+        self.__events = events
+        self.__records = {}
+        self.__space = space
         self.__m = buff.m
         self.__shape = (len(buff.raw), buff.raw.shape[1] - buff.m)
+
+    def _initialize(self) -> None:
+        """Run the ``initialize`` of the metrics, before any evaluation."""
+        initialize = getattr(self.metrics, "initialize", None)
+
+        if initialize is not None:
+            initialize(self.__state(-1, 0, math.nan))
+
+    def _record(self, values: dict[str, typing.Any]) -> None:
+        """Store the values of ``ctx.record`` for the row of the next boundary.
+
+        Without metrics there is nowhere to keep them, so they are ignored.
+
+        Args:
+            values: Value of each ``cm.Record`` field.
+
+        Raises:
+            ValueError: If a name is not a ``cm.Record`` field of the metrics.
+        """
+        if self.metrics is None:
+            return
+
+        unknown = [name for name in values if name not in self.__declared.records]
+
+        if unknown:
+            raise ValueError(f"Not cm.Record fields of the metrics: {unknown}.")
+
+        for name, value in values.items():
+            self.__records[name] = float(value)
+
+    def _next(self) -> None:
+        """Forget the recorded values: the run goes on past a boundary."""
+        self.__records.clear()
+
+    def __state(self, epoch: int, nfe: int, best: float) -> State:
+        """Build the read-only view of the run handed to the metrics."""
+        buff, target = self.__buff, self.__target
+        assert buff is not None and target is not None
+
+        archive = target.archive
+
+        return State(
+            epoch=epoch,
+            nfe=nfe,
+            best=best,
+            bounds=target.bounds,
+            space=self.__space,
+            sense=buff.sense,
+            _raw=read_only(buff.raw),
+            _mask=np.array(buff.mask[:], dtype=bool),
+            # The archive replaces its arrays and never edits them.
+            _front=(
+                None
+                if archive is None
+                else Front(read_only(archive._F), read_only(archive._X))
+            ),
+        )
+
+    def __custom(self, record: EpochRecord) -> tuple[typing.Any, ...]:
+        """The record and metric columns of a kept row."""
+        declared = self.__declared
+        values: list[typing.Any] = [
+            self.__records.get(name, math.nan) for name in declared.records
+        ]
+
+        if not declared.metrics:
+            return tuple(values)
+
+        # With several objectives `record.best` is already NaN.
+        state = self.__state(record.epoch, record.nfe, record.best)
+
+        for name, per_objective in declared.metrics:
+            size = self.__m if per_objective else 1
+            value = np.asarray(getattr(self.metrics, name)(state), dtype=float)
+
+            if value.size != size:
+                raise ValueError(
+                    f"Metric '{name}' returned {value.size} values, not {size}."
+                )
+
+            values.append(value.reshape(()) if size == 1 else value.reshape(size))
+
+        return tuple(values)
 
     def _add(self, record: EpochRecord, final: bool) -> bool:
         """Keep the row of one boundary if the retention settings ask for it.
@@ -294,6 +383,7 @@ class Tracker:
             record.elapsed,
             record.stall,
             record.stall_time,
+            *self.__custom(record),
         )
 
         if not self.snapshots:

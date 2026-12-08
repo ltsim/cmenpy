@@ -2,7 +2,7 @@
 
 import typing
 
-from cmenpy.model.optimizer.variables import install_constants
+from cmenpy.fields import install_constants
 
 _ModuleT = typing.TypeVar("_ModuleT")
 

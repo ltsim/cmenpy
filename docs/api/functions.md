@@ -26,6 +26,30 @@ decorator.
 .. autofunction:: cmenpy.vectorized_target
 ```
 
+## Custom metrics
+
+What `cm.Tracker(metrics=...)` records beyond the built-in columns.
+
+```{eval-rst}
+.. autofunction:: cmenpy.metrics
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.metric
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_improve
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_nfe
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_target
+```
+
 ## Search spaces
 
 Combinatorial spaces for `solve(space=...)`; see

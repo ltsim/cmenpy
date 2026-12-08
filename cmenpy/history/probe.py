@@ -1,8 +1,11 @@
 """Objective wrappers of a tracked run: they note every improvement.
 
 A run without a `Tracker` uses the plain wrappers, so it pays nothing for this.
+With hooks, the wrappers and the buffer also fire them after each evaluated block.
 """
 
+import contextlib
+import math
 import typing
 
 import numpy as np
@@ -12,6 +15,9 @@ from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType
 from cmenpy.hints.option import RunSense
 from cmenpy.hints.protocol import Target
+from cmenpy.history.declare import Hook
+from cmenpy.history.views import Event, Front, read_only
+from cmenpy.kernel import KernelBuffer, RowSelection
 from cmenpy.target import MultiObjectiveTargetFunction, TargetFunction
 
 
@@ -140,3 +146,196 @@ class TraceMultiTarget(MultiObjectiveTargetFunction):
 
         for i in entered:
             self.entries.append((before + i + 1, tuple(values[i].tolist())))
+
+
+class HookRunner:
+    """Collects the hook events of one run and fires them block by block.
+
+    Args:
+        metrics: The metrics instance whose methods are the hooks.
+        hooks: Its declared hooks, in declaration order.
+        sense: ``"min"`` or ``"max"``, or one per objective.
+
+    Attributes:
+        events: ``(name, nfe, value)`` of every hook result.
+        epoch: Returns the epoch being run; set once the run has an iterator.
+
+    Raises:
+        ValueError: If a target does not have one value per objective.
+    """
+
+    def __init__(
+        self, metrics: typing.Any, hooks: tuple[Hook, ...], sense: RunSense
+    ) -> None:
+        """Check the targets and bind the hook methods."""
+        words = (sense,) if isinstance(sense, str) else sense
+        self.__signs = np.array([1.0 if word == "min" else -1.0 for word in words])
+        self.__hooks = hooks
+        self.__calls = [getattr(metrics, hook.name) for hook in hooks]
+        # Targets not reached yet, turned into minimization.
+        self.__goals: dict[int, NDArrayType] = {}
+        self.__pending: list[tuple[int, int, float]] = []
+        self.events: list[tuple[str, int, float]] = []
+        self.epoch: typing.Callable[[], int] = lambda: -1
+
+        for order, hook in enumerate(hooks):
+            if hook.kind != "target":
+                continue
+
+            if len(hook.args) != len(words):
+                raise ValueError(
+                    f"Hook '{hook.name}' has {len(hook.args)} target values for "
+                    f"{len(words)} objectives."
+                )
+
+            self.__goals[order] = np.array(hook.args) * self.__signs
+
+    def reach(self, first: typing.Sequence[int], scores: typing.Any) -> None:
+        """Queue the targets reached by these rows.
+
+        Args:
+            first: Evaluation count of each row.
+            scores: Their objectives, one row each.
+        """
+        if not self.__goals or not len(first):
+            return
+
+        signed = np.asarray(scores, dtype=float).reshape(len(first), -1)
+        signed = signed * self.__signs
+
+        for order, goal in list(self.__goals.items()):
+            hit = (signed <= goal).all(axis=1)
+
+            if not hit.any():
+                continue
+
+            i = int(hit.argmax())
+            best = math.nan
+
+            # The first row to reach a single target is also the best so far.
+            if len(self.__signs) == 1:
+                best = float(signed[i, 0] * self.__signs[0])
+
+            self.__pending.append((first[i], order, best))
+            del self.__goals[order]
+
+    def fire(
+        self,
+        before: int,
+        nfe: int,
+        entries: list[typing.Any],
+        new: int,
+        front: Front | None,
+    ) -> None:
+        """Run the hooks of the block that took the count from ``before`` to ``nfe``.
+
+        Args:
+            before: Evaluations spent before the block.
+            nfe: Evaluations spent after it.
+            entries: The trace of the run.
+            new: Index of the first trace entry added by the block.
+            front: The archive arrays after the block, ``None`` with one objective.
+        """
+        single = front is None
+        added = entries[new:]
+
+        if single:
+            self.reach([at for at, _ in added], [value for _, value in added])
+
+        for order, hook in enumerate(self.__hooks):
+            if hook.kind == "improve" and added:
+                at, value = added[-1]
+                self.__pending.append((at, order, value if single else math.nan))
+            elif hook.kind == "nfe" and before < hook.args[0] <= nfe:
+                at, best = hook.args[0], math.nan
+
+                if single:
+                    best = next((v for n, v in reversed(entries) if n <= at), math.nan)
+
+                self.__pending.append((at, order, best))
+
+        pending, self.__pending = sorted(self.__pending), []
+        epoch = self.epoch()
+
+        for at, order, best in pending:
+            value = self.__calls[order](Event(epoch, at, best, front))
+
+            if value is not None:
+                self.events.append((self.__hooks[order].name, at, float(value)))
+
+
+class _Blocks(TargetFunction):
+    """Marks the evaluated blocks of a tracked wrapper and fires their hooks."""
+
+    runner: HookRunner
+    entries: list[typing.Any]
+    __depth = 0
+
+    @contextlib.contextmanager
+    def block(self) -> typing.Iterator[None]:
+        """One evaluated block; blocks opened inside it are part of it."""
+        before, new = self.nfe, len(self.entries)
+        self.__depth += 1
+
+        try:
+            yield
+        finally:
+            # A block cut by the budget has still scored rows.
+            self.__depth -= 1
+
+            if not self.__depth:
+                archive = self.archive
+                front = None
+
+                if archive is not None:
+                    front = Front(read_only(archive._F), read_only(archive._X))
+
+                self.runner.fire(before, self.nfe, self.entries, new, front)
+
+    def evaluate(
+        self, x: NDArrayType, *, corrected: bool = False
+    ) -> NDArrayType | typing.Any:
+        """Score one individual, then fire the hooks unless inside a block."""
+        with self.block():
+            return super().evaluate(x, corrected=corrected)
+
+    def evaluate_matrix(
+        self, x: NDArrayType, *, corrected: bool = False
+    ) -> NDArrayType:
+        """Score a block, then fire the hooks unless inside a larger one."""
+        with self.block():
+            return super().evaluate_matrix(x, corrected=corrected)
+
+
+class HookedTarget(_Blocks, TraceTarget):
+    """A `TraceTarget` that fires hooks; set `runner` before the first call."""
+
+
+class HookedMultiTarget(_Blocks, TraceMultiTarget):
+    """A `TraceMultiTarget` that fires hooks; set `runner` before the first call."""
+
+    def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
+        """Offer one row and check it against the targets."""
+        super()._offer(solution, score)
+
+        if np.shape(solution) == (self.bounds.ndim,):
+            self.runner.reach((self.nfe,), score)
+
+    def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
+        """Offer a block and check every row against the targets."""
+        super()._offer_block(rows, scores)
+        self.runner.reach(range(self.nfe - len(rows) + 1, self.nfe + 1), scores)
+
+
+class HookedBuffer(KernelBuffer):
+    """A buffer whose every write is one block, however the target scores it."""
+
+    def __init__(self, *args: typing.Any) -> None:
+        """Keep the hooked target, the third argument of `KernelBuffer`."""
+        super().__init__(*args)
+        self.__target: _Blocks = args[2]
+
+    def apply(self, x: NDArrayType, idx: RowSelection | None = None) -> None:
+        """Write and score as `KernelBuffer.apply`, then fire the hooks."""
+        with self.__target.block():
+            super().apply(x, idx)

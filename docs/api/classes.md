@@ -96,6 +96,24 @@ A run is recorded by `cm.Tracker`; see [Record the history](../runs.md#record-th
 .. autoclass:: cmenpy.history.Front
 ```
 
+Custom metrics are declared with [`cm.metrics`](functions.md#custom-metrics);
+they receive a `State`, their hooks an `Event`.
+
+```{eval-rst}
+.. autoclass:: cmenpy.DiversityMetrics
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.history.State
+   :members: X, F, archive
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.history.Event
+   :members: archive
+```
+
 ## Field markers
 
 ```{eval-rst}
@@ -110,6 +128,11 @@ A run is recorded by `cm.Tracker`; see [Record the history](../runs.md#record-th
 
 ```{eval-rst}
 .. autoclass:: cmenpy.Variable
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Record
    :members:
 ```
 

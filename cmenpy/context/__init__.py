@@ -11,8 +11,16 @@ from cmenpy.epoch import EpochIteration
 from cmenpy.generator import DefaultGenerator
 from cmenpy.hints.option import RunSense
 from cmenpy.history import SCHEMA, Meta, Tracker
+from cmenpy.history.declare import declaration_of
 from cmenpy.history.meta import objective_name, plain
-from cmenpy.history.probe import TraceMultiTarget, TraceTarget
+from cmenpy.history.probe import (
+    HookedBuffer,
+    HookedMultiTarget,
+    HookedTarget,
+    HookRunner,
+    TraceMultiTarget,
+    TraceTarget,
+)
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.monitor import RunCallback, RunMonitor
 from cmenpy.target import (
@@ -68,6 +76,7 @@ class Context:
         sense: ``"min"`` or ``"max"``; a tuple of them in a multiobjective run.
         epoch: Current epoch index.
         epochs: Total number of epochs.
+        recording: Whether a `cm.Tracker` records the run.
     """
 
     def __init__(
@@ -79,8 +88,10 @@ class Context:
         sense: RunSense,
         epoch_it: EpochIteration,
         space: BaseDecoder | None = None,
+        history: Tracker | None = None,
     ):
         """Wrap the run resources into a per-epoch view."""
+        self.__history = history
         self.__space = space
         self.__target = target
         self.__bounds = bounds
@@ -128,6 +139,25 @@ class Context:
     def epochs(self) -> int:
         """Total number of epochs."""
         return self.__epoch_it.max
+
+    @property
+    def recording(self) -> bool:
+        """Whether a `cm.Tracker` records the run."""
+        return self.__history is not None
+
+    def record(self, **values: float) -> None:
+        """Fill ``cm.Record`` fields in the row of the next boundary.
+
+        Does nothing without a tracker, or with one that has no metrics.
+
+        Args:
+            **values: Value of each ``cm.Record`` field.
+
+        Raises:
+            ValueError: If a name is not a ``cm.Record`` field of the metrics.
+        """
+        if self.__history is not None:
+            self.__history._record(values)
 
 
 class MainContextManager:
@@ -194,25 +224,40 @@ class MainContextManager:
 
         # What a tracked wrapper appends improvements to.
         self.__trace: list[typing.Any] = []
+        runner = None
+
+        if history is not None:
+            declared = declaration_of(history.metrics)
+
+            # Raises on a wrong target before anything is evaluated.
+            if declared is not None and declared.hooks:
+                runner = HookRunner(history.metrics, declared.hooks, sense)
+
+        self.__events = [] if runner is None else runner.events
 
         if isinstance(sense, str):
             if history is None:
                 self.__target = TargetFunction(f, bounds, max_nfe, sense, space)
             else:
-                probe = TraceTarget(f, bounds, max_nfe, sense, space)
+                single = TraceTarget if runner is None else HookedTarget
+                probe = single(f, bounds, max_nfe, sense, space)
                 self.__target, self.__trace = probe, probe.entries
         elif history is None:
             self.__target = MultiObjectiveTargetFunction(
                 f, bounds, max_nfe, sense, space, capacity=size.max
             )
         else:
-            multi = TraceMultiTarget(
-                f, bounds, max_nfe, sense, space, capacity=size.max
-            )
+            several = TraceMultiTarget if runner is None else HookedMultiTarget
+            multi = several(f, bounds, max_nfe, sense, space, capacity=size.max)
             self.__target, self.__trace = multi, multi.entries
 
+        if isinstance(self.__target, (HookedTarget, HookedMultiTarget)):
+            assert runner is not None
+            self.__target.runner = runner
+
         self.__budget_reason = None if cap is None else repr(cap[1])
-        self.__k_buff = KernelBuffer(size, bounds, self.__target, sense)
+        buffer_class = KernelBuffer if runner is None else HookedBuffer
+        self.__k_buff = buffer_class(size, bounds, self.__target, sense)
         self.__generator = DefaultGenerator(seed=seed)
         self.__tracker = DebugTracker(self.__k_buff)
         self.__history = history
@@ -230,6 +275,11 @@ class MainContextManager:
             debug,
             self.__monitor if monitored else None,
         )
+
+        if runner is not None:
+            epoch_it = self.__epoch_it
+            runner.epoch = lambda: epoch_it.unfinished()[0]
+
         self.__bounds = bounds
         self.__sense = sense
         self.__report: RunReport | None = None
@@ -288,6 +338,7 @@ class MainContextManager:
             sense=self.__sense,
             epoch_it=self.__epoch_it,
             space=self.__space,
+            history=self.__history,
         )
 
     def start(self) -> None:
@@ -298,9 +349,15 @@ class MainContextManager:
         # Last, so a failing terminator leaves the previous recording alone.
         if self.__history is not None:
             self.__history._start(
-                self.__run_data, self.__k_buff, self.__target, self.__trace
+                self.__run_data,
+                self.__k_buff,
+                self.__target,
+                self.__trace,
+                self.__events,
+                self.__space,
             )
             self.__recording = True
+            self.__history._initialize()
 
     def stop(self, reason: str | None = None) -> None:
         """End the run and build its `RunReport`.

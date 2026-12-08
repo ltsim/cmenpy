@@ -30,6 +30,8 @@ their annotations, and class initializers are merged into the class entry.
 | `BaseTerminator`, `MaxEvaluation`, `Terminator`, `MaxEpoch`, `MaxTime`, `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`, `UserInterrupt` | terminators | [Classes](classes.md#run-control) |
 | `EpochRecord`, `RunReport` | run records | [Classes](classes.md#run-control) |
 | `Tracker`, `history` | run history (data, trace and retention) | [Classes](classes.md#run-control) |
+| `metrics`, `metric`, `on_improve`, `on_nfe`, `on_target` | custom metrics and hooks | [Functions](functions.md#custom-metrics) |
+| `DiversityMetrics` | metrics mixin | [Classes](classes.md#run-control) |
 | `declare`, `template` | model decorators | [Functions](functions.md#declaration-decorators) |
 | `module` | Operator Module decorator | [Functions](functions.md#declaration-decorators) |
 | `vectorized_target` | decorator | [Functions](functions.md#declaration-decorators) |
@@ -38,7 +40,7 @@ their annotations, and class initializers are merged into the class entry.
 | `cast` | explicit casting | [Functions](functions.md#casting) |
 | `is_best`, `is_worst` | comparators | [Functions](functions.md#comparators) |
 | `best_index`, `worst_index` | ranking helpers | [Functions](functions.md#comparators) |
-| `Argument`, `Constant`, `Variable` | field markers | [Classes](classes.md#field-markers) |
+| `Argument`, `Constant`, `Variable`, `Record` | field markers | [Classes](classes.md#field-markers) |
 | `BaseOptimizer` | abstract base | [Classes](classes.md#optimizers) |
 | `FunctionOptimizerModel`, `TemplateOptimizerModel` | models | [Classes](classes.md#optimizers) |
 | `ModelProtocol`, `AlgorithmFunction`, `CallableFunction` | protocols | [Classes](classes.md#protocols) |
