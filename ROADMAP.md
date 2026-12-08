@@ -8,6 +8,7 @@ Status legend:
 | Status | Meaning |
 | ------ | ------- |
 | `done` | shipped in a release |
+| `implemented` | in the code, waiting for the release |
 | `in progress` | under development on the current milestone |
 | `planned` | agreed scope, not started |
 | `backlog` | desirable, not scheduled |
@@ -34,15 +35,21 @@ One active milestone that bundles the work of feature request
 [#34](https://github.com/ltsim/cmenpy/issues/34)) with the run-control and
 analysis features requested alongside it.
 
+The same release also carries the fixes and additions of
+[#41](https://github.com/ltsim/cmenpy/issues/41) to
+[#56](https://github.com/ltsim/cmenpy/issues/56), among them combinatorial
+spaces, kernels that call kernels and a PDF build of the documentation; see the
+changelog.
+
 | Issue | Deliverable | Status |
 | ----- | ----------- | ------ |
-| [#33](https://github.com/ltsim/cmenpy/issues/33) | Composable terminators (`cmenpy.terminator`) | planned |
-| [#34](https://github.com/ltsim/cmenpy/issues/34) | Decoders and `Space` (`cmenpy.decoder`, `cmenpy.space`) | planned |
-| [#35](https://github.com/ltsim/cmenpy/issues/35) | Run history, RAM + disk (`cmenpy.history`) | planned |
-| [#36](https://github.com/ltsim/cmenpy/issues/36) | Multiobjective Pareto core | planned |
-| [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | planned |
-| [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | in progress |
-| [#39](https://github.com/ltsim/cmenpy/issues/39) | Test functions: examples, docs and tests use `opfunu-core` / `enoppy-core` | in progress |
+| [#33](https://github.com/ltsim/cmenpy/issues/33) | Composable terminators (`cmenpy.terminator`) | implemented |
+| [#34](https://github.com/ltsim/cmenpy/issues/34) | Decoders and `cm.Space` (`cmenpy.decoder`) | implemented |
+| [#35](https://github.com/ltsim/cmenpy/issues/35) | Run history, RAM + disk (`cmenpy.history`) | implemented |
+| [#36](https://github.com/ltsim/cmenpy/issues/36) | Multiobjective Pareto core | implemented |
+| [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | implemented |
+| [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | implemented |
+| [#39](https://github.com/ltsim/cmenpy/issues/39) | Test functions: examples, docs and tests use `opfunu-core` / `enoppy-core` | implemented |
 
 ### Terminators ([#33](https://github.com/ltsim/cmenpy/issues/33))
 
@@ -131,7 +138,6 @@ keeps both integrations honest. See the
 - Constraint handling (penalty / feasibility rules) on top of decoders.
 - Batched and parallel target evaluation.
 - A reproducible benchmark suite (CEC-style functions).
-- Polished `UserInterrupt` signal handling.
 
 ## Non-goals
 
