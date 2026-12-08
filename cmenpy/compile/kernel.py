@@ -1,11 +1,126 @@
 """Deferred-compilation descriptor (`_Kernel`) for numba kernels."""
 
+import threading
+import types
 import typing
 
 from cmenpy.compile import backend
 
 #: Signature reported by `kernels`/`prepare` for a kernel running uncompiled.
 PYTHON_SIGNATURE = "<python>"
+
+#: Compile-config keys that change what a callee compiles to.
+_CONFIG_KEYS = ("numba", "parallel", "fastmath", "cache")
+
+#: Marks a global or cell that linking leaves as it is.
+_KEEP = object()
+
+_BUILDING = threading.local()
+
+
+def _building() -> set[int]:
+    """Return the ids of the kernels this thread is compiling right now."""
+    ids: set[int] | None = getattr(_BUILDING, "ids", None)
+
+    if ids is None:
+        ids = _BUILDING.ids = set()
+
+    return ids
+
+
+def _config_key(config: dict[str, typing.Any] | None) -> tuple[typing.Any, ...]:
+    """Return the part of a compile config that a linked callee depends on.
+
+    A caller's cache entry must also be keyed on this, because its callees are
+    compiled with the same config and can differ even when the caller's own
+    options do not.
+    """
+    if not config:
+        return ()
+
+    return tuple((key, config[key]) for key in _CONFIG_KEYS if key in config)
+
+
+def _substitute(
+    func: typing.Callable[..., typing.Any],
+    name: str,
+    value: typing.Any,
+    resolve: typing.Callable[["_Kernel"], typing.Any],
+    prange: typing.Any | None,
+) -> typing.Any:
+    """Return the replacement for one global or cell, or ``_KEEP``."""
+    if isinstance(value, _Kernel) and value._func is not func:
+        return resolve(value)
+
+    if prange is not None and name == "prange" and value is range:
+        return prange
+
+    return _KEEP
+
+
+def _link(
+    func: typing.Callable[..., typing.Any],
+    resolve: typing.Callable[["_Kernel"], typing.Any],
+    *,
+    compiled: bool,
+) -> typing.Callable[..., typing.Any]:
+    """Return ``func`` with the kernels it names replaced by ``resolve(kernel)``.
+
+    The caller's globals and closure cells are scanned for `_Kernel` values
+    (other than the caller itself). When ``compiled`` is true, a global or cell
+    named ``prange`` bound to ``range`` becomes ``numba.prange``, so a module
+    can use ``prange = range`` and still import without numba. The original
+    function is returned when nothing needs replacing; otherwise a copy is
+    built, and the original is never modified.
+    """
+    if not isinstance(func, types.FunctionType):
+        return func
+
+    prange = backend.numba_module().prange if compiled else None
+    globals_ = func.__globals__
+    replaced: dict[str, typing.Any] = {}
+
+    for name in func.__code__.co_names:
+        if name in globals_:
+            value = _substitute(func, name, globals_[name], resolve, prange)
+
+            if value is not _KEEP:
+                replaced[name] = value
+
+    cells: list[types.CellType] = []
+    changed = False
+
+    for name, cell in zip(func.__code__.co_freevars, func.__closure__ or ()):
+        try:
+            value = cell.cell_contents
+        except ValueError:  # an empty cell is left alone
+            cells.append(cell)
+            continue
+
+        new_value = _substitute(func, name, value, resolve, prange)
+
+        if new_value is _KEEP:
+            cells.append(cell)
+        else:
+            cells.append(types.CellType(new_value))
+            changed = True
+
+    if not replaced and not changed:
+        return func
+
+    linked = types.FunctionType(
+        func.__code__,
+        {**globals_, **replaced},
+        func.__name__,
+        func.__defaults__,
+        tuple(cells) if cells else None,
+    )
+    linked.__kwdefaults__ = func.__kwdefaults__
+    linked.__qualname__ = func.__qualname__
+    linked.__module__ = func.__module__
+    linked.__doc__ = func.__doc__
+
+    return linked
 
 
 def _numba_object(obj: typing.Any) -> typing.Any:
@@ -63,7 +178,9 @@ class _Kernel:
     def __init__(
         self,
         func: typing.Callable[..., typing.Any],
-        make: typing.Callable[[dict[str, typing.Any]], typing.Any],
+        make: typing.Callable[
+            [dict[str, typing.Any], dict[str, typing.Any] | None], typing.Any
+        ],
         make_python: typing.Callable[[], typing.Any],
         options: dict[str, typing.Any],
         parallel: bool,
@@ -161,14 +278,40 @@ class _Kernel:
 
         self._require_numba(config)
         options = self._resolved_options(config)
-        key = tuple(sorted(options.items()))
+        key = (tuple(sorted(options.items())), _config_key(config))
         compiled = self._cache.get(key)
 
         if compiled is None:
-            compiled = self._make(options)
+            building = _building()
+
+            if id(self) in building:
+                raise TypeError(
+                    f"recursive kernels are not supported: {self.name!r} "
+                    "calls itself through other kernels"
+                )
+
+            building.add(id(self))
+
+            try:
+                compiled = self._make(options, config)
+            finally:
+                building.discard(id(self))
+
             self._cache[key] = compiled
 
         return compiled
+
+    def _for_caller(
+        self, caller: str, config: dict[str, typing.Any] | None
+    ) -> typing.Any:
+        """Return the numba object that a compiled ``caller`` links to."""
+        if self._options.get("numba") is False:
+            raise TypeError(
+                f"kernel {self.name!r} is numba=False and cannot be called from "
+                f"compiled kernel {caller!r}"
+            )
+
+        return self.numba_object(config)
 
     def numba_object(self, config: dict[str, typing.Any] | None = None) -> typing.Any:
         """Return the underlying numba dispatcher/ufunc for ``config``."""

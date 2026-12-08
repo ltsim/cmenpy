@@ -17,6 +17,12 @@ Targeted at **2026b2** (tracked in the
 
 ### Added
 
+- A `cm.precompile` kernel can call another kernel by name, both in a
+  compiled and in a pure-Python run. The callee is compiled with the caller's
+  model options. Module-level kernels and closure kernels work; a method
+  kernel can call a module-level kernel. Issue
+  [#55](https://github.com/ltsim/cmenpy/issues/55); see
+  [Calling a kernel from a kernel](https://ltsim.github.io/cmenpy/compile/precompile/#calling-a-kernel-from-a-kernel).
 - Stopping runs: `solve(..., terminator=...)` takes composable terminators
   (`cm.MaxEvaluation`, also as `cm.Terminator`, `MaxEpoch`, `MaxTime`,
   `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`,

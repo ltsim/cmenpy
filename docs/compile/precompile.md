@@ -164,6 +164,37 @@ See [Compilation options](options.md) for what the model contributes and
 [Troubleshooting](troubleshooting.md) when a kernel compiles with unexpected
 options.
 
+## Calling a kernel from a kernel
+
+A `cm.precompile` kernel can call another one by name. The callee compiles
+with the caller's model options, and it must be a module-level kernel or a
+closure variable:
+
+```python
+@cm.precompile
+def double(x):
+    return 2.0 * x
+
+
+@cm.precompile
+def quad(x):
+    return double(double(x))
+```
+
+Some limits apply:
+
+- A method kernel can call a module-level kernel, but not a sibling method
+  kernel: `@cm.template` replaces the class, and class attributes are not
+  globals. Import the callee by name; `module.kernel(...)` is not linked.
+- A callee declared with `numba=False` cannot be called from a compiled
+  caller; the error names both kernels.
+- Mutual recursion between kernels raises `TypeError`.
+- An eagerly typed callee (`cm.precompile(cm.Array[float, 1])`) needs
+  argument types and layouts that match exactly what the caller passes.
+
+`prange = range` at module level is turned into `numba.prange` when a kernel
+that uses it compiles, so the module still imports without numba.
+
 ## Performance notes
 
 - **First call pays the compile.** Warm up with `model.prepare()` or

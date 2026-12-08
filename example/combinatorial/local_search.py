@@ -118,8 +118,8 @@ def _improve(row, D, near, sym):
     return t.astype(np.float64)
 
 
-# A kernel cannot call another ``cm.precompile`` kernel, so the helper is
-# compiled with Numba directly.
+# A ``cm.precompile`` kernel can call another one; this helper is still compiled
+# with ``numba.njit`` directly until the local search moves into the package.
 if cm.HAS_NUMBA:
     import numba
 
