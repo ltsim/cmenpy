@@ -101,7 +101,7 @@ class LSHADE:
             )
             self.memory_index = (self.memory_index + 1) % self.H
 
-        target = int(round(self.N_init - (self.N_init - self.N_min) * (e + 1) / ctx.epochs))
+        target = round(self.N_init - (self.N_init - self.N_min) * (e + 1) / ctx.epochs)
         target = max(self.N_min, target)
         if target < n:
             self.shrink(buff, active, target, ctx.sense)

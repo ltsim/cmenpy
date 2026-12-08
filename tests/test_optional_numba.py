@@ -309,6 +309,7 @@ def test_import_and_run_without_numba() -> None:
         text=True,
         cwd=REPO_ROOT,
         env={"PYTHONPATH": str(blocker_dir), "PATH": "/usr/bin:/bin"},
+        check=False,
     )
 
     assert result.returncode == 0, result.stderr

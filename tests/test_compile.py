@@ -509,7 +509,7 @@ def test_positional_specs_take_precedence() -> None:
 def test_annotated_with_future_annotations() -> None:
     namespace: dict[str, typing.Any] = {}
 
-    exec(
+    exec(  # noqa: S102 - builds a kernel from source on purpose
         "from __future__ import annotations\n"
         "import cmenpy as cm\n"
         "def square(A: cm.Array[float, 2]):\n"

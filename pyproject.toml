@@ -139,8 +139,9 @@ extend-select = ["D"]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D"]
-"example/**" = ["D"]
+# F821: kernel specs are written as string annotations ("Array[float, 2]").
+"tests/*" = ["D", "F821"]
+"example/**" = ["D", "F821", "PLR1730"]
 
 [[tool.mypy.overrides]]
 module = [
