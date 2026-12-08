@@ -134,7 +134,8 @@ Targeted at **2026b2** (tracked in the
   keep working with new setuptools versions.
 - Calling a model returns a new bound model and leaves the original unchanged,
   for both `@cm.template` and `@cm.declare`. Configurations built up front no
-  longer share fields, seed, tracker or compile options. Issue
+  longer share fields, seed, tracker or compile options. Keep the returned
+  model: `M(k=3)` no longer changes `M` itself. Issue
   [#41](https://github.com/ltsim/cmenpy/issues/41).
 - `ctx.buff.snapshot` copies the current active mask instead of the initial
   one, so scoring trials in a snapshot after `pop.remove` or `pop.insert` uses

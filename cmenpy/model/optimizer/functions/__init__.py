@@ -196,7 +196,11 @@ class FunctionOptimizerModel(BaseOptimizer):
         bound.define(self.__func)
 
         try:
-            bound.__arguments.load(kwargs)
+            # Values already bound here carry over to the new model.
+            inherited = {
+                k: v for k, v in vars(self.__arguments).items() if k != "_fields"
+            }
+            bound.__arguments.load({**inherited, **kwargs})
         except ExceptionValueParams as e:
             raise ValueError(f"Invalid value in arguments: {e!s}")
         except ExceptionTypeParams as e:

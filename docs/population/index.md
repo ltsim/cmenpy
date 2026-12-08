@@ -50,7 +50,7 @@ for _ in epoch:
                                                     (pop.size, ctx.bounds.ndim)),
                            ctx.bounds.low, ctx.bounds.up)
 
-    if pop.F[pop.best] < best:               # sense-aware comparison
+    if pop.F[pop.best] < best:               # minimizing; see cm.is_best
         best = pop.F[pop.best]               # remember the new best
         if pop.size > 1:
             pop.remove(pop.worst)            # shrink the roster

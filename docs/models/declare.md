@@ -96,8 +96,9 @@ small = my_algorithm(seed=1, x=1)
 large = my_algorithm(seed=2, x=3)     # `small` is still x=1, seed 1
 ```
 
-The new model has its own arguments, seed, tracker and history. Binding never
-shares state with the model it came from.
+The new model has its own arguments, seed, tracker and history. Argument values
+bound on the model you call carry over, so `small(seed=3)` is still `x=1`.
+The seed does not carry over.
 
 ### Errors at binding
 

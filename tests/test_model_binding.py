@@ -171,3 +171,15 @@ def test_keyword_binding_warns_nothing(make) -> None:
         model(seed=1, k=2)
         model(k=2)
         model()
+
+
+def test_rebinding_a_declare_model_keeps_its_argument_values():
+    seen = []
+
+    @cm.declare(x=cm.Argument[int, (0, 3), 2])
+    def algo(args, epoch, ctx):
+        seen.append(args.x)
+
+    algo(x=3)(seed=2).solve(lambda v: float(v[0]), [(-1, 1)], 1, 2)
+
+    assert seen == [3]

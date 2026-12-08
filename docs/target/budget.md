@@ -68,7 +68,7 @@ stays the low-level equivalent.
 
 - every buffer row is consistent: a vectorized block is left untouched, while
   row-by-row scoring keeps the rows it had already scored;
-- with `debug=True`, `model.tracker.history` contains every epoch recorded up
+- with `debug=True`, `model.tracker` contains every epoch recorded up
   to the failure, and each `EpochHistory` carries its `nfe`;
 - the exception itself is a plain `Exception` with the message
   `Max number of function calls exceeded.`
@@ -79,7 +79,7 @@ from cmenpy.target import MaxNumberOfCalls
 try:
     best = model.solve(budgeted, bounds, epochs, pop_size, debug=True)
 except MaxNumberOfCalls as e:
-    history = model.tracker.history
+    history = model.tracker
     print(f"spent {history[-1].nfe} evaluations over {len(history)} epochs")
     raise
 ```

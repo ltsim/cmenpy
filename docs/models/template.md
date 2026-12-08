@@ -112,8 +112,9 @@ model.solve(f, bounds, epochs, pop_size,
 
 Because state lives on `self`, a second `solve` on the same bound model
 **reuses its instance**: `initialize` runs again, but stale `self` attributes
-persist unless you reset them there. For a clean instance, call the model again
-to get a new bound model.
+persist unless you reset them there. For a clean instance, call the
+`@cm.template` model again with the same arguments. Calling a bound template
+builds from the class defaults: its field values do not carry over.
 
 ## Kernels as methods
 
