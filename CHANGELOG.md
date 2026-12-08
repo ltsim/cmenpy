@@ -111,6 +111,8 @@ Targeted at **2026b2** (tracked in the
   message instead of spending `ndim` evaluations on it; a single solution is
   scored with `TargetFunction.evaluate`, which now dispatches a vectorized
   target as a one-row block.
+- Release packages are built with Python 3.12 instead of 3.10, which is below
+  the supported minimum.
 
 ## [2026b1] - 2026-10-21
 
