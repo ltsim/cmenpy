@@ -40,6 +40,9 @@ class Bounds:
         """Number of dimensions (length of the bounds sequence)."""
         return len(self.__bounds)
 
+    # REVIEW(cmenlab): low/up return dimension 0 only, so sampling or clipping with
+    # them is wrong for unequal intervals -> add per-dimension lows/ups arrays (roadmap
+    # #37).
     @property
     def low(self) -> typing.Any:
         """Lower bound of the first dimension."""
