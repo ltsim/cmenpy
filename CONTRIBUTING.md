@@ -125,6 +125,5 @@ Once your contribution (code, data, modeling, or documentation) is integrated, p
 | `tests/`     | Test suite mirroring the package (`pytest`) |
 | `example/`   | Runnable algorithms and demos (not shipped in the wheel) |
 | `docs/`      | The documentation site (Sphinx + MyST, `alabaster` theme) |
-| `resources/` | Brand assets (the `cmenpy` wordmark and the icon) |
 
 To build and preview the documentation, see [Documentation locally](README.md#documentation-locally).

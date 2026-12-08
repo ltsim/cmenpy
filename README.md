@@ -1,7 +1,5 @@
 # cmenpy
 
-![cmenpy](https://raw.githubusercontent.com/ltsim/cmenpy/main/resources/cmenpy.png)
-
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
 ![PyPI - Version](https://img.shields.io/pypi/v/cmenpy?style=flat-square)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/cmenpy?style=flat-square)
