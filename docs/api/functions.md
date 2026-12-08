@@ -44,6 +44,22 @@ Combinatorial spaces for `solve(space=...)`; see
 ```
 
 ```{eval-rst}
+.. autofunction:: cmenpy.floats
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.categories
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.strings
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.booleans
+```
+
+```{eval-rst}
 .. autofunction:: cmenpy.tours
 ```
 

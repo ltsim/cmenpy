@@ -42,7 +42,7 @@ best, tour = Shuffle(seed=1).solve(
 
 The objective receives the decoded solution, an integer array, and `solve`
 returns the best one in the same form. Each individual still costs exactly one
-evaluation.
+evaluation. In a mixed space (see below) the solution is a tuple instead.
 
 ## Spaces
 
@@ -51,13 +51,60 @@ evaluation.
 | `cm.permutations(n)` | orderings of `0 .. n-1` |
 | `cm.binaries(n)` | `n` values, each 0 or 1 |
 | `cm.integers(low, up, n_vars)` | integers from `low` to `up`, both included |
+| `cm.floats(low, up, n_vars)` | real values from `low` to `up` |
+| `cm.categories(*choices, n_vars)` | entries picked from `choices`, of any type; the solution holds the values themselves |
+| `cm.strings(*choices, n_vars)` | like `categories`, for `str` choices only |
+| `cm.booleans(n)` | `n` values, each `True` or `False` |
 | `cm.tours(dist)` | tours of the cities of `dist`, each improved by a 2-opt and Or-opt local search before it is scored |
 | `cm.knapsack(weights, values, capacity)` | bit vectors whose weight fits `capacity`; the least valuable per weight are dropped |
 | `cm.choose(n, k)` | bit vectors of `n` bits with exactly `k` ones, `1 <= k <= n` |
+| `cm.Space(*parts)` | several of the spaces above side by side; the solution is a tuple, one entry per part |
 
-The last three are the classes `cm.Tours`, `cm.Knapsack` and `cm.Choose`, and
-they work in both modes. `cm.tours` is the one that calls a compiled local
-search (`cmenpy.decoder.tour.improve_tours`).
+`cm.tours`, `cm.knapsack` and `cm.choose` are the factories of the classes
+`cm.Tours`, `cm.Knapsack` and `cm.Choose`, and they work in both modes.
+`cm.tours` is the one that calls a compiled local search
+(`cmenpy.decoder.tour.improve_tours`).
+
+## Mixed spaces
+
+A problem that mixes kinds of variables is one `cm.Space`. Its row is the rows of
+its parts side by side, and each part generates and corrects its own block.
+Declare the parts in brackets, or as keywords:
+
+```python
+space = cm.Space[
+    cm.floats(-1.0, 1.0, 2),
+    cm.strings("sgd", "adam", "rmsprop"),
+    cm.permutations(4, mode="native"),
+    cm.booleans(3),
+]
+
+# The same space, with keywords.
+space = cm.Space(
+    float=(-1.0, 1.0, 2),
+    string=("sgd", "adam", "rmsprop"),
+    permutation=4,
+    boolean=3,
+)
+```
+
+The keyword form takes a factory's arguments (`float`, `integer`, `string` and
+`category`), or the count `n` (`binary`, `boolean` and `permutation`). Its parts
+come after any positional ones, in keyword order. A keyword cannot repeat, so
+two parts of one kind need the positional form. Typed code should use
+`cm.Space(a, b)`, which mypy accepts.
+
+The solution is a tuple with one entry per part, in order, and the objective
+unpacks it. A vectorized target receives a tuple of `(pop, n_i)` blocks.
+
+```python
+def loss(solution):
+    x, optimizer, order, flags = solution  # one entry per part
+```
+
+A `categories` or `strings` entry is an object array, so a choice keeps its own
+type. `Space.mode` is `"native"` when any part is native, and `"keys"`
+otherwise. It is informational: each part repairs its own block.
 
 ## Two modes
 

@@ -81,6 +81,14 @@ Targeted at **2026b2** (tracked in the
   into feasible schedules), each solved by a genetic algorithm and by
   random-keys Differential Evolution, with the optima checked in
   `tests/test_routing.py`. Issue [#49](https://github.com/ltsim/cmenpy/issues/49).
+- Mixed search spaces: `cm.floats`, `cm.categories` (entries picked from any
+  values, returned as the values themselves), `cm.strings`, `cm.booleans`, and
+  `cm.Space`, which puts several spaces side by side in one row. `solve` returns
+  and the objective receives a tuple with one entry per part; keyword sugar
+  such as `cm.Space(float=..., permutation=4)` is also accepted. Each decoder
+  has a `name`, and `low` and `up` give the limits of every variable. Issue
+  [#34](https://github.com/ltsim/cmenpy/issues/34); see
+  [Mixed spaces](https://ltsim.github.io/cmenpy/spaces/#mixed-spaces).
 
 ### Changed
 

@@ -33,6 +33,8 @@ class Tours(Permutations):
         ValueError: If ``dist`` is not square, or ``mode`` is unknown.
     """
 
+    name = "tours"
+
     def __init__(self, dist: typing.Any, mode: ModeType = "keys") -> None:
         """Declare the tours of the cities of ``dist``."""
         dist = np.asarray(dist, dtype=float)
@@ -80,6 +82,8 @@ class Knapsack(Binaries):
         ValueError: If ``weights`` and ``values`` are not vectors of the same
             length, or ``mode`` is unknown.
     """
+
+    name = "knapsack"
 
     def __init__(
         self,
@@ -132,6 +136,8 @@ class Choose(Binaries):
     Raises:
         ValueError: If ``k`` is not between 1 and ``n``, or ``mode`` is unknown.
     """
+
+    name = "choose"
 
     def __init__(self, n: int, k: int, mode: ModeType = "keys") -> None:
         """Declare the bit vectors of ``n`` bits with ``k`` ones."""

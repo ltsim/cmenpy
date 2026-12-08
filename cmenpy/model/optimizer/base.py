@@ -7,7 +7,7 @@ import warnings
 from cmenpy.bounds import Bounds, SequenceStructure, create_bounds
 from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
-from cmenpy.hints import NDArrayType, ScalarType
+from cmenpy.hints import ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.history import HistorySpec, resolve
 from cmenpy.kernel import KernelSize
@@ -39,7 +39,7 @@ class BaseOptimizer(abc.ABC):
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
         history: HistorySpec = False,
-    ) -> tuple[float, NDArrayType]:
+    ) -> tuple[float, typing.Any]:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
     @abc.abstractmethod
@@ -73,7 +73,7 @@ class BaseOptimizer(abc.ABC):
 
 def run_monitored(
     resource: MainContextManager, body: typing.Callable[[], None]
-) -> tuple[float, NDArrayType]:
+) -> tuple[float, typing.Any]:
     """Run ``body`` as one monitored run and return its best ``(fitness, solution)``.
 
     ``body`` covers initialization and the epochs. A `BudgetExhausted` raised

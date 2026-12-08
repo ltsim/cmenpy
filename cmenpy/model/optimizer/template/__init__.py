@@ -6,7 +6,7 @@ from cmenpy.bounds import Bounds, SequenceStructure
 from cmenpy.compile import kernels
 from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
-from cmenpy.hints import NDArrayType, ScalarType
+from cmenpy.hints import ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.history import HistorySpec
 from cmenpy.model.optimizer.base import (
@@ -113,7 +113,7 @@ class TemplateOptimizerModel(BaseOptimizer):
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
         history: HistorySpec = False,
-    ) -> tuple[float, NDArrayType]:
+    ) -> tuple[float, typing.Any]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
         Calls ``initialize`` once, then ``evolve`` per epoch.

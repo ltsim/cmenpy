@@ -9,7 +9,6 @@ from cmenpy.bounds import Bounds
 from cmenpy.decoder import BaseDecoder
 from cmenpy.epoch import EpochIteration
 from cmenpy.generator import DefaultGenerator
-from cmenpy.hints import NDArrayType
 from cmenpy.hints.option import SenseType
 from cmenpy.history import History, header
 from cmenpy.kernel import KernelBuffer, KernelSize
@@ -285,7 +284,7 @@ class MainContextManager:
 
         return list(self.__records)
 
-    def result(self) -> tuple[float, NDArrayType]:
+    def result(self) -> tuple[float, typing.Any]:
         """Return the best ``(fitness, solution)`` scored during the run.
 
         Falls back to the best row of the buffer when the run scored nothing.

@@ -295,6 +295,26 @@ support types.
 ```
 
 ```{eval-rst}
+.. autoclass:: cmenpy.Floats
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Categories
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Booleans
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Space
+   :members:
+```
+
+```{eval-rst}
 .. autoclass:: cmenpy.Tours
    :members:
 ```
