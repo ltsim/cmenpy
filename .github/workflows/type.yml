@@ -3,13 +3,12 @@ name: Type & check
 on:
   pull_request:
     branches:
-      - master
+      - main
 
 jobs:
   type-check:
     name: mypy
     runs-on: ubuntu-latest
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -22,7 +21,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: "3.12"
 
       - name: Install dependencies
         run: |
