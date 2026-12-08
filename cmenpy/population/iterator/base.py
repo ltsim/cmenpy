@@ -9,10 +9,11 @@ from cmenpy.kernel import KernelBuffer
 
 
 class BaseIterator:
-    """Iteration and ranking over the population's active rows.
+    """Iteration over all row indices, and ranking over the active rows.
 
-    Iterating a population (or its ``~`` form) yields the active row
-    indices; ``best``/``worst``/``sort`` expose the sense-aware ranking.
+    Iterating a population yields every row index in row order; ``~`` yields
+    the indices of rows with a scored fitness. ``best``/``worst``/``sort``
+    expose the sense-aware ranking.
 
     Args:
         buffer: The buffer to iterate.

@@ -135,6 +135,9 @@ Targeted at **2026b2** (tracked in the
 - `ctx.buff.snapshot` copies the current active mask instead of the initial
   one, so scoring trials in a snapshot after `pop.remove` or `pop.insert` uses
   the live rows. Issue [#42](https://github.com/ltsim/cmenpy/issues/42).
+- The `pop.idx` docs no longer show `pop.idx[i]`, which raised `TypeError`;
+  use `pop.sort[i]` for the i-th best row. Iterating `pop.idx` follows row
+  order, not fitness order. Issue [#44](https://github.com/ltsim/cmenpy/issues/44).
 
 ## [2026b1] - 2026-10-21
 

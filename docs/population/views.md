@@ -73,8 +73,12 @@ pop.idx.sort      # row indices ordered best-first (respects ctx.sense)
 pop.idx.best      # row index of the best individual
 pop.idx.worst     # row index of the worst individual
 ~pop.idx          # row indices whose fitness is scored (not NaN)
-pop.idx[i]        # i-th best row index (iteration is over sort)
+pop.sort[i]       # row index of the i-th best individual
 ```
+
+`pop.idx` does not support indexing: `pop.idx[i]` raises `TypeError`. For the
+i-th best row, use `pop.sort[i]`. Iterating `pop.idx` walks the row indices
+in row order, not fitness order.
 
 All ranking is **sense-aware**: with `sense="min"` the lowest fitness is
 "best"; with `sense="max"` the highest is. Take the sense from `ctx.sense` —

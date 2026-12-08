@@ -50,7 +50,8 @@ column only. Notes:
   initialize before reading it.
 
 `pop.idx` exposes the same lookups (`pop.idx.sort`, `pop.idx.best`,
-`pop.idx.worst`, `~pop.idx`) plus iteration over the sorted order.
+`pop.idx.worst`, `~pop.idx`). Iterating `pop.idx` yields row indices in row
+order, not fitness order; use `pop.sort` for best-first order.
 
 ## Comparators
 
