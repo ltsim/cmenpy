@@ -87,21 +87,21 @@ def problems(seed=0):
 if __name__ == "__main__":
     print(f"{'problem':16}{'PSO default':>13}{'PSO tuned':>13}{'GWO':>13}")
 
+    models = (
+        ParticleSwarmOptimization(seed=1, w=0.72, c1=1.49, c2=1.49),
+        ParticleSwarmOptimization(seed=1, **DISCRETE),
+        GreyWolfOptimizer(seed=1),
+    )
+
     for name, objective, space, sense, epochs, pop_size in problems():
-        # Build each model right before its run: calling a model rebinds it.
-        builders = (
-            lambda: ParticleSwarmOptimization(seed=1, w=0.72, c1=1.49, c2=1.49),
-            lambda: ParticleSwarmOptimization(seed=1, **DISCRETE),
-            lambda: GreyWolfOptimizer(seed=1),
-        )
         results = [
-            build().solve(
+            model.solve(
                 objective,
                 space=space,
                 epochs=epochs,
                 pop_size=pop_size,
                 sense=sense,
             )[0]
-            for build in builders
+            for model in models
         ]
         print(f"{name:16}" + "".join(f"{value:13.2f}" for value in results))

@@ -61,6 +61,13 @@ Targeted at **2026b2** (tracked in the
 - The test and type-check workflows also run on pull requests to `release/**`
   branches, not only to `main`.
 
+### Deprecated
+
+- Passing the random seed positionally, as in `Model(7)`, emits a
+  `DeprecationWarning`. It is still accepted for one release; use `seed=7`.
+  `seed` is keyword-only, so positional values after it bind template fields
+  as before.
+
 ### Removed
 
 - The population agent types (`BaseAgent`, `ImmutableAgent`, `MutableAgent`)
@@ -117,6 +124,10 @@ Targeted at **2026b2** (tracked in the
   the `cmenpy` package is included in the wheel.
 - The package license is declared as an SPDX expression, so release builds
   keep working with new setuptools versions.
+- Calling a model returns a new bound model and leaves the original unchanged,
+  for both `@cm.template` and `@cm.declare`. Configurations built up front no
+  longer share fields, seed, tracker or compile options. Issue
+  [#41](https://github.com/ltsim/cmenpy/issues/41).
 
 ## [2026b1] - 2026-10-21
 

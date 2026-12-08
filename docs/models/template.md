@@ -53,13 +53,26 @@ model is **not** instantiated until you call it.
 model = MyAlgorithm(seed=1, a=3, parallel=True, cache=True)
 ```
 
-The binding call is `model(seed=None, *args, **kwargs)`:
+The binding call is `model(*args, seed=None, **kwargs)`:
 
-- **`seed` is the first positional**; keyword use is recommended.
-- Remaining keywords are field values (plus compile options).
-- Positional values after the seed bind to fields **in declaration order**
-  (`MyAlgorithm(1, 4)` → `seed=1`, first field `=4`); constants are skipped,
-  which makes positional binding fragile — prefer keywords.
+- **`seed` is keyword-only.** `MyAlgorithm(seed=1, a=3)`.
+- Keywords are field values (plus compile options).
+- Passing the seed positionally, as in `MyAlgorithm(1, 4)`, still works for
+  one release but emits a `DeprecationWarning`. The leading value is the seed
+  and the values after it bind to fields **in declaration order** (`a=4`);
+  constants are skipped. Giving the seed both ways raises `TypeError`.
+
+### Binding returns a new model
+
+Each call returns a **new** `TemplateOptimizerModel` wrapping a freshly built
+instance. The model you called is left unchanged, so configurations built up
+front stay independent, with their own fields, seed, tracker and compile
+options:
+
+```python
+a = MyAlgorithm(seed=1, a=3)
+b = MyAlgorithm(seed=2, a=7, fastmath=True)   # `a` is unchanged
+```
 
 The generated `__init__` then:
 
@@ -97,9 +110,10 @@ model.solve(f, bounds, epochs, pop_size,
 5. The best solution scored during the run is returned as
    `(best_fitness, best_x)`.
 
-Because state lives on `self`, a second `solve` on the same model **reuses
-the instance**: `initialize` runs again, but stale `self` attributes persist
-unless you reset them there.
+Because state lives on `self`, a second `solve` on the same bound model
+**reuses its instance**: `initialize` runs again, but stale `self` attributes
+persist unless you reset them there. For a clean instance, call the model again
+to get a new bound model.
 
 ## Kernels as methods
 

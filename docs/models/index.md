@@ -74,7 +74,7 @@ class RandomSearch:
 
 ```
 @cm.declare → FunctionOptimizerModel
-model = algo(x=1)                       # bind fields (+ optional seed)
+model = algo(x=1, seed=1)               # new bound model (+ optional keyword seed)
 solve(...)  → build context
             → func(args=args, epoch=epoch_it, ctx=Context(...))   # once
             → you iterate `epoch`; ctx.epoch follows it

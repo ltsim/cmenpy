@@ -8,7 +8,11 @@ from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
-from cmenpy.model.optimizer.base import BaseOptimizer, build_context_manager
+from cmenpy.model.optimizer.base import (
+    BaseOptimizer,
+    build_context_manager,
+    split_seed,
+)
 from cmenpy.model.optimizer.functions.params import (
     ExceptionTypeParams,
     ExceptionValueParams,
@@ -46,8 +50,10 @@ class FunctionOptimizerModel(BaseOptimizer):
     ):
         """Initialize the model state (alias, arguments, seed, debug, sense)."""
         self.__alias = alias
+        self.__func: AlgorithmFunction | None = None
         self.__inner: CallableFunction | None = None
         self.__resource: MainContextManager | None = None
+        self.__fields: dict[str, typing.Any] = kwargs
         self.__arguments: FunctionParamsArguments = FunctionParamsArguments(kwargs)
         self.__seed: int | None = seed
         self.__debug = False
@@ -105,6 +111,7 @@ class FunctionOptimizerModel(BaseOptimizer):
 
             return self.__resource.result()
 
+        self.__func = func
         self.__alias = func.__name__
         self.__inner = typing.cast(CallableFunction, wrapper)
 
@@ -157,28 +164,45 @@ class FunctionOptimizerModel(BaseOptimizer):
         raise NotImplementedError()
 
     def __call__(
-        self, seed: int | None = None, *args: typing.Any, **kwargs: typing.Any
-    ) -> BaseOptimizer:
-        """Bind the model parameters (and optionally the random ``seed``).
+        self, *args: typing.Any, seed: int | None = None, **kwargs: typing.Any
+    ) -> "FunctionOptimizerModel":
+        """Return a new model bound to these argument values and seed.
+
+        This model is left unchanged, so several configurations can coexist.
+        The new model gets its own closure over itself, so it does not share
+        arguments, seed, tracker or history with this one. A positional seed
+        is deprecated; any further positional values are ignored, as before.
+
+        Args:
+            *args: Deprecated leading seed; other positional values are ignored.
+            seed: Random seed forwarded to the run.
+            **kwargs: ``cm.Argument`` values to bind.
+
+        Returns:
+            A new `FunctionOptimizerModel` bound to the given values.
 
         Raises:
             ValueError: If an argument value is invalid.
-            TypeError: If an argument type is invalid.
+            TypeError: If an argument type is invalid, or the seed is given
+                both positionally and as a keyword.
             NotImplementedError: If no function was bound via ``define``.
         """
-        self.__seed = seed
+        seed, _ = split_seed(args, seed)
+
+        if self.__func is None:
+            raise NotImplementedError()
+
+        bound = FunctionOptimizerModel(seed=seed, **self.__fields)
+        bound.define(self.__func)
 
         try:
-            self.__arguments.load(kwargs)
+            bound.__arguments.load(kwargs)
         except ExceptionValueParams as e:
             raise ValueError(f"Invalid value in arguments: {e!s}")
         except ExceptionTypeParams as e:
             raise TypeError(f"Invalid type in arguments: {e!s}")
 
-        if self.__inner is not None:
-            return self
-
-        raise NotImplementedError()
+        return bound
 
 
 __all__ = [

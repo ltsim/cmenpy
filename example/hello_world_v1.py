@@ -30,5 +30,5 @@ if __name__ == "__main__":
 
     f = Ackley01(ndim=3)
 
-    best_pop = my_algorithm.solve(f.evaluate, f.bounds, 150, 15, (1, 25))
+    best_pop = model.solve(f.evaluate, f.bounds, 150, 15, (1, 25))
     print("Best population:", best_pop)

@@ -108,6 +108,3 @@ best tours, use the [iterated local search](travel.md).
 - With plain `cm.permutations`, equal keys are ordered by item number, and
   clipping creates many equal keys. Shuffle the item order before comparing
   methods.
-- Calling a model rebinds the same object
-  ([#41](https://github.com/ltsim/cmenpy/issues/41)). When comparing settings,
-  build each model right before its run.

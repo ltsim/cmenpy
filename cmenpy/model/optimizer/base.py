@@ -2,6 +2,7 @@
 
 import abc
 import typing
+import warnings
 
 from cmenpy.bounds import Bounds, SequenceStructure, create_bounds
 from cmenpy.context import MainContextManager
@@ -52,6 +53,41 @@ class BaseOptimizer(abc.ABC):
     @abc.abstractmethod
     def tracker(self) -> list[EpochHistory]:
         """Per-epoch history (empty before the first ``solve``)."""
+
+
+def split_seed(
+    args: tuple[typing.Any, ...], seed: int | None
+) -> tuple[int | None, tuple[typing.Any, ...]]:
+    """Resolve the seed of a model call that may still pass it positionally.
+
+    ``seed`` is keyword-only. A leading positional value is still taken as
+    the seed for one release, with a `DeprecationWarning` pointing at the
+    caller's line; the remaining positional values are returned as fields.
+
+    Args:
+        args: The positional arguments of the model call.
+        seed: The keyword ``seed`` of the call.
+
+    Returns:
+        The resolved seed and the positional values that are field values.
+
+    Raises:
+        TypeError: If the seed is given both positionally and as a keyword.
+    """
+    if not args:
+        return seed, ()
+
+    if seed is not None:
+        raise TypeError("seed was given both positionally and as a keyword")
+
+    warnings.warn(
+        "Passing the seed positionally is deprecated; use the keyword "
+        "argument `seed=` instead.",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+    return args[0], args[1:]
 
 
 # REVIEW(cmenlab): no public way to drive or hook the loop. This helper plus

@@ -8,7 +8,11 @@ from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
-from cmenpy.model.optimizer.base import BaseOptimizer, build_context_manager
+from cmenpy.model.optimizer.base import (
+    BaseOptimizer,
+    build_context_manager,
+    split_seed,
+)
 from cmenpy.model.optimizer.template.protocols import ModelProtocol
 from cmenpy.target import Target
 from cmenpy.tracker import EpochHistory
@@ -127,22 +131,31 @@ class TemplateOptimizerModel(BaseOptimizer):
 
         return self.__resource.result()
 
-    # REVIEW(cmenlab): rebinds this shared object and returns it, so two
-    # configurations cannot coexist; seed is also the first positional, so Model(7) sets
-    # the seed, not the first field -> return a new bound model and make seed keyword-
-    # only. @cm.declare __call__ mutates in place too.
     def __call__(
-        self, seed: int | None = None, *args: typing.Any, **kwargs: typing.Any
-    ) -> "BaseOptimizer":
-        """Instantiate the wrapped class (binding parameters and seed).
+        self, *args: typing.Any, seed: int | None = None, **kwargs: typing.Any
+    ) -> "TemplateOptimizerModel":
+        """Return a new model bound to these field values and seed.
+
+        This model is left unchanged, so several configurations can coexist.
+        A positional seed is deprecated; positional values after it are field
+        values for the wrapped class.
 
         Args:
+            *args: Deprecated leading seed, then positional field values.
             seed: Random seed forwarded to the run.
-            *args: Positional field values for the wrapped class.
             **kwargs: Named field values (plus compile options and
                 ``prepare``) for the wrapped class.
-        """
-        self.__seed = seed
-        self.__model = self.__cls_model(*args, **kwargs)
 
-        return self
+        Returns:
+            A new `TemplateOptimizerModel` wrapping a freshly built instance.
+
+        Raises:
+            TypeError: If the seed is given both positionally and as a keyword.
+        """
+        seed, fields = split_seed(args, seed)
+
+        bound = TemplateOptimizerModel(self.__cls_model)
+        bound.__seed = seed
+        bound.__model = self.__cls_model(*fields, **kwargs)
+
+        return bound
