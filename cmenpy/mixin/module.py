@@ -53,5 +53,6 @@ def module(cls: type[_ModuleT]) -> type[_ModuleT]:
         raise TypeError(f"Operator Module '{cls}' is not a class.")
 
     install_constants(cls)
+    typing.cast(typing.Any, cls).__cm_module__ = True
 
     return cls
