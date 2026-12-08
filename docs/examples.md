@@ -23,6 +23,7 @@ level.
 | `operator_module.py` | `@cm.module` Operator Modules + `cm.Constant`, reused across two models |
 | `reduce_demo.py` | `@cm.reduce` with annotation-inferred layout |
 | `engineering_demo.py` | constrained engineering problem via `enoppy-core` |
+| `tracker_metrics.py` | `cm.Tracker` with custom metrics, a hook, a Pareto front and an npz file ([Record a run](history.md)); numpy only |
 
 ## Combinatorial problems
 

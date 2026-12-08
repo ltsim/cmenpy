@@ -16,7 +16,7 @@ contract — a callable exposing:
   `initialize`/`evolve` split, fields, and numba kernels that inherit
   compile options.
 
-Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.tracker`.
+Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.history`.
 
 ## Where and when to use which
 
@@ -28,7 +28,7 @@ Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.tracker`.
 | Numba kernels | module-level (decorator options only) | methods that receive the model's compile options |
 | Compile options | none | `parallel` / `fastmath` / `cache` at instantiation |
 | Reuse/composition | copy/paste or plain functions | inheritance and [`@cm.module`](modules.md) Operator Modules |
-| Introspection | `alias`, `tracker` | plus `model_class`, `compile_options`, `prepare()` |
+| Introspection | `alias`, `history` | plus `model_class`, `compile_options`, `prepare()` |
 | Best for | scripts, quick experiments, one-off algorithms | reusable optimizers, anything with state or kernels |
 
 **Choose `@cm.declare` when** the algorithm is a single function, you want
@@ -102,12 +102,12 @@ function style builds a single one before your function runs. In both,
 | `epochs` | total epochs (iterated as `0 .. epochs-1`) |
 | `pop_size` | initial population size |
 | `pop_range` | `(min, max)` allowed sizes for dynamic populations |
-| `debug` | record a snapshot after initialization and after each epoch in `model.tracker` |
+| `debug` | *deprecated*: record a snapshot of the buffer in `model.tracker`; use `history=cm.Tracker(snapshots="buffer")` |
 | `sense` | `"min"` (default) or `"max"`, or one per [objective](../target/multiobjective.md) |
 | `prepare` | *(template only)* compile the class's kernels before running |
 | `terminator` | stop the run early, e.g. `cm.MaxEvaluation(nfe=...)`; see [Stopping a run](../runs.md) |
 | `callback` | called with each `EpochRecord`; a truthy return stops the run |
-| `history` | keep the `EpochRecord`s in `model.history`, and optionally write them; see [Record the history](../runs.md#record-the-history) |
+| `history` | a `cm.Tracker` that records the run, or `True` for a new one; read it from `model.history`; see [Record a run](../history.md) |
 
 Returns `(best_fitness, best_x)` — the best solution scored at any point of
 the run, respecting `sense`, even if the population no longer holds it. With

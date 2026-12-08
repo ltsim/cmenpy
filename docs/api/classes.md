@@ -81,7 +81,7 @@ Terminators decide when a run stops; `RunReport` says how it ended. See
    :members:
 ```
 
-A run is recorded by `cm.Tracker`; see [Record the history](../runs.md#record-the-history).
+A run is recorded by `cm.Tracker`, passed as `history=`; see [Record a run](../history.md).
 
 ```{eval-rst}
 .. autoclass:: cmenpy.Tracker
@@ -378,7 +378,7 @@ support types.
 ## Runtime
 
 The per-run machinery: the context handed to models, the epoch iterator, the
-history tracker and the seeded generator.
+deprecated `debug` tracker and the seeded generator.
 
 ```{eval-rst}
 .. autoclass:: cmenpy.context.Context
@@ -394,6 +394,10 @@ history tracker and the seeded generator.
 .. autoclass:: cmenpy.EpochIteration
    :members:
 ```
+
+Deprecated, and not `cm.Tracker`: `cmenpy.tracker.Tracker` is the recorder
+behind `solve(debug=True)` and `model.tracker`, and `EpochHistory` is its
+snapshot. Use `cm.Tracker(snapshots="buffer")` instead.
 
 ```{eval-rst}
 .. autoclass:: cmenpy.tracker.Tracker

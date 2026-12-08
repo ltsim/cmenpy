@@ -29,7 +29,7 @@ their annotations, and class initializers are merged into the class entry.
 | `kernels`, `prepare` | introspection | [Functions](functions.md#introspection) |
 | `BaseTerminator`, `MaxEvaluation`, `Terminator`, `MaxEpoch`, `MaxTime`, `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`, `UserInterrupt` | terminators | [Classes](classes.md#run-control) |
 | `EpochRecord`, `RunReport` | run records | [Classes](classes.md#run-control) |
-| `Tracker`, `history` | run history (data, trace and retention) | [Classes](classes.md#run-control) |
+| `Tracker` (`cm.Tracker`), `history` | run history: data, trace, events, files and metrics | [Classes](classes.md#run-control) |
 | `metrics`, `metric`, `on_improve`, `on_nfe`, `on_target` | custom metrics and hooks | [Functions](functions.md#custom-metrics) |
 | `DiversityMetrics` | metrics mixin | [Classes](classes.md#run-control) |
 | `declare`, `template` | model decorators | [Functions](functions.md#declaration-decorators) |
@@ -64,7 +64,7 @@ their annotations, and class initializers are merged into the class entry.
 | `RunResult`, `ParetoArchive`, `MultiObjectiveTargetFunction`, `ParetoIndex` | results and multiobjective runs | [Classes](classes.md#multiobjective) |
 | `Context`, `MainContextManager` | run context | [Classes](classes.md#runtime) |
 | `EpochIteration` | epoch iterator | [Classes](classes.md#runtime) |
-| `Tracker`, `EpochHistory` | history | [Classes](classes.md#runtime) |
+| `cmenpy.tracker.Tracker`, `EpochHistory` | deprecated recorder of `debug=True`, not `cm.Tracker` | [Classes](classes.md#runtime) |
 | `DefaultGenerator` | RNG | [Classes](classes.md#runtime) |
 | `NDArrayType`, `ArrayFloatType`, `ArrayIntegerType` | array aliases | [Classes](classes.md#support-types-and-aliases) |
 | `ScalarType`, `SenseType` | scalar/option aliases | [Classes](classes.md#support-types-and-aliases) |

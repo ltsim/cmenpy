@@ -67,10 +67,11 @@ each with `k` rows. The `i`-th point is `tuple(part[i] for part in result.front)
   have raises `ValueError` before the first evaluation.
 - In every `EpochRecord`, and in `model.report`, `best`, `mean` and `std` are
   NaN. `ideal` holds the best value of each objective so far, in the run's
-  units; a row with a NaN objective is not counted. `ideal` is not written to
-  history files.
-- History snapshots hold `F` with shape `(pop, m)`.
-- With `debug=True`, `best_idx` and `worst_idx` are `-1`.
+  units; a row with a NaN objective is not counted. A `cm.Tracker` stores the
+  ideal point as `data["best"]`, one value per objective.
+- Snapshots of a `cm.Tracker` hold `F` with shape `(pop, m)`.
+- In a `cm.Tracker` row, `best_index` is `-1`, and `front_size` is the archive size.
+  See [Record a run](../history.md#several-objectives).
 
 See [Pareto ranking](../population/pareto.md) for what the population offers,
 and `example/optimizers/nsga2/nsga2_algorithm.py` for NSGA-II on ZDT1.

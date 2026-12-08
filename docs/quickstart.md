@@ -64,7 +64,7 @@ Full version: `example/hello_world_v2.py`.
 
 `solve` also takes `space=` instead of `bounds` for
 [combinatorial and mixed problems](spaces.md), and `terminator=`, `callback=`
-and `history=` to [control and record a run](runs.md).
+and `history=` to [control](runs.md) and [record](history.md) a run.
 
 ## Run the examples
 

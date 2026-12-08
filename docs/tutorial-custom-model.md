@@ -194,9 +194,9 @@ if __name__ == "__main__":
     print("best solution:", best_x)
 ```
 
-`solve` returns `(best_fitness, best_x)`. Pass `debug=True` to populate
-`model.tracker` with per-epoch history (`EpochHistory` records), and
-`sense="max"` to switch to maximization.
+`solve` returns `(best_fitness, best_x)`. Pass `history=cm.Tracker()` to record
+the run's data, read from `model.history`, and `sense="max"` to switch to
+maximization. See [Record a run](history.md).
 
 ## Full example
 

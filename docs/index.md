@@ -47,7 +47,8 @@ found and its fitness.
   [Combinatorial problems](spaces.md) and
   [which problems suit a metaheuristic](problems/index.md).
 - **Run control.** Stop on a budget, a time limit or stagnation, watch every
-  epoch, and save the history when you ask — see [Stopping a run](runs.md).
+  epoch, and record the run with `cm.Tracker` — see [Stopping a run](runs.md)
+  and [Record a run](history.md).
 - **Several objectives.** `sense=("min", "min")` returns a Pareto front — see
   [Multiobjective runs](target/multiobjective.md).
 - **Reusable operator modules.** `@cm.module` bundles kernels, helpers and
@@ -87,6 +88,7 @@ models/index
 population/index
 target/index
 runs
+history
 spaces
 compile/index
 :::

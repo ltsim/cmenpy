@@ -124,8 +124,8 @@ Documented in [Classes → Runtime](classes.md#runtime).
 
 ## cmenpy.tracker
 
-The per-epoch history recorder and its snapshots (enabled with
-`debug=True`).
+Deprecated: the per-epoch recorder and its snapshots, enabled with
+`debug=True`. `cm.Tracker` lives in `cmenpy.history`.
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
@@ -147,7 +147,7 @@ Documented in [Classes → Run control](classes.md#run-control).
 
 Run history: recording a run, writing it out and reading it back.
 
-See [Record the history](../runs.md#record-the-history).
+See [Record a run](../history.md).
 
 ```{eval-rst}
 .. automodule:: cmenpy.history

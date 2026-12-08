@@ -64,7 +64,7 @@ The binding call is `model(*args, seed=None, **kwargs)`:
 
 Each call returns a **new** `TemplateOptimizerModel` wrapping a freshly built
 instance. The model you called is left unchanged, so configurations built up
-front stay independent, with their own fields, seed, tracker and compile
+front stay independent, with their own fields, seed, history and compile
 options:
 
 ```python
@@ -100,7 +100,7 @@ model.solve(f, bounds, epochs, pop_size,
 
 1. **`prepare=True`** → all kernels of the class compile up front with the
    model's options.
-2. A context is built: buffer, bounds, seeded RNG, tracker.
+2. A context is built: buffer, bounds, seeded RNG, and the run's `cm.Tracker` if `history=` was given.
 3. **`initialize(ctx)`** runs once — seed the population here.
 4. **`evolve(e, ctx)`** runs for `e` in `0 .. epochs-1`. A **fresh
    `Context`** is built for every epoch, so `ctx.epoch` tracks the current
@@ -140,7 +140,7 @@ model.alias                     # "MyAlgorithm"
 model.model_class               # the wrapped class
 model.compile_options           # {"parallel": True, "fastmath": False, ...}
 model.prepare()                 # force compilation, {kernel: [signatures]}
-model.tracker                   # [] unless solve(debug=True)
+model.history                   # None unless solve(history=...)
 ```
 
 `solve(..., prepare=True)` compiles inside the run — the right default before

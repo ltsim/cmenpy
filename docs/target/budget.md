@@ -64,26 +64,26 @@ low-level equivalent.
 
 - every buffer row is consistent: a vectorized block is left untouched, while
   row-by-row scoring keeps the rows it had already scored;
-- with `debug=True`, `model.tracker` contains every epoch recorded up
-  to the failure, and each `EpochHistory` carries its `nfe`;
+- a `cm.Tracker` passed as `history=` keeps the rows of the boundaries before
+  the failure, and its `meta.reason` is `None`, since the run raised;
 - the exception itself is a plain `Exception` with the message
   `Max number of function calls exceeded.`
 
 ```python
 from cmenpy.target import MaxNumberOfCalls
 
+tracker = cm.Tracker()
 try:
-    best = model.solve(budgeted, bounds, epochs, pop_size, debug=True)
+    best = model.solve(budgeted, bounds, epochs, pop_size, history=tracker)
 except MaxNumberOfCalls as e:
-    history = model.tracker
-    print(f"spent {history[-1].nfe} evaluations in {len(history)} snapshots")
+    print(f"kept {len(tracker.data)} boundaries, last nfe {tracker.data['nfe'][-1]}")
     raise
 ```
 
 ## Reading the NFE of a run
 
-- **`EpochHistory.nfe`** (`debug=True`) — the authoritative cumulative count
-  at the end of each epoch.
+- **`tracker.data["nfe"]`** (`history=cm.Tracker()`) — the evaluation count at
+  each kept boundary, and `tracker.trace["nfe"]` at each improvement.
 - **`ctx.target.nfe`** — the same run counter, live while the run is going.
 
 ## Sizing a budget
@@ -92,4 +92,5 @@ A run scores roughly `pop_size` solutions per epoch (plus whatever your
 operators score per epoch), so a first estimate is
 `epochs × pop_size` evaluations. Dynamic populations (`pop_range`,
 `insert`/`remove`) and multi-evaluation operators add to it — measure once
-with `debug=True`, then set the cap with headroom.
+with `history=cm.Tracker()` (see [Record a run](../history.md)), then set the
+cap with headroom.

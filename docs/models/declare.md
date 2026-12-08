@@ -48,9 +48,8 @@ epoch.current              # index of the epoch most recently yielded
 epoch.wall_time            # wall-clock seconds of the last epoch
 ```
 
-The iterator times each epoch (wall clock), and with `debug=True` also records
-a history snapshot after initialization and after each epoch. `epoch.cpu_time`
-is deprecated in favour of `wall_time`.
+The iterator times each epoch (wall clock). `epoch.cpu_time` is deprecated in
+favour of `wall_time`.
 
 ### `ctx`
 
@@ -98,7 +97,7 @@ small = my_algorithm(seed=1, x=1)
 large = my_algorithm(seed=2, x=3)     # `small` is still x=1, seed 1
 ```
 
-The new model has its own arguments, seed, tracker and history. Argument values
+The new model has its own arguments, seed and history. Argument values
 bound on the model you call carry over, so `small(seed=3)` is still `x=1`.
 The seed does not carry over.
 
@@ -123,10 +122,10 @@ best_fitness, best_x = model.solve(
 )
 
 model.alias                     # the function's __name__
-model.tracker                   # [] unless solve(debug=True)
+model.history                   # None unless solve(history=...)
 ```
 
-Each `solve` builds a fresh run (new buffer, new RNG, new tracker). `solve`
+Each `solve` builds a fresh run (new buffer, new RNG, and the tracker you pass). `solve`
 never changes the model's configuration, so one bound model can run against
 several objectives:
 

@@ -46,6 +46,7 @@ changelog.
 | [#33](https://github.com/ltsim/cmenpy/issues/33) | Composable terminators (`cmenpy.terminator`) | implemented |
 | [#34](https://github.com/ltsim/cmenpy/issues/34) | Decoders and `cm.Space` (`cmenpy.decoder`) | implemented |
 | [#35](https://github.com/ltsim/cmenpy/issues/35) | Run history, RAM + disk (`cmenpy.history`) | implemented |
+| [#57](https://github.com/ltsim/cmenpy/issues/57) | Run tracker `cm.Tracker` with custom metrics and hooks; completes #35 | implemented |
 | [#36](https://github.com/ltsim/cmenpy/issues/36) | Multiobjective Pareto core | implemented |
 | [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | implemented |
 | [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | implemented |
@@ -89,18 +90,27 @@ space = cm.Space(float=(0.0, 1.0), string=("a", "b", "c"))
 `solve(space=...)` is additive; `bounds=` keeps working, and `ctx.space`
 exposes the decoder pipeline that runs immediately before fitness evaluation.
 
-### Run history ([#35](https://github.com/ltsim/cmenpy/issues/35))
+### Run history ([#35](https://github.com/ltsim/cmenpy/issues/35), completed by [#57](https://github.com/ltsim/cmenpy/issues/57))
 
-Per-epoch records become storable in RAM or on disk, opt-in per run:
+One recorder, `cm.Tracker`, passed as `history=`. It keeps the rows in RAM or
+writes them to an open file as the run goes, and it takes custom metrics and
+hooks. Improvements are recorded at the evaluation where they happen, not only
+at the end of an epoch.
 
 ```python
-model.solve(..., history=True)             # in-memory summary
-model.solve(..., history="run.jsonl")      # streamed summary
-model.solve(..., history=cm.history.NPZ("run.npz", snapshots=True))
+tracker = cm.Tracker(file, metrics=MyMetrics(), keep_last=100)
+model.solve(..., history=tracker)
+
+tracker.data      # one row per kept epoch boundary
+tracker.trace     # one row per improvement: (nfe, best)
+tracker.events    # one row per hook result
 ```
 
-`debug=True` keeps its current full in-RAM behavior. A versioned reader
-(`cm.history.load`) returns the records without imposing pandas.
+A binary file is written as npz, a text file as jsonl; `cm.CSV` and `cm.HDF5`
+(the optional `hdf5` extra) select the other formats, and `cm.history.load`
+reads them back. `debug=True` and `model.tracker` are deprecated for one
+release, in favour of `cm.Tracker(snapshots="buffer")`. See
+[Record a run](https://ltsim.github.io/cmenpy/history/).
 
 ### Multiobjective core ([#36](https://github.com/ltsim/cmenpy/issues/36))
 

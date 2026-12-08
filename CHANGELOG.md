@@ -15,6 +15,45 @@ and ordering of that work.
 Targeted at **2026b2** (tracked in the
 [roadmap](https://github.com/ltsim/cmenpy/blob/main/ROADMAP.md)).
 
+### Highlights
+
+- Run tracking in one object: `cm.Tracker` records a run with custom metrics,
+  hooks and optional files. Issues [#35](https://github.com/ltsim/cmenpy/issues/35)
+  and [#57](https://github.com/ltsim/cmenpy/issues/57); see
+  [Record a run](https://ltsim.github.io/cmenpy/history/).
+- Stopping rules and multiobjective runs: composable terminators, and
+  `sense=("min", "min")` returns a Pareto front.
+- Combinatorial search spaces (`solve(space=...)`) for permutations, bit
+  vectors, integers, categories and their mixes.
+
+### Migration notes
+
+Changes from the released 2026b1 that code may need to adapt to.
+
+- **Scores and budgets.** `solve` returns the best solution scored during the
+  run, not the best row left in the population. Re-check `MaxEvaluation`
+  budgets: every way `pop.compute` selects rows now charges one evaluation per
+  individual, so row-index selections cost less than before.
+- **Senses.** `sense="max"` now maximizes, and a misspelled `sense` raises
+  `ValueError`. Re-check models that used `sense="max"` in 2026b1.
+- **Objectives.** A single-objective target that returns several values now
+  raises `ValueError`.
+- **Models.** Calling a model returns a new bound model and leaves the original
+  unchanged: keep the returned model (`M(k=3)` no longer changes `M`).
+  `@cm.declare(...)` takes no positional field values; write `@cm.declare()`.
+- **Seed and timing.** The positional seed (`Model(7)`) and
+  `EpochIteration.cpu_time` are deprecated: use `seed=7` and `wall_time`.
+  Epoch timings are wall-clock time.
+- **Removed.** The population agent types (`BaseAgent`, `ImmutableAgent`,
+  `MutableAgent`) and `AgentTemplate`: read rows with `pop.access[pop.best]`
+  or `pop.X` / `pop.F`, and re-score with `pop.compute[i] << solution`. Also
+  `pop.swap`, `TargetFunction.f` and `TargetFunction.apply_axis()`.
+- **Vectors.** `TargetFunction.evaluate_matrix` rejects a bare solution vector;
+  use `TargetFunction.evaluate` for one solution.
+- **Run history.** `debug=True`, `model.tracker` and `EpochHistory` are
+  deprecated: use `history=cm.Tracker(snapshots="buffer")` and `model.history`
+  (see Deprecated).
+
 ### Added
 
 - Multiobjective runs: `solve(sense=("min", "min"))` scores several objectives
@@ -44,7 +83,8 @@ Targeted at **2026b2** (tracked in the
 - `cm.TargetFitness(value, objective=i)` stops a multiobjective run once
   objective `i` reaches `value`, judged by the run's ideal point. Each
   `EpochRecord` gains `ideal`, the best value of every objective so far (`None`
-  for a single objective); it is not written to history files. Issue
+  for a single objective). `cm.Tracker` stores the ideal point as
+  `data["best"]`. Issue
   [#33](https://github.com/ltsim/cmenpy/issues/33); see
   [Multiobjective runs](https://ltsim.github.io/cmenpy/target/multiobjective/).
 - Combinatorial search spaces: `cm.permutations`, `cm.binaries` and
@@ -83,13 +123,20 @@ Targeted at **2026b2** (tracked in the
   work per dimension, so unequal intervals are respected. The examples and
   docs use them instead of `rng.uniform(bounds.low, bounds.up, ...)`; issue
   [#37](https://github.com/ltsim/cmenpy/issues/37).
-- Run history: `solve(..., history=True)` keeps one `EpochRecord` per boundary
-  in `model.history`, and a path (`.jsonl`, `.csv` or `.npz`) also writes
-  them. `cm.history.load(path)` reads a file back as a `Run`, and
-  `cm.history.History` and `cm.history.NPZ` control retention (`every`,
-  `keep_last`) and snapshots of the active rows. Both model styles. Issue
-  [#35](https://github.com/ltsim/cmenpy/issues/35); see
-  [Record the history](https://ltsim.github.io/cmenpy/runs/).
+- Run tracker: `solve(..., history=cm.Tracker(...))` records a run, and
+  `model.history` returns the tracker. `cm.Tracker` keeps one row per kept
+  epoch boundary (`every`, `keep_last`, `snapshots`) with an exact
+  improvement trace (`tracker.trace`) and hook results (`tracker.events`), and
+  it takes the first argument as nothing (RAM only), an open file or a
+  `cm.Storage`. A binary file is written as npz, a text file as jsonl;
+  `cm.CSV` and `cm.HDF5` select the other formats, the latter with the new
+  `hdf5` extra (`pip install 'cmenpy[hdf5]'`). `cm.history.load(file)` reads
+  a file back. Custom metrics: `@cm.metrics` with `@cm.metric` columns,
+  `cm.Record` fields filled by `ctx.record`, and `cm.DiversityMetrics`. Hooks:
+  `@cm.on_improve`, `@cm.on_nfe(n)` and `@cm.on_target(...)`. Both model
+  styles. Issues [#35](https://github.com/ltsim/cmenpy/issues/35) and
+  [#57](https://github.com/ltsim/cmenpy/issues/57); see
+  [Record a run](https://ltsim.github.io/cmenpy/history/).
 - Vehicle routing and job shop examples: `example/combinatorial/cvrp.py` (a
   giant tour split into capacity-feasible routes by its decoder) and
   `example/combinatorial/jobshop.py` (an operation-based permutation decoded
@@ -139,6 +186,14 @@ Targeted at **2026b2** (tracked in the
   full population snapshots are unchanged.
 
 ### Deprecated
+
+- `solve(..., debug=True)` emits a `DeprecationWarning`; it still fills
+  `model.tracker`. Use `history=cm.Tracker(snapshots="buffer")`, and read
+  `tracker.X`, `tracker.F` and `tracker.mask`.
+- `model.tracker` emits a `DeprecationWarning`; use `model.history`.
+- `EpochHistory` (`cmenpy.tracker`), the snapshot type of `debug=True`, and its
+  recorder `cmenpy.tracker.Tracker` are deprecated for the same release. Use
+  `cm.Tracker(snapshots="buffer")`, which is a different class.
 
 - `EpochIteration.cpu_time` (`epoch.cpu_time` in a `@cm.declare` function)
   emits a `DeprecationWarning`; use `wall_time`. The value was always
