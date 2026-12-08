@@ -69,8 +69,9 @@ well-known optimizer.
 | `ga/` | `ga/ga_algorithm.py` | Real-coded Genetic Algorithm (self-adaptive, elitist) |
 | `sa/` | `sa/sa_algorithm.py` | Simulated Annealing as a population of chains |
 | `rs/` | `rs/random_search.py` | Adaptive Random Search (Luus–Jaakola style) |
+| `nsga2/` | `nsga2/nsga2_algorithm.py` | NSGA-II for [multiobjective runs](target/multiobjective.md), on ZDT1 (NumPy only) |
 
-Every one of them solves an [`opfunu-core`](https://github.com/ltsim/opfunu-core)
+Every single-objective one solves an [`opfunu-core`](https://github.com/ltsim/opfunu-core)
 function through the `f.evaluate` / `f.bounds` pattern described in
 [Test functions](benchmarks.md).
 

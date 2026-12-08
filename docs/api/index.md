@@ -59,6 +59,7 @@ their annotations, and class initializers are merged into the class entry.
 | `VectorizedTarget` | vectorized objective | [Classes](classes.md#objectives) |
 | `MaxNumberOfCalls` | exception | [Classes](classes.md#objectives) |
 | `Bounds` | search space | [Classes](classes.md#search-space) |
+| `RunResult`, `ParetoArchive`, `MultiObjectiveTargetFunction`, `ParetoIndex` | results and multiobjective runs | [Classes](classes.md#multiobjective) |
 | `Context`, `MainContextManager` | run context | [Classes](classes.md#runtime) |
 | `EpochIteration` | epoch iterator | [Classes](classes.md#runtime) |
 | `Tracker`, `EpochHistory` | history | [Classes](classes.md#runtime) |

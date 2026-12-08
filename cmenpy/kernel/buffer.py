@@ -1,4 +1,4 @@
-"""Flat ``(pop_size, ndim + 1)`` store backing a population."""
+"""Flat ``(pop_size, m + ndim)`` store backing a population."""
 
 import typing
 
@@ -7,8 +7,8 @@ import numpy as np
 from cmenpy.bounds import Bounds
 from cmenpy.casting import unwrap_array
 from cmenpy.hints import NDArrayType
-from cmenpy.hints.option import SenseType
-from cmenpy.kernel.index import BufferIndex
+from cmenpy.hints.option import RunSense
+from cmenpy.kernel.index import BufferIndex, ParetoIndex
 from cmenpy.kernel.low import init_buffer
 from cmenpy.kernel.mask import KernelMask
 from cmenpy.kernel.size import KernelSize
@@ -29,11 +29,21 @@ RowSelection: typing.TypeAlias = (
 )
 
 
-class KernelBuffer:
-    """Flat ``(pop_size, ndim + 1)`` store backing a population.
+def _one_score(score: typing.Any) -> float:
+    """The single fitness of a score that is not already a float."""
+    return typing.cast(float, np.asarray(score, dtype=float).item())
 
-    Column 0 holds fitness; columns ``1:`` hold the solution vector. New
-    solutions are written with `apply`, which scores them against the
+
+def _objectives(score: typing.Any) -> NDArrayType:
+    """The ``(m,)`` objectives of one row, already checked by the target."""
+    return np.asarray(score, dtype=float)
+
+
+class KernelBuffer:
+    """Flat ``(pop_size, m + ndim)`` store backing a population.
+
+    The first ``m`` columns hold the fitness (one column unless the run is
+    multiobjective); the rest hold the solution vector. New solutions are written with `apply`, which scores them against the
     objective (whole-block when the target is vectorized, row-by-row
     otherwise).
 
@@ -41,13 +51,19 @@ class KernelBuffer:
         size: Population size bounds.
         bounds: Search space (defines ``ndim``).
         target: The wrapped objective used to score solutions.
-        sense: ``"min"`` or ``"max"``.
+        sense: ``"min"`` or ``"max"``, or a tuple with one of them per
+            objective.
 
     Attributes:
         shape: Shape of the raw buffer.
         mask: The active-row mask.
         raw: The underlying buffer array.
         idx: Best/worst/sort lookups over the fitness column.
+        m: Number of objectives.
+        fitness: View of the fitness, ``(pop,)``, or ``(pop, m)`` when
+            ``m > 1``.
+        solutions: View of the solutions, ``(pop, ndim)``.
+        sense: The direction of the run.
         size: The population size bounds.
         snapshot: An empty buffer with the same configuration and a copy of
             the current active mask.
@@ -58,7 +74,7 @@ class KernelBuffer:
         size: KernelSize,
         bounds: Bounds,
         target: TargetFunction,
-        sense: SenseType,
+        sense: RunSense,
     ):
         """Initialize the buffer, mask and configuration. See class docstring."""
         self.__size = size
@@ -66,7 +82,17 @@ class KernelBuffer:
         self.__target = target
         self.__sense = sense
 
-        self.__buffer: NDArrayType = init_buffer(self.__size.max, bounds.ndim)
+        # Everything that depends on the number of objectives is chosen here,
+        # once, so scoring a single objective pays nothing for the others.
+        single = isinstance(sense, str)
+        self.__m = 1 if single else len(sense)
+        self.__fcol: int | slice = 0 if single else slice(0, self.__m)
+        self.__xcol = slice(self.__m, None)
+        self.__cast = _one_score if single else _objectives
+        self.__index = BufferIndex if single else ParetoIndex
+        self.__ndim = bounds.ndim
+
+        self.__buffer: NDArrayType = init_buffer(self.__size.max, bounds.ndim, self.__m)
         self.__mask = KernelMask(self.__size)
 
     def __selection(self, idx: RowSelection | None) -> tuple[typing.Any, bool]:
@@ -108,8 +134,8 @@ class KernelBuffer:
     ) -> None:
         """Vectorizes the target function to evaluate and update the solutions matrix.
 
-        The internal buffer stores "fitness" in column 0 and "solutions" or "x"
-        from column 1 onwards. Supports updating a single row, a slice, a
+        The internal buffer stores the fitness in its first ``m`` columns and the
+        solutions, or "x", in the others. Supports updating a single row, a slice, a
         list/array of indices, a boolean mask, or the entire active matrix if
         `idx` is None.
 
@@ -144,7 +170,7 @@ class KernelBuffer:
         # Score copies first and write afterwards, so an objective that raises
         # never leaves a new solution next to an old fitness.
         if single:
-            solution = np.empty(self.__buffer.shape[1] - 1)
+            solution: NDArrayType = np.empty(self.__ndim)
             solution[:] = x
             solution = self.__target.correct(solution)
             score = self.__target.evaluate(solution.copy(), corrected=True)
@@ -154,7 +180,7 @@ class KernelBuffer:
 
         # Flat, so a (k, 1) index such as np.argwhere returns, selects k rows.
         indices = np.arange(len(self.__buffer))[rows].reshape(-1)
-        selected = np.empty((len(indices), self.__buffer.shape[1] - 1))
+        selected: NDArrayType = np.empty((len(indices), self.__ndim))
         selected[...] = x
 
         if not len(selected):
@@ -170,8 +196,8 @@ class KernelBuffer:
             if fits:
                 head = selected[:fits]
                 scores = self.__target.evaluate_matrix(head.copy(), corrected=True)
-                self.__buffer[indices[:fits], 0] = scores
-                self.__buffer[indices[:fits], 1:] = head
+                self.__buffer[indices[:fits], self.__fcol] = scores
+                self.__buffer[indices[:fits], self.__xcol] = head
 
             if fits < len(selected):
                 raise BudgetExhausted(self.__target)
@@ -185,10 +211,10 @@ class KernelBuffer:
     def __write(self, row: int, solution: NDArrayType, score: typing.Any) -> None:
         """Commit one scored solution to ``row``."""
         if not isinstance(score, float):
-            score = np.asarray(score, dtype=float).item()
+            score = self.__cast(score)
 
-        self.__buffer[row, 0] = score
-        self.__buffer[row, 1:] = solution
+        self.__buffer[row, self.__fcol] = score
+        self.__buffer[row, self.__xcol] = solution
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -208,7 +234,27 @@ class KernelBuffer:
     @property
     def idx(self) -> BufferIndex:
         """Best/worst/sort lookups over the fitness column."""
-        return BufferIndex(self.__buffer, self.__mask, self.__sense)
+        return self.__index(self.__buffer, self.__mask, self.__sense)
+
+    @property
+    def m(self) -> int:
+        """Number of objectives."""
+        return self.__m
+
+    @property
+    def fitness(self) -> NDArrayType:
+        """View of the fitness: ``(pop,)``, or ``(pop, m)`` when ``m > 1``."""
+        return self.__buffer[:, self.__fcol]
+
+    @property
+    def solutions(self) -> NDArrayType:
+        """View of the solutions, ``(pop, ndim)``."""
+        return self.__buffer[:, self.__xcol]
+
+    @property
+    def sense(self) -> RunSense:
+        """``"min"`` or ``"max"``, or a tuple with one of them per objective."""
+        return self.__sense
 
     @property
     def size(self) -> KernelSize:

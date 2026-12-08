@@ -10,10 +10,23 @@ from cmenpy.hints.option import SenseType
 from cmenpy.hints.primitives import AB
 
 
+def _fitness(values: typing.Any) -> npt.NDArray[typing.Any]:
+    """``values`` as an array, refusing a matrix of several objectives."""
+    array: npt.NDArray[typing.Any] = np.asarray(unwrap_array(values))
+
+    if array.ndim > 1:
+        raise ValueError(
+            "These comparators take one fitness per entry; for multiobjective "
+            "fitness use cmenpy.multiobjective."
+        )
+
+    return array
+
+
 def _compare(
     ab: AB[typing.Any, typing.Any], sense: SenseType, better: bool
 ) -> npt.NDArray[np.intp]:
-    a, b = np.asarray(unwrap_array(ab[0])), np.asarray(unwrap_array(ab[1]))
+    a, b = _fitness(ab[0]), _fitness(ab[1])
 
     if (sense == "min") == better:
         mask = a < b
@@ -65,7 +78,7 @@ def best_index(values: npt.ArrayLike, sense: SenseType = "min") -> int:
     Returns:
         Index of the minimum (``"min"``) or maximum (``"max"``) value.
     """
-    _values = np.asarray(unwrap_array(values))
+    _values = _fitness(values)
 
     return int(np.argmin(_values)) if sense == "min" else int(np.argmax(_values))
 
@@ -80,7 +93,7 @@ def worst_index(values: npt.ArrayLike, sense: SenseType = "min") -> int:
     Returns:
         Index of the maximum (``"min"``) or minimum (``"max"``) value.
     """
-    _values = np.asarray(unwrap_array(values))
+    _values = _fitness(values)
 
     return int(np.argmax(_values)) if sense == "min" else int(np.argmin(_values))
 

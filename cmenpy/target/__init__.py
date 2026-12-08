@@ -9,8 +9,9 @@ from cmenpy.bounds import Bounds
 from cmenpy.casting import unwrap_array
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import RunSense
 from cmenpy.hints.protocol import Target as Target
+from cmenpy.multiobjective import ParetoArchive
 
 
 class MaxNumberOfCalls(Exception):
@@ -66,6 +67,13 @@ def vectorized_target(target: Target) -> VectorizedTarget:
     return VectorizedTarget(target)
 
 
+def _several_values(count: int) -> ValueError:
+    """The error of a target returning several values in a single-objective run."""
+    return ValueError(
+        f"target returned {count} values; pass sense=(...) for multiobjective"
+    )
+
+
 class TargetFunction:
     """Wraps an objective, counting NFE and enforcing an optional budget.
 
@@ -80,7 +88,8 @@ class TargetFunction:
         target: The raw objective callable.
         bounds: The search space.
         max_nfe: Evaluation budget; ``None`` means unlimited.
-        sense: ``"min"`` (default) or ``"max"``; the direction of `best`.
+        sense: ``"min"`` (default) or ``"max"``; the direction of `best`. A
+            multiobjective run uses `MultiObjectiveTargetFunction`.
         space: Decoder of a combinatorial space. Rows are corrected, then
             decoded, before the objective sees them.
 
@@ -90,6 +99,7 @@ class TargetFunction:
         bounds: The search space.
         vectorized: Whether the target scores whole blocks.
         best: Best ``(fitness, solution)`` scored so far, or ``None``.
+        archive: The Pareto archive of a multiobjective run, else ``None``.
     """
 
     def __init__(
@@ -97,7 +107,7 @@ class TargetFunction:
         target: Target,
         bounds: Bounds,
         max_nfe: int | None = None,
-        sense: SenseType = "min",
+        sense: RunSense = "min",
         space: BaseDecoder | None = None,
     ) -> None:
         """Wrap ``target``, counting evaluations against the ``max_nfe`` budget."""
@@ -110,7 +120,7 @@ class TargetFunction:
         self.__sense = sense
         self.__best: tuple[float, NDArrayType] | None = None
 
-    def __offer(self, solution: NDArrayType, score: typing.Any) -> None:
+    def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
         """Keep a copy of ``solution`` if its ``score`` beats the best so far.
 
         This runs on every evaluation, so a float score that does not improve
@@ -120,6 +130,9 @@ class TargetFunction:
             values = np.asarray(score, dtype=float)
 
             if values.size != 1:
+                if values.size > 1 and np.shape(solution) == (self.__bounds.ndim,):
+                    raise _several_values(values.size)
+
                 return
 
             score = values.item()
@@ -137,11 +150,14 @@ class TargetFunction:
 
         self.__best = float(score), np.array(solution, dtype=float)
 
-    def __offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
-        """Offer the best of a freshly scored block to `__offer`."""
+    def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
+        """Offer the best of a freshly scored block to `_offer`."""
         values = np.asarray(scores, dtype=float).reshape(-1)
 
         if len(values) != len(rows) or not len(values):
+            if len(rows) and len(values) > len(rows) and not len(values) % len(rows):
+                raise _several_values(len(values) // len(rows))
+
             return
 
         i = values.argmin() if self.__sense == "min" else values.argmax()
@@ -157,7 +173,7 @@ class TargetFunction:
             kept = values[valid]
             i = valid[kept.argmin() if self.__sense == "min" else kept.argmax()]
 
-        self.__offer(rows[i], values[i])
+        self._offer(rows[i], values[i])
 
     def __spend(self, calls: int) -> None:
         if self.__nfe + calls > self.__max_nfe:
@@ -207,14 +223,14 @@ class TargetFunction:
 
             # A nested TargetFunction returns a bare scalar for a single row.
             scores = np.atleast_1d(self.__raw(self.__decode(rows)))
-            self.__offer_block(rows, scores)
+            self._offer_block(rows, scores)
 
             return scores[0] if len(rows) == 1 else scores
 
         self.__spend(1)
 
         score = self.__raw(self.__decode(solution))
-        self.__offer(solution, score)
+        self._offer(solution, score)
 
         return score
 
@@ -251,7 +267,7 @@ class TargetFunction:
         self.__spend(len(block))
 
         scores = typing.cast(NDArrayType, self.__raw(self.__decode(block)))
-        self.__offer_block(block, scores)
+        self._offer_block(block, scores)
 
         return scores
 
@@ -262,6 +278,11 @@ class TargetFunction:
             return None
 
         return self.__best[0], self.__best[1].copy()
+
+    @property
+    def archive(self) -> ParetoArchive | None:
+        """The Pareto archive of a multiobjective run, else ``None``."""
+        return None
 
     @property
     def nfe(self) -> int:
@@ -287,3 +308,69 @@ class TargetFunction:
     def vectorized(self) -> bool:
         """Whether the target scores whole blocks."""
         return self.__vectorized
+
+
+class MultiObjectiveTargetFunction(TargetFunction):
+    """A `TargetFunction` whose objective returns one value per entry of ``sense``.
+
+    Instead of a single `best` (always ``None`` here), every scored row is
+    offered to a `ParetoArchive`. A row must score as ``(m,)`` and a
+    vectorized block of ``k`` rows as ``(k, m)``.
+
+    Args:
+        target: The raw objective callable.
+        bounds: The search space.
+        max_nfe: Evaluation budget; ``None`` means unlimited.
+        sense: One ``"min"`` or ``"max"`` per objective.
+        space: Decoder of a combinatorial space.
+        capacity: Largest number of points the archive keeps.
+
+    Raises:
+        ValueError: If a score does not have one value per objective.
+    """
+
+    def __init__(
+        self,
+        target: Target,
+        bounds: Bounds,
+        max_nfe: int | None,
+        sense: RunSense,
+        space: BaseDecoder | None,
+        capacity: int,
+    ) -> None:
+        """Wrap ``target`` and create the empty archive."""
+        super().__init__(target, bounds, max_nfe, sense, space)
+        self.__m = len(sense)
+        self.__archive = ParetoArchive(
+            self.__m, bounds.ndim, capacity=capacity, sense=sense
+        )
+
+    def __check(self, scores: typing.Any, shape: tuple[int, ...]) -> NDArrayType:
+        """Return ``scores`` as an array of exactly ``shape``."""
+        values = np.asarray(scores, dtype=float)
+
+        if values.shape != shape:
+            raise ValueError(
+                f"target returned shape {values.shape}, expected {shape}: sense "
+                f"declares {self.__m} objectives."
+            )
+
+        return values
+
+    def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
+        """Check the objectives of one row and offer it to the archive."""
+        # Calls that did not score one solution vector are ignored.
+        if np.shape(solution) != (self.bounds.ndim,):
+            return
+
+        values = self.__check(score, (self.__m,))
+        self.__archive.offer(values[None], np.asarray(solution)[None])
+
+    def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
+        """Check the ``(k, m)`` objectives of a block and offer it."""
+        self.__archive.offer(self.__check(scores, (len(rows), self.__m)), rows)
+
+    @property
+    def archive(self) -> ParetoArchive:
+        """The non-dominated points scored so far."""
+        return self.__archive

@@ -6,7 +6,7 @@ import numpy as np
 import numpy.typing as npt
 
 from cmenpy.hints import NDArrayType
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import RunSense
 from cmenpy.kernel.mask import KernelMask
 
 
@@ -14,7 +14,7 @@ class BufferIndex:
     """Ranking and best/worst lookups over the buffer's fitness column.
 
     Args:
-        buffer: The raw ``(pop, ndim + 1)`` buffer (fitness in column 0).
+        buffer: The raw ``(pop, m + ndim)`` buffer (fitness first).
         mask: The active-row mask.
         sense: ``"min"`` or ``"max"``; selects the direction of "best".
 
@@ -24,7 +24,7 @@ class BufferIndex:
         worst: Row index of the worst individual.
     """
 
-    def __init__(self, buffer: NDArrayType, mask: KernelMask, sense: SenseType):
+    def __init__(self, buffer: NDArrayType, mask: KernelMask, sense: RunSense):
         """Initialize the lookups over ``buffer`` and ``mask``."""
         self.__buffer = buffer
         self.__sense = sense
@@ -78,3 +78,47 @@ class BufferIndex:
         last = max(int(np.count_nonzero(self.__scored())), 1) - 1
 
         return typing.cast(np.intp, self.sort[last])
+
+
+class ParetoIndex(BufferIndex):
+    """The lookups of a multiobjective buffer, where no single row is best.
+
+    ``~`` returns the rows with every objective set. ``best``, ``worst`` and
+    ``sort`` raise `ValueError`; rank with ``pop.front``, ``pop.crowding`` or
+    `cmenpy.multiobjective`.
+
+    Args:
+        buffer: The raw ``(pop, m + ndim)`` buffer.
+        mask: The active-row mask.
+        sense: One direction per objective.
+    """
+
+    def __init__(self, buffer: NDArrayType, mask: KernelMask, sense: RunSense):
+        """Initialize the lookups over the first ``len(sense)`` columns."""
+        super().__init__(buffer, mask, sense)
+        self.__fitness = buffer[:, : len(sense)]
+
+    def __invert__(self) -> npt.NDArray[np.intp]:
+        """Return the indices of rows with no NaN objective."""
+        return np.flatnonzero(~np.isnan(self.__fitness).any(axis=1))
+
+    def __undefined(self) -> ValueError:
+        return ValueError(
+            "best, worst and sort need a single fitness; in a multiobjective run "
+            "use pop.front, pop.crowding or cmenpy.multiobjective."
+        )
+
+    @property
+    def sort(self) -> npt.NDArray[np.intp]:
+        """Raise: several objectives have no total order."""
+        raise self.__undefined()
+
+    @property
+    def best(self) -> np.intp:
+        """Raise: several objectives have no single best row."""
+        raise self.__undefined()
+
+    @property
+    def worst(self) -> np.intp:
+        """Raise: several objectives have no single worst row."""
+        raise self.__undefined()

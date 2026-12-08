@@ -4,10 +4,10 @@ import functools
 import typing
 
 from cmenpy.bounds import Bounds, SequenceStructure
-from cmenpy.context import MainContextManager
+from cmenpy.context import MainContextManager, RunResult
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import ScalarType
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import SenseSpec
 from cmenpy.history import HistorySpec
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
@@ -108,13 +108,13 @@ class FunctionOptimizerModel(BaseOptimizer):
             epochs: int | None = None,
             pop_size: int | None = None,
             pop_range: tuple[int, int] | None = None,
-            sense: SenseType = "min",
+            sense: SenseSpec = "min",
             space: BaseDecoder | None = None,
             *,
             terminator: BaseTerminator | None = None,
             callback: RunCallback | None = None,
             history: HistorySpec = False,
-        ) -> tuple[float, typing.Any]:
+        ) -> RunResult:
             self.__resource = build_context_manager(
                 f,
                 bounds,
@@ -158,13 +158,13 @@ class FunctionOptimizerModel(BaseOptimizer):
         pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
-        sense: SenseType = "min",
+        sense: SenseSpec = "min",
         *,
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
         history: HistorySpec = False,
-    ) -> tuple[float, typing.Any]:
+    ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``.
 
         Args:
@@ -174,7 +174,8 @@ class FunctionOptimizerModel(BaseOptimizer):
             pop_size: Population size.
             pop_range: ``(min, max)`` allowed population sizes.
             debug: Record per-epoch history.
-            sense: ``"min"`` (default) or ``"max"``.
+            sense: ``"min"`` (default) or ``"max"``. A sequence with one of them
+                per objective makes the run multiobjective.
             space: Decoder of a combinatorial space, instead of ``bounds``.
             terminator: Stops the run early, e.g. ``cm.MaxEvaluation(nfe=...)``.
                 A budget in it caps the evaluations exactly.
@@ -186,8 +187,9 @@ class FunctionOptimizerModel(BaseOptimizer):
                 ``False``, which records nothing.
 
         Returns:
-            The best fitness and the best solution found (decoded when
-            ``space`` is given).
+            A `RunResult`: the best fitness and the best solution found, or in a
+            multiobjective run the Pareto front (decoded when ``space`` is
+            given).
 
         Raises:
             NotImplementedError: If no function was bound via ``define``.

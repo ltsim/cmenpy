@@ -18,6 +18,7 @@ from cmenpy.compile import (
     vectorize,
 )
 from cmenpy.compile import backend as _backend
+from cmenpy.context import RunResult
 from cmenpy.decoder import (
     BaseDecoder,
     Binaries,
@@ -89,6 +90,7 @@ __all__ = [
     "Permutations",
     "PopulationSwarm",
     "RunReport",
+    "RunResult",
     "Scalar",
     "Space",
     "SpreadFitness",

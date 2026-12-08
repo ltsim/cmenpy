@@ -4,10 +4,10 @@ import typing
 
 from cmenpy.bounds import Bounds, SequenceStructure
 from cmenpy.compile import kernels
-from cmenpy.context import MainContextManager
+from cmenpy.context import MainContextManager, RunResult
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import ScalarType
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import SenseSpec
 from cmenpy.history import HistorySpec
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
@@ -106,14 +106,14 @@ class TemplateOptimizerModel(BaseOptimizer):
         pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
-        sense: SenseType = "min",
+        sense: SenseSpec = "min",
         prepare: bool = False,
         *,
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
         history: HistorySpec = False,
-    ) -> tuple[float, typing.Any]:
+    ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``.
 
         Calls ``initialize`` once, then ``evolve`` per epoch.
@@ -125,7 +125,8 @@ class TemplateOptimizerModel(BaseOptimizer):
             pop_size: Population size.
             pop_range: ``(min, max)`` allowed population sizes.
             debug: Record per-epoch history.
-            sense: ``"min"`` (default) or ``"max"``.
+            sense: ``"min"`` (default) or ``"max"``. A sequence with one of them
+                per objective makes the run multiobjective.
             prepare: Force compilation of the class's kernels before running.
             space: Decoder of a combinatorial space, instead of ``bounds``.
             terminator: Stops the run early, e.g. ``cm.MaxEvaluation(nfe=...)``.
@@ -138,8 +139,9 @@ class TemplateOptimizerModel(BaseOptimizer):
                 ``False``, which records nothing.
 
         Returns:
-            The best fitness and the best solution found (decoded when
-            ``space`` is given).
+            A `RunResult`: the best fitness and the best solution found, or in a
+            multiobjective run the Pareto front (decoded when ``space`` is
+            given).
 
         Raises:
             NotImplementedError: If the model was not instantiated first.

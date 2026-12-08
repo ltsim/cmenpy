@@ -60,8 +60,9 @@ pop.assign[i] << row    # write one raw row: fitness + solution
 `assign` writes straight into the buffer without touching the objective:
 
 - the whole-block form raises `IndexError` unless the value's shape is
-  exactly the buffer shape `(max, ndim + 1)` — it is meant for restoring
-  captured raw rows, not for solutions;
+  exactly the buffer shape `(max, ndim + 1)` (`(max, m + ndim)` with `m`
+  objectives) — it is meant for restoring captured raw rows, not for
+  solutions;
 - the per-row form writes a **full row** `(fitness + solution)`. That is the
   tool for merging already-scored candidates (elitist selection) without
   paying for a re-evaluation.

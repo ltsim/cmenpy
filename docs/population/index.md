@@ -3,7 +3,9 @@
 `cm.PopulationSwarm(buffer)` is the handle you write algorithm bodies with.
 Underneath it is a `KernelBuffer`: one flat `(pop_size, ndim + 1)` array where
 **column 0 is the fitness** and **columns `1:` are the solution vector** — one
-row per individual, laid out the way Numba kernels want it.
+row per individual, laid out the way Numba kernels want it. With `m`
+objectives the first `m` columns are the fitness; see
+[Pareto ranking](pareto.md).
 
 ```python
 pop = cm.PopulationSwarm(ctx.buff)   # pop.X = solutions, pop.F = fitness
@@ -75,6 +77,7 @@ for _ in epoch:
 - [Matrix views](views.md) — `X`, `F`, `idx`, `size`, live views and copies.
 - [Stream operators](operators.md) — the `<<` / `[]` / `~` DSL and recipes.
 - [Iteration and ranking](ranking.md) — ordering, comparators, dynamic sizing.
+- [Pareto ranking](pareto.md) — `front` and `crowding` with several objectives.
 
 Full class reference:
 [API Reference → Classes](../api/classes.md#population); buffer types under
@@ -89,4 +92,5 @@ Full class reference:
 views
 operators
 ranking
+pareto
 :::

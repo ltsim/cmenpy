@@ -390,6 +390,21 @@ The structural types models and kernels are checked against.
    :members:
 ```
 
+```{eval-rst}
+.. autoclass:: cmenpy.RunResult
+   :members: front
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.target.MultiObjectiveTargetFunction
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.kernel.index.ParetoIndex
+   :members:
+```
+
 ## Support types and aliases
 
 Exception/argument holders raised or built by the declaration machinery, and
@@ -432,5 +447,15 @@ the shared typing aliases.
 
 ```{eval-rst}
 .. autodata:: cmenpy.hints.option.SenseType
+   :no-value:
+```
+
+```{eval-rst}
+.. autodata:: cmenpy.hints.option.SenseSpec
+   :no-value:
+```
+
+```{eval-rst}
+.. autodata:: cmenpy.hints.option.RunSense
    :no-value:
 ```

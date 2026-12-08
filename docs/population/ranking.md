@@ -5,6 +5,11 @@ All ordering in the population is **sense-aware**: with `ctx.sense = "min"`
 `"max"` the highest is. Take the sense from `ctx.sense` and let the ranking
 API apply it — never hardcode a direction.
 
+:::{note}
+In a multiobjective run `best`, `worst`, `sort` and the comparators raise
+`ValueError`. Use [Pareto ranking](pareto.md) there.
+:::
+
 ## Iterating
 
 ```python

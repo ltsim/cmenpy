@@ -304,6 +304,26 @@ class SpreadFitness(BaseTerminator):
         return repr(self) if rec.std <= self.tolerance else None
 
 
+def reject_fitness_terminators(terminator: BaseTerminator | None) -> None:
+    """Refuse, for a multiobjective run, the terminators that read one fitness.
+
+    Args:
+        terminator: The terminator of the run, possibly a composition.
+
+    Raises:
+        ValueError: If it contains `TargetFitness` or `SpreadFitness`.
+    """
+    if isinstance(terminator, _Combined):
+        for child in terminator.children:
+            reject_fitness_terminators(child)
+    elif isinstance(terminator, (TargetFitness, SpreadFitness)):
+        # The run's `sense` is what does not fit, not the argument's type.
+        raise ValueError(  # noqa: TRY004
+            f"{type(terminator).__name__} needs a single fitness; it cannot stop "
+            "a multiobjective run."
+        )
+
+
 class UserInterrupt(BaseTerminator):
     """Stops the run at the next boundary after a Ctrl-C (SIGINT).
 

@@ -9,13 +9,41 @@ from cmenpy.bounds import Bounds
 from cmenpy.decoder import BaseDecoder
 from cmenpy.epoch import EpochIteration
 from cmenpy.generator import DefaultGenerator
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import RunSense
 from cmenpy.history import History, header
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.monitor import RunCallback, RunMonitor
-from cmenpy.target import BudgetExhausted, Target, TargetFunction
-from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
+from cmenpy.target import (
+    BudgetExhausted,
+    MultiObjectiveTargetFunction,
+    Target,
+    TargetFunction,
+)
+from cmenpy.terminator import (
+    BaseTerminator,
+    EpochRecord,
+    RunReport,
+    reject_fitness_terminators,
+)
 from cmenpy.tracker import Tracker
+
+
+class RunResult(typing.NamedTuple):
+    """What `solve` returns; unpacks as ``fitness, solution``.
+
+    A single-objective run holds the best fitness (a float) and the best
+    solution. A multiobjective run holds the Pareto front: ``fitness`` is the
+    ``(k, m)`` objectives and ``solution`` the matching ``k`` solutions,
+    decoded when the run has a ``space``.
+    """
+
+    fitness: typing.Any
+    solution: typing.Any
+
+    @property
+    def front(self) -> typing.Any:
+        """The solutions of the Pareto front; the same object as ``solution``."""
+        return self.solution
 
 
 class Context:
@@ -31,7 +59,7 @@ class Context:
         space: Decoder of a combinatorial space, or ``None``.
         buff: The buffer backing the population.
         rng: Seeded random generator.
-        sense: ``"min"`` or ``"max"``.
+        sense: ``"min"`` or ``"max"``; a tuple of them in a multiobjective run.
         epoch: Current epoch index.
         epochs: Total number of epochs.
     """
@@ -42,7 +70,7 @@ class Context:
         bounds: Bounds,
         buffer: KernelBuffer,
         generator: DefaultGenerator,
-        sense: SenseType,
+        sense: RunSense,
         epoch_it: EpochIteration,
         space: BaseDecoder | None = None,
     ):
@@ -81,8 +109,8 @@ class Context:
         return self.__generator.rng
 
     @property
-    def sense(self) -> SenseType:
-        """``"min"`` or ``"max"``."""
+    def sense(self) -> typing.Any:
+        """``"min"`` or ``"max"``; a tuple of them in a multiobjective run."""
         return self.__sense
 
     @property
@@ -110,7 +138,8 @@ class MainContextManager:
         size: Population size (current, min, max).
         seed: Random seed forwarded to the generator.
         debug: Record per-epoch history. Default ``False``.
-        sense: ``"min"`` (default) or ``"max"``.
+        sense: ``"min"`` (default) or ``"max"``, or a tuple with one of them
+            per objective.
         space: Decoder of a combinatorial space; ``bounds`` are then its
             row limits.
         terminator: Stopping criterion of the run. A budget it implies caps
@@ -135,7 +164,7 @@ class MainContextManager:
         size: KernelSize,
         seed: int | None = None,
         debug: bool = False,
-        sense: SenseType = "min",
+        sense: RunSense = "min",
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
@@ -146,13 +175,19 @@ class MainContextManager:
         cap = None if terminator is None else terminator._cap()
 
         self.__space = space
-        self.__target = TargetFunction(
-            f,
-            bounds,
-            max_nfe=None if cap is None else cap[0],
-            sense=sense,
-            space=space,
-        )
+        max_nfe = None if cap is None else cap[0]
+        self.__target: TargetFunction
+
+        if isinstance(sense, str):
+            self.__target = TargetFunction(
+                f, bounds, max_nfe=max_nfe, sense=sense, space=space
+            )
+        else:
+            reject_fitness_terminators(terminator)
+            self.__target = MultiObjectiveTargetFunction(
+                f, bounds, max_nfe, sense, space, capacity=size.max
+            )
+
         self.__budget_reason = None if cap is None else repr(cap[1])
         self.__k_buff = KernelBuffer(size, bounds, self.__target, sense)
         self.__generator = DefaultGenerator(seed=seed)
@@ -284,12 +319,23 @@ class MainContextManager:
 
         return list(self.__records)
 
-    def result(self) -> tuple[float, typing.Any]:
+    def result(self) -> RunResult:
         """Return the best ``(fitness, solution)`` scored during the run.
 
         Falls back to the best row of the buffer when the run scored nothing.
-        In a combinatorial space the solution is returned decoded.
+        A multiobjective run returns its Pareto archive, empty when nothing but
+        NaN was scored. In a combinatorial space solutions are returned decoded.
         """
+        archive = self.__target.archive
+
+        if archive is not None:
+            X = archive.X
+
+            if self.__space is not None:
+                X = self.__space.decode(X)
+
+            return RunResult(archive.F, X)
+
         found = self.__target.best
 
         if found is None:
@@ -297,9 +343,9 @@ class MainContextManager:
             found = float(row[0]), self.__target.correct(row[1:].copy())
 
         if self.__space is None:
-            return found
+            return RunResult(*found)
 
-        return found[0], self.__space.decode(found[1])
+        return RunResult(found[0], self.__space.decode(found[1]))
 
     @property
     def epoch_it(self) -> EpochIteration:

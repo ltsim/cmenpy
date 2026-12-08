@@ -17,6 +17,15 @@ Targeted at **2026b2** (tracked in the
 
 ### Added
 
+- Multiobjective runs: `solve(sense=("min", "min"))` scores several objectives
+  per row and returns the Pareto front. `solve` now returns a `cm.RunResult`,
+  which still unpacks as `fitness, solution`. The buffer gains `m`, `fitness`
+  and `solutions`; the population gains `front` (also `pareto`) and `crowding`,
+  while `best`, `worst`, `sort` and the comparators raise `ValueError` with
+  several objectives. A single-objective target that returns several values now
+  raises `ValueError`. NSGA-II example in `example/optimizers/nsga2/`. Issue
+  [#36](https://github.com/ltsim/cmenpy/issues/36); see
+  [Multiobjective runs](https://ltsim.github.io/cmenpy/target/multiobjective/).
 - A `cm.precompile` kernel can call another kernel by name, both in a
   compiled and in a pure-Python run. The callee is compiled with the caller's
   model options. Module-level kernels and closure kernels work; a method

@@ -159,6 +159,14 @@ factories for bounds and buffers.
 ```
 
 ```{eval-rst}
+.. autofunction:: cmenpy.model.optimizer.base.normalize_sense
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.terminator.reject_fitness_terminators
+```
+
+```{eval-rst}
 .. autofunction:: cmenpy.bounds.create_bounds
 ```
 

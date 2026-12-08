@@ -6,7 +6,7 @@ import typing
 
 import numpy as np
 
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import RunSense, SenseType
 from cmenpy.history import History
 from cmenpy.kernel import KernelBuffer
 from cmenpy.target import TargetFunction
@@ -28,7 +28,9 @@ class RunMonitor:
         callback: Called with every record; a truthy return stops the run.
         target: The run's objective wrapper (source of the best fitness).
         buff: The population buffer (source of the population statistics).
-        sense: ``"min"`` or ``"max"``.
+        sense: ``"min"`` or ``"max"``, or one per objective. With several,
+            a record has NaN ``best``, ``mean`` and ``std``, and the stall
+            counters restart whenever the Pareto archive changes.
         history: Keeps the records of the run, or ``None``.
 
     Attributes:
@@ -41,6 +43,7 @@ class RunMonitor:
     __improved: float
     __best: float
     __stall: int
+    __changes: int
     __reason: str | None
 
     def __init__(
@@ -49,7 +52,7 @@ class RunMonitor:
         callback: RunCallback | None,
         target: TargetFunction,
         buff: KernelBuffer,
-        sense: SenseType,
+        sense: RunSense,
         history: History | None = None,
     ) -> None:
         """Store the hooks and the resources the records are read from."""
@@ -76,6 +79,7 @@ class RunMonitor:
         self.__improved = self.__started
         self.__best = math.nan
         self.__stall = 0
+        self.__changes = 0
         self.__reason = None
 
         if self.__terminator is not None:
@@ -107,7 +111,10 @@ class RunMonitor:
         if self.__callback is not None and self.__callback(record):
             reason = "callback"
         elif self.__terminator is not None:
-            reason = self.__terminator.check(record, self.__sense)
+            # A multiobjective run passes its tuple; terminators that compare
+            # fitness were refused before it started.
+            sense = typing.cast(SenseType, self.__sense)
+            reason = self.__terminator.check(record, sense)
 
         if reason is None:
             return False
@@ -165,8 +172,21 @@ class RunMonitor:
                 self.__stall += 1
 
         mask = self.__buff.mask[:]
-        fitness = self.__buff.raw[:, 0][mask]
-        scored = fitness[~np.isnan(fitness)]
+        archive = self.__target.archive
+
+        if archive is None:
+            fitness = self.__buff.raw[:, 0][mask]
+            scored = fitness[~np.isnan(fitness)]
+        else:
+            scored = np.empty(0)
+
+            # Progress is a changed archive; `best` stays NaN.
+            if archive.changes > self.__changes:
+                self.__changes = archive.changes
+                self.__stall = 0
+                self.__improved = now
+            elif self.__changes:
+                self.__stall += 1
 
         if scored.size:
             # Infinite scores give a nan or inf statistic, not a warning.

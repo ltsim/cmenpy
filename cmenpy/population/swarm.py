@@ -14,7 +14,8 @@ class PopulationSwarm(
 
     A swarm layers a readable/writable matrix view (``X``/``F``), stream
     operators (``compute``/``assign``/``access``/``extract``),
-    ranking (``best``/``worst``/``sort``) and roster management
+    ranking (``best``/``worst``/``sort``, or ``front``/``crowding`` with several
+    objectives) and roster management
     (``insert``/``remove``/``free_space``) on top of the flat buffer.
 
     Args:

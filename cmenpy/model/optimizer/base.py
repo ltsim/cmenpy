@@ -5,10 +5,10 @@ import typing
 import warnings
 
 from cmenpy.bounds import Bounds, SequenceStructure, create_bounds
-from cmenpy.context import MainContextManager
+from cmenpy.context import MainContextManager, RunResult
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import ScalarType
-from cmenpy.hints.option import SenseType
+from cmenpy.hints.option import RunSense, SenseSpec
 from cmenpy.history import HistorySpec, resolve
 from cmenpy.kernel import KernelSize
 from cmenpy.monitor import RunCallback
@@ -33,13 +33,13 @@ class BaseOptimizer(abc.ABC):
         pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
-        sense: SenseType = "min",
+        sense: SenseSpec = "min",
         *,
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
         history: HistorySpec = False,
-    ) -> tuple[float, typing.Any]:
+    ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
     @abc.abstractmethod
@@ -73,7 +73,7 @@ class BaseOptimizer(abc.ABC):
 
 def run_monitored(
     resource: MainContextManager, body: typing.Callable[[], None]
-) -> tuple[float, typing.Any]:
+) -> RunResult:
     """Run ``body`` as one monitored run and return its best ``(fitness, solution)``.
 
     ``body`` covers initialization and the epochs. A `BudgetExhausted` raised
@@ -137,6 +137,34 @@ def split_seed(
     return args[0], args[1:]
 
 
+def normalize_sense(sense: SenseSpec) -> RunSense:
+    """Turn the ``sense`` argument of `solve` into the sense of the run.
+
+    Args:
+        sense: ``"min"``, ``"max"``, or a sequence with one of them per
+            objective.
+
+    Returns:
+        The string for one objective, else a tuple with one entry each.
+
+    Raises:
+        ValueError: If a sequence is empty or holds another word.
+    """
+    if isinstance(sense, str):
+        return sense
+
+    words = tuple(sense)
+
+    if not words:
+        raise ValueError("`sense` needs at least one 'min' or 'max'.")
+
+    for word in words:
+        if word not in ("min", "max"):
+            raise ValueError(f"`sense` entries must be 'min' or 'max', not {word!r}.")
+
+    return words[0] if len(words) == 1 else words
+
+
 def build_context_manager(
     f: Target,
     bounds: Bounds | SequenceStructure[ScalarType] | None,
@@ -145,7 +173,7 @@ def build_context_manager(
     pop_range: tuple[int, int] | None,
     seed: int | None,
     debug: bool,
-    sense: SenseType,
+    sense: SenseSpec,
     space: BaseDecoder | None = None,
     terminator: BaseTerminator | None = None,
     callback: RunCallback | None = None,
@@ -163,7 +191,7 @@ def build_context_manager(
         pop_range: ``(min, max)`` allowed population sizes.
         seed: Random seed.
         debug: Record per-epoch history.
-        sense: ``"min"`` (default) or ``"max"``.
+        sense: ``"min"`` (default) or ``"max"``, or one of them per objective.
         space: Decoder of a combinatorial space, instead of ``bounds``.
         terminator: Stopping criterion of the run.
         callback: Called with each epoch record; a truthy return stops the run.
@@ -177,6 +205,8 @@ def build_context_manager(
         TypeError: If ``epochs`` or ``pop_size`` is missing, or not exactly
             one of ``bounds`` and ``space`` is given.
         IndexError: If ``pop_size`` falls outside ``pop_range``.
+        ValueError: If ``sense`` is invalid, or ``terminator`` needs a single
+            fitness in a multiobjective run.
     """
     if epochs is None or pop_size is None:
         raise TypeError("`solve` requires `epochs` and `pop_size`.")
@@ -211,7 +241,7 @@ def build_context_manager(
         size,
         seed,
         debug,
-        sense,
+        normalize_sense(sense),
         space,
         terminator,
         callback,

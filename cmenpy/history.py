@@ -60,7 +60,7 @@ def header(
     *,
     alias: str,
     seed: int | None,
-    sense: str,
+    sense: str | typing.Sequence[str],
     lows: NDArrayType,
     ups: NDArrayType,
     epochs: int,
@@ -71,7 +71,7 @@ def header(
     Args:
         alias: The model name.
         seed: The random seed of the run, or ``None``.
-        sense: ``"min"`` or ``"max"``.
+        sense: ``"min"`` or ``"max"``, or one of them per objective.
         lows: Lower bound of each dimension.
         ups: Upper bound of each dimension.
         epochs: Total number of epochs.
@@ -157,6 +157,9 @@ class History:
         )
         self.__stream: typing.TextIO | None = None
         self.__writer: typing.Any = None
+        # Fitness columns of a snapshot row: 0, or a slice over the objectives.
+        self.__fcol: int | slice = 0
+        self.__xcol = slice(1, None)
 
     @property
     def records(self) -> list[EpochRecord]:
@@ -172,8 +175,8 @@ class History:
         return Run(
             meta=dict(self.__meta),
             records=[record for record, _ in entries],
-            X=[rows[:, 1:] for rows in snaps],
-            F=[rows[:, 0] for rows in snaps],
+            X=[rows[:, self.__xcol] for rows in snaps],
+            F=[rows[:, self.__fcol] for rows in snaps],
         )
 
     def start(self, meta: dict[str, typing.Any]) -> None:
@@ -195,6 +198,11 @@ class History:
         text = json.dumps(meta, default=_json_default)
         self.__meta = json.loads(text)
         self.__entries.clear()
+
+        sense = self.__meta.get("sense")
+        m = len(sense) if isinstance(sense, list) else 1
+        self.__fcol = slice(0, m) if m > 1 else 0
+        self.__xcol = slice(m, None)
 
         if self.path is None or self.path.suffix == ".npz":
             return
@@ -221,7 +229,7 @@ class History:
 
         Args:
             record: The record taken at the boundary.
-            rows: The active rows (fitness in column 0) when snapshots are
+            rows: The active rows (fitness first) when snapshots are
                 kept, else ``None``.
             final: ``True`` for the record a run stops at, which is always
                 kept whatever ``every`` says.
@@ -269,8 +277,8 @@ class History:
         if self.snapshots:
             for i, (_, rows) in enumerate(self.__entries):
                 if rows is not None:
-                    arrays[f"x{i}"] = rows[:, 1:]
-                    arrays[f"f{i}"] = rows[:, 0]
+                    arrays[f"x{i}"] = rows[:, self.__xcol]
+                    arrays[f"f{i}"] = rows[:, self.__fcol]
 
         assert self.path is not None
         np.savez(self.path, **arrays)
@@ -338,8 +346,8 @@ class Run:
         records: The records, oldest first.
         X: The solutions of the active rows per record; empty unless snapshots
             were kept.
-        F: The fitness of the active rows per record; empty unless snapshots
-            were kept.
+        F: The fitness of the active rows per record, ``(pop, m)`` in a
+            multiobjective run; empty unless snapshots were kept.
     """
 
     meta: dict[str, typing.Any]
