@@ -133,6 +133,36 @@ Documented in [Classes → Runtime](classes.md#runtime).
 .. automodule:: cmenpy.tracker
 ```
 
+## cmenpy.terminator
+
+Stopping criteria, the record taken after each epoch and the run report.
+
+Documented in [Classes → Run control](classes.md#run-control).
+
+```{eval-rst}
+.. automodule:: cmenpy.terminator
+```
+
+## cmenpy.history
+
+Run history kept in memory and written to disk.
+
+See [Record the history](../runs.md#record-the-history).
+
+```{eval-rst}
+.. automodule:: cmenpy.history
+```
+
+## cmenpy.multiobjective
+
+Pareto dominance, sorting, crowding and the archive of a front.
+
+See [Multiobjective runs](../target/multiobjective.md).
+
+```{eval-rst}
+.. automodule:: cmenpy.multiobjective
+```
+
 ## cmenpy.generator
 
 The seeded random generator handed to models as `ctx.rng`.

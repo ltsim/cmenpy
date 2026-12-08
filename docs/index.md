@@ -42,9 +42,14 @@ found and its fitness.
 - **Two declaration styles.** `@cm.declare` wraps a function that drives the run;
   `@cm.template` wraps a class with `initialize`/`evolve`. Both produce the same
   `solve` contract.
-- **Combinatorial spaces.** Permutations, bit vectors and integers for tours,
-  knapsacks and schedules — see [Combinatorial problems](spaces.md) and
+- **Search spaces.** Permutations, bit vectors, integers, categories and mixes
+  of them for tours, knapsacks and schedules — see
+  [Combinatorial problems](spaces.md) and
   [which problems suit a metaheuristic](problems/index.md).
+- **Run control.** Stop on a budget, a time limit or stagnation, watch every
+  epoch, and save the history when you ask — see [Stopping a run](runs.md).
+- **Several objectives.** `sense=("min", "min")` returns a Pareto front — see
+  [Multiobjective runs](target/multiobjective.md).
 - **Reusable operator modules.** `@cm.module` bundles kernels, helpers and
   `cm.Constant` fields that any number of models inherit.
 - **Compiled kernels.** `@cm.precompile`, `@cm.vectorize` and `@cm.reduce` defer
@@ -57,8 +62,8 @@ found and its fitness.
 Start with the [Quickstart](quickstart.md), benchmark with
 [Test functions](benchmarks.md), build your own optimizer with
 [Build a custom model](tutorial-custom-model.md), or look things up in the
-[API reference](api/index.md). See the [Roadmap](roadmap.md) for what is
-coming in 2026b2.
+[API reference](api/index.md). See the [Roadmap](roadmap.md) for what 2026b2
+contains and what comes later.
 
 *Licensed under [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0). Developed by
 [LTSIM](mailto:tsim@cucei.udg.mx).*

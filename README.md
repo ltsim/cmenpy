@@ -51,7 +51,7 @@ See the [Quickstart](https://ltsim.github.io/cmenpy/quickstart/) for both the fu
 
 - **Vectorized data structures.** Population arrays, agent states, and search spaces use a flattened, vectorized layout with no per-individual objects. Buffer views (`pop.X`, `pop.F`) interoperate with NumPy through the explicit `cm.cast(...)` helper and can be passed directly to `cmenpy` kernels, which unwrap them internally.
 - **Extensible architecture.** Custom operators, mutation rules, or entirely new paradigms require overriding only a few decoupled, well-defined methods. Reusable **Operator Modules** (`@cm.module`) share kernels, helpers, and `cm.Constant` fields across models.
-- **Non-monolithic flexibility.** No visualization tools, file exporters, or rigid loggers — just the mathematical engine and its structural flow.
+- **Non-monolithic flexibility.** No visualization tools or rigid loggers — just the mathematical engine and its structural flow. Stopping rules and saving a run's history are there only when you ask for them.
 - **Research ready.** Licensed under the **GNU GPLv3**. Design, modify, and distribute your algorithms freely; derivative works stay open, keeping the software a public good for research and commercial development.
 
 ## Documentation
@@ -66,7 +66,9 @@ Full guides and the API reference are published at **[ltsim.github.io/cmenpy](ht
 | [Numba kernels](https://ltsim.github.io/cmenpy/compile/) | `@cm.precompile`, `@cm.vectorize`, `@cm.reduce` |
 | [Population](https://ltsim.github.io/cmenpy/population/) | `PopulationSwarm`, buffers, selection, ranking |
 | [Target functions](https://ltsim.github.io/cmenpy/target/) | Objectives, NFE budget, vectorized targets |
-| [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/) | Permutations, bit vectors and integers: tours, knapsacks, schedules |
+| [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/) | Permutations, bit vectors, integers and mixed spaces: tours, knapsacks, schedules |
+| [Stopping a run](https://ltsim.github.io/cmenpy/runs/) | Terminators, callbacks and run history |
+| [Multiobjective runs](https://ltsim.github.io/cmenpy/target/multiobjective/) | Several objectives and the Pareto front |
 | [Examples](https://ltsim.github.io/cmenpy/examples/) | Runnable algorithms in `example/` |
 | [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) | Benchmarks with `opfunu-core` and `enoppy-core` |
 | [API reference](https://ltsim.github.io/cmenpy/api/) | Full reference for every public symbol, by category |

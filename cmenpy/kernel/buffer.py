@@ -243,7 +243,7 @@ class KernelBuffer:
 
     @property
     def fitness(self) -> NDArrayType:
-        """View of the fitness: ``(pop,)``, or ``(pop, m)`` when ``m > 1``."""
+        """View of the fitness, ``(pop,)`` or ``(pop, m)`` when ``m > 1``."""
         return self.__buffer[:, self.__fcol]
 
     @property

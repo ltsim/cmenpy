@@ -59,7 +59,12 @@ Full version: `example/hello_world_v2.py`.
 - `bounds` is a `cm.Bounds` (e.g. `cm.Bounds([(-1, 1)] * ndim)`) — a
   reference benchmark's `f.bounds` satisfies the same contract
   ([Test functions](benchmarks.md)).
-- `sense` is `"min"` (default) or `"max"`.
+- `sense` is `"min"` (default) or `"max"`, or one of them per objective for a
+  [multiobjective run](target/multiobjective.md).
+
+`solve` also takes `space=` instead of `bounds` for
+[combinatorial and mixed problems](spaces.md), and `terminator=`, `callback=`
+and `history=` to [control and record a run](runs.md).
 
 ## Run the examples
 

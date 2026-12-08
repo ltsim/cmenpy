@@ -110,15 +110,15 @@ class ParetoIndex(BufferIndex):
 
     @property
     def sort(self) -> npt.NDArray[np.intp]:
-        """Raise: several objectives have no total order."""
+        """Always raises, as several objectives have no total order."""
         raise self.__undefined()
 
     @property
     def best(self) -> np.intp:
-        """Raise: several objectives have no single best row."""
+        """Always raises, as several objectives have no single best row."""
         raise self.__undefined()
 
     @property
     def worst(self) -> np.intp:
-        """Raise: several objectives have no single worst row."""
+        """Always raises, as several objectives have no single worst row."""
         raise self.__undefined()

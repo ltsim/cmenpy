@@ -98,18 +98,21 @@ function style builds a single one before your function runs. In both,
 | --------- | ------- |
 | `f` | the objective; any callable, optionally wrapped with [`cm.vectorized_target`](../target/vectorized.md) |
 | `bounds` | a `Bounds` or a bounds sequence; defines `ndim` |
+| `space` | a [search space](../spaces.md), used instead of `bounds` |
 | `epochs` | total epochs (iterated as `0 .. epochs-1`) |
 | `pop_size` | initial population size |
 | `pop_range` | `(min, max)` allowed sizes for dynamic populations |
 | `debug` | record a snapshot after initialization and after each epoch in `model.tracker` |
-| `sense` | `"min"` (default) or `"max"` |
+| `sense` | `"min"` (default) or `"max"`, or one per [objective](../target/multiobjective.md) |
 | `prepare` | *(template only)* compile the class's kernels before running |
 | `terminator` | stop the run early, e.g. `cm.MaxEvaluation(nfe=...)`; see [Stopping a run](../runs.md) |
 | `callback` | called with each `EpochRecord`; a truthy return stops the run |
 | `history` | keep the `EpochRecord`s in `model.history`, and optionally write them; see [Record the history](../runs.md#record-the-history) |
 
 Returns `(best_fitness, best_x)` — the best solution scored at any point of
-the run, respecting `sense`, even if the population no longer holds it.
+the run, respecting `sense`, even if the population no longer holds it. With
+several objectives it returns the [Pareto front](../target/multiobjective.md)
+instead. Afterwards `model.report` says [why the run ended](../runs.md).
 
 ## The `ctx` object
 
@@ -120,7 +123,8 @@ Every hook receives a read-only `Context`:
 | `ctx.bounds` | the search space (`low`, `up`, `ndim`) |
 | `ctx.buff` | the `KernelBuffer` backing the [population](../population/index.md) |
 | `ctx.rng` | seeded random generator |
-| `ctx.sense` | `"min"` or `"max"` |
+| `ctx.sense` | `"min"` or `"max"`, or a tuple with one per objective |
+| `ctx.space` | the run's [search space](../spaces.md), or `None` with `bounds` |
 | `ctx.epoch` / `ctx.epochs` | current epoch / total |
 | `ctx.target` | the run's wrapped objective, with its [NFE counter](../target/budget.md) |
 

@@ -64,6 +64,25 @@ def scale_rows(A, factor):
     return out
 ```
 
+To keep a module importable without Numba, set `prange = range` at module
+level and loop with `prange`. A compiled kernel gets `numba.prange` in its
+place, and a pure-Python run uses `range`:
+
+```python
+prange = range
+
+
+@cm.precompile(parallel=True)
+def row_sums(X):
+    out = np.empty(len(X))
+    for i in prange(len(X)):
+        out[i] = X[i].sum()
+    return out
+```
+
+`cm.prange` is the same choice made on first access, and `cm.HAS_NUMBA` says
+whether Numba is installed. Reading either one imports Numba when it is there.
+
 :::{warning} parallel needs prange
 
 `parallel=True` only parallelizes `numba.prange` loops. A kernel with no
