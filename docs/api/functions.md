@@ -50,6 +50,12 @@ What `cm.Tracker(metrics=...)` records beyond the built-in columns.
 .. autofunction:: cmenpy.on_target
 ```
 
+## Run files
+
+```{eval-rst}
+.. autofunction:: cmenpy.history.load
+```
+
 ## Search spaces
 
 Combinatorial spaces for `solve(space=...)`; see

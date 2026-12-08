@@ -41,7 +41,10 @@ from cmenpy.epoch import EpochIteration
 from cmenpy.fields import Record
 from cmenpy.functools import best_index, is_best, is_worst, worst_index
 from cmenpy.history import (
+    CSV,
+    HDF5,
     DiversityMetrics,
+    Storage,
     Tracker,
     metric,
     metrics,
@@ -72,7 +75,9 @@ from cmenpy.terminator import (
 )
 
 __all__ = [
+    "CSV",
     "HAS_NUMBA",
+    "HDF5",
     "Argument",
     "Array",
     "BaseDecoder",
@@ -106,6 +111,7 @@ __all__ = [
     "Scalar",
     "Space",
     "SpreadFitness",
+    "Storage",
     "TargetFitness",
     "TemplateOptimizerModel",
     "Terminator",

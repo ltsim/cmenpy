@@ -92,6 +92,26 @@ A run is recorded by `cm.Tracker`; see [Record the history](../runs.md#record-th
 .. autoclass:: cmenpy.history.Meta
 ```
 
+A tracker writes to an open file, or to a `Storage`.
+
+```{eval-rst}
+.. autoclass:: cmenpy.Storage
+   :members: start, write, finish
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.CSV
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.HDF5
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.history.Run
+   :members: to_pandas
+```
+
 ```{eval-rst}
 .. autoclass:: cmenpy.history.Front
 ```

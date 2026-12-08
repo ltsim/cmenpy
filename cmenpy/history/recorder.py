@@ -1,6 +1,7 @@
 """The recorder of a run (`cm.Tracker`)."""
 
 import collections
+import io
 import math
 import typing
 
@@ -10,6 +11,15 @@ from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType
 from cmenpy.history.declare import BUILTIN_COLUMNS, Declaration, count, declaration_of
 from cmenpy.history.meta import Meta
+from cmenpy.history.storage import (
+    JSONL,
+    NPZ,
+    FileStorage,
+    Storage,
+    events_dtype,
+    to_frame,
+    trace_dtype,
+)
 from cmenpy.history.views import Front, State, read_only
 from cmenpy.kernel import KernelBuffer
 from cmenpy.target import TargetFunction
@@ -17,13 +27,6 @@ from cmenpy.terminator import EpochRecord
 
 # ``id`` of every metrics instance recording a run.
 _RECORDING: set[int] = set()
-
-
-def _events_dtype(declared: Declaration) -> np.dtype[np.void]:
-    """Layout of an event row; ``name`` fits the longest hook name."""
-    width = max((len(hook.name) for hook in declared.hooks), default=1)
-
-    return np.dtype([("name", f"U{width}"), ("nfe", np.int64), ("value", np.float64)])
 
 
 def _data_dtype(m: int, declared: Declaration) -> np.dtype[np.void]:
@@ -50,13 +53,6 @@ def _data_dtype(m: int, declared: Declaration) -> np.dtype[np.void]:
     return np.dtype(fields)
 
 
-def _trace_dtype(m: int) -> np.dtype[np.void]:
-    """Layout of a trace row."""
-    value = ("best", np.float64) if m == 1 else ("F", np.float64, (m,))
-
-    return np.dtype([("nfe", np.int64), value])
-
-
 def _best_row(buff: KernelBuffer) -> int:
     """Buffer row of the best active, scored individual, or ``-1``."""
     scored = buff.mask[:] & ~np.isnan(buff.raw[:, 0])
@@ -74,7 +70,7 @@ class _Entry(typing.NamedTuple):
 
 
 class Tracker:
-    """Records a run in RAM: pass it to `solve` as ``history=``.
+    """Records a run: pass it to `solve` as ``history=``.
 
     A data row is taken after initialization (``epoch == -1``) and after each
     epoch. Each `solve` starts afresh, so a `Tracker` can be reused, but it, and
@@ -82,12 +78,20 @@ class Tracker:
     early, or evaluates after it, ends with a row of the final state. Calling
     ``ctx.target`` from several threads is not supported.
 
+    The rows are kept in RAM and, with a ``target``, also written out. A file is
+    flushed but never closed, holds one run, and can be read back with
+    `cm.history.load`. A text file is written as jsonl, one line per kept row as
+    the run goes; any other file as npz, once, when the run ends.
+
     Args:
-        storage: Destination of the rows. Only ``None``, RAM, for now.
+        target: ``None`` for RAM only, an open file, or a `cm.Storage` such as
+            `cm.CSV`. Paths are not accepted.
         every: Keep every ``every``-th boundary; the one after initialization
             is the first. The last epoch, and the row at which a terminator,
             callback or budget stops the run, are always kept.
         keep_last: Keep only the last ``keep_last`` rows, or ``None`` for all.
+            It limits RAM and an npz file, not what a streamed file or a custom
+            `cm.Storage` receives.
         snapshots: ``True`` also keeps the active rows at each kept boundary,
             ``"buffer"`` every row of the buffer and the active mask.
         metrics: An instance of a `cm.metrics` class, which adds columns to
@@ -100,25 +104,23 @@ class Tracker:
         snapshots: ``False``, ``True`` or ``"buffer"``.
 
     Raises:
-        TypeError: If ``every`` or ``keep_last`` is not an integer, or
-            ``metrics`` is not an instance of a metrics class.
-        ValueError: If one of them is below 1, or ``snapshots`` is unknown.
-        NotImplementedError: If ``storage`` is not ``None``.
+        TypeError: If ``target`` cannot be written to, ``every`` or
+            ``keep_last`` is not an integer, or ``metrics`` is not an instance
+            of a metrics class.
+        ValueError: If one of them is below 1, ``snapshots`` is unknown, or the
+            format cannot hold the snapshots or hooks asked for.
     """
 
     def __init__(
         self,
-        storage: None = None,
+        target: typing.Any = None,
         *,
         every: int = 1,
         keep_last: int | None = None,
         snapshots: bool | typing.Literal["buffer"] = False,
         metrics: typing.Any = None,
     ) -> None:
-        """Validate the retention settings."""
-        if storage is not None:
-            raise NotImplementedError("Only RAM storage is available for now.")
-
+        """Validate the retention settings and the destination."""
         declared = Declaration((), (), ())
 
         if metrics is not None:
@@ -141,6 +143,23 @@ class Tracker:
         self.every = count("every", every)
         self.keep_last = None if keep_last is None else count("keep_last", keep_last)
         self.snapshots = snapshots
+        storage: Storage | None = None
+
+        if isinstance(target, Storage):
+            storage = target
+        elif isinstance(target, io.TextIOBase):
+            storage = JSONL(target)
+        elif target is not None:
+            storage = NPZ(target)
+
+        if storage is not None:
+            if snapshots and not storage._accepts_snapshots:
+                raise ValueError("Snapshots need a binary (npz) file or RAM only.")
+
+            if declared.hooks and not storage._accepts_hooks:
+                raise ValueError("csv cannot hold the events of hooks.")
+
+        self.__storage = storage
         self.__entries: collections.deque[_Entry] = collections.deque(
             maxlen=self.keep_last
         )
@@ -160,6 +179,24 @@ class Tracker:
         self.__target: TargetFunction | None = None
 
     @property
+    def file(self) -> typing.Any:
+        """The file written to, or ``None``."""
+        storage = self.__storage
+
+        return storage.file if isinstance(storage, FileStorage) else None
+
+    def to_pandas(self) -> typing.Any:
+        """Return `data` as a ``pandas.DataFrame``; pandas is optional.
+
+        Returns:
+            One column per field, ``name_0``, ... for per-objective fields.
+
+        Raises:
+            ImportError: If pandas is not installed.
+        """
+        return to_frame(self.data)
+
+    @property
     def data(self) -> NDArrayType:
         """The kept rows of the last run, as a structured array."""
         rows = [entry.row for entry in self.__entries]
@@ -174,12 +211,14 @@ class Tracker:
         one matched or dominated: the rows are compared one by one with the
         Pareto archive and each other, ignoring the archive's capacity.
         """
-        return np.array(self.__trace, dtype=_trace_dtype(self.__m))
+        return np.array(self.__trace, dtype=trace_dtype(self.__m))
 
     @property
     def events(self) -> NDArrayType:
         """One ``(name, nfe, value)`` row per hook result; empty without hooks."""
-        return np.array(self.__events, dtype=_events_dtype(self.__declared))
+        width = max((len(hook.name) for hook in self.__declared.hooks), default=1)
+
+        return np.array(self.__events, dtype=events_dtype(width))
 
     @property
     def meta(self) -> Meta | None:
@@ -248,7 +287,8 @@ class Tracker:
 
         Raises:
             RuntimeError: If this tracker, or its metrics instance, is already
-                recording a run.
+                recording a run, or its file already holds one.
+            ValueError: If its file is closed or not writable.
         """
         if self.__buff is not None:
             raise RuntimeError(
@@ -256,18 +296,24 @@ class Tracker:
                 "concurrent solve its own cm.Tracker."
             )
 
-        if self.metrics is not None:
-            if id(self.metrics) in _RECORDING:
-                raise RuntimeError(
-                    "This metrics instance is already recording another run; "
-                    "give each cm.Tracker its own instance."
-                )
+        if self.metrics is not None and id(self.metrics) in _RECORDING:
+            raise RuntimeError(
+                "This metrics instance is already recording another run; "
+                "give each cm.Tracker its own instance."
+            )
 
+        meta = Meta(values)
+
+        # Before anything changes: a refusal leaves the previous run in place.
+        if self.__storage is not None:
+            self.__storage.start(meta, _data_dtype(buff.m, self.__declared))
+
+        if self.metrics is not None:
             _RECORDING.add(id(self.metrics))
 
         self.__entries.clear()
         self.__values = values
-        self.__meta = Meta(values)
+        self.__meta = meta
         self.__front = None
         self.__buff = buff
         self.__target = target
@@ -442,15 +488,21 @@ class Tracker:
         if replaced is not None:
             self.__entries.pop()
 
-        if not self.snapshots:
-            self.__entries.append(_Entry(row))
-            return True
+        entry = _Entry(row)
 
-        full = self.snapshots == "buffer"
-        # A boolean index copies, as does `copy`.
-        rows = buff.raw.copy() if full else buff.raw[mask]
-        F = rows[:, 0] if m == 1 else rows[:, :m]
-        self.__entries.append(_Entry(row, rows[:, m:], F, mask if full else None))
+        if self.snapshots:
+            full = self.snapshots == "buffer"
+            # A boolean index copies, as does `copy`.
+            rows = buff.raw.copy() if full else buff.raw[mask]
+            F = rows[:, 0] if m == 1 else rows[:, :m]
+            entry = _Entry(row, rows[:, m:], F, mask if full else None)
+
+        self.__entries.append(entry)
+
+        if self.__storage is not None:
+            written = np.array(row, dtype=_data_dtype(m, self.__declared))
+            written.setflags(write=False)
+            self.__storage._write(written, entry.X, entry.F, entry.mask)
 
         return True
 
@@ -487,3 +539,7 @@ class Tracker:
             }
         )
         self.__buff = self.__target = None
+
+        # Last, so the tracker is free again even if the storage raises.
+        if self.__storage is not None:
+            self.__storage.finish(self)

@@ -145,7 +145,7 @@ Documented in [Classes → Run control](classes.md#run-control).
 
 ## cmenpy.history
 
-Run history kept in memory.
+Run history: recording a run, writing it out and reading it back.
 
 See [Record the history](../runs.md#record-the-history).
 

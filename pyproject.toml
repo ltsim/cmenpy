@@ -72,8 +72,12 @@ dependencies = [
 numba = [
     "numba>=0.67.0",
 ]
+hdf5 = [
+    "h5py>=3.10",
+]
 dev = [
     "numba>=0.67.0",
+    "h5py>=3.10",
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "mypy>=1.9.0",
