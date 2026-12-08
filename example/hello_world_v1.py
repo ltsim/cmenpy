@@ -18,11 +18,12 @@ def my_algorithm(args, epoch, ctx):
             ~pop.X + rng.uniform(-1, 1, (pop.size, bounds.ndim)), -1, 1
         )
 
-        if pop.F[pop.best] < b_pop and pop.size > 1:
-            pop.remove(pop.worst)
-        else:
-            if pop.free_space:
-                pop.insert(rng.uniform(-1, 1, bounds.ndim))
+        if pop.F[pop.best] < b_pop:
+            b_pop = pop.F[pop.best]
+            if pop.size > 1:
+                pop.remove(pop.worst)
+        elif pop.free_space:
+            pop.insert(rng.uniform(-1, 1, bounds.ndim))
 
 
 if __name__ == "__main__":

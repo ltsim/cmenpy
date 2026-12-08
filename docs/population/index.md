@@ -51,7 +51,9 @@ for _ in epoch:
                            ctx.bounds.low, ctx.bounds.up)
 
     if pop.F[pop.best] < best:               # sense-aware comparison
-        pop.remove(pop.worst)                # shrink the roster
+        best = pop.F[pop.best]               # remember the new best
+        if pop.size > 1:
+            pop.remove(pop.worst)            # shrink the roster
     elif pop.free_space:
         pop.insert(ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
                                    ctx.bounds.ndim))   # grow it

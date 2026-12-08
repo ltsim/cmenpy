@@ -93,6 +93,10 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- The `hello_world` examples no longer collapse their population. They compared
+  against the initial best, so every epoch after an improvement removed an
+  individual. They now track the best-so-far fitness and update it when the
+  best improves (issue [#45](https://github.com/ltsim/cmenpy/issues/45)).
 - `sense="max"` now maximizes. `pop.best` returned the minimum, and
   `@cm.declare` models ignored `sense` altogether.
 - Inactive and unscored rows always rank last, so `pop.worst` no longer picks

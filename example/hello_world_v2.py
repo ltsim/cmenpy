@@ -16,6 +16,7 @@ class MyAlgorithm:
         pop = cm.PopulationSwarm(buff)
 
         pop.compute << rng.uniform(-1, 1, (pop.size, bounds.ndim))
+        self.b_pop = pop.F[pop.best]
 
         M = np.array([1, 2, 3])
         r = self.test_vectorize(M, M)
@@ -28,7 +29,6 @@ class MyAlgorithm:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
 
         pop = cm.PopulationSwarm(buff)
-        b_pop = pop.F[pop.best]
 
         pop.compute << (
             np.clip(
@@ -38,11 +38,12 @@ class MyAlgorithm:
             )
         )
 
-        if pop.F[pop.best] < b_pop and pop.size > 1:
-            pop.remove(pop.worst)
-        else:
-            if pop.free_space:
-                pop.insert(rng.uniform(-1, 1, bounds.ndim))
+        if pop.F[pop.best] < self.b_pop:
+            self.b_pop = pop.F[pop.best]
+            if pop.size > 1:
+                pop.remove(pop.worst)
+        elif pop.free_space:
+            pop.insert(rng.uniform(-1, 1, bounds.ndim))
 
     @cm.vectorize
     def test_vectorize(x: "Scalar[float]", y: "Scalar[float]") -> "Scalar[float]":
