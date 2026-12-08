@@ -70,6 +70,25 @@ print(best, "lower bound:", times.sum(0).max())
 No machine can finish before it has done all of its own work, which gives the
 lower bound. It tells you how much could still be gained, at most.
 
+## Job shop
+
+Each job visits the machines in its own order. The permutation ranks the
+operations, and the decoder reads it as a job sequence: the k-th time a job
+appears is its k-th operation. Scheduling each operation as early as its job
+and machine allow keeps every decoded sequence feasible. The full example,
+with a genetic algorithm and random-keys Differential Evolution on the same
+space, is `example/combinatorial/jobshop.py`. The space is a subclass of
+`cm.Permutations` with one row entry per operation, so both modes work.
+
+## Vehicle routing
+
+The permutation orders the customers, a giant tour. The decoder cuts it into
+routes: a truck returns to the depot before a customer that would overflow its
+capacity. The objective is the length of the closed walk through the depot, so
+the same moves that improve a tour improve the routes. The full example is
+`example/combinatorial/cvrp.py`, also a subclass of `cm.Permutations`. Routes
+are only ever produced by the decoder, never supplied as input.
+
 ## Quadratic assignment
 
 Place facilities so that those exchanging much material are close. The same

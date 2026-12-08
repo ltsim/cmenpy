@@ -75,6 +75,12 @@ Targeted at **2026b2** (tracked in the
   `keep_last`) and snapshots of the active rows. Both model styles. Issue
   [#35](https://github.com/ltsim/cmenpy/issues/35); see
   [Record the history](https://ltsim.github.io/cmenpy/runs/).
+- Vehicle routing and job shop examples: `example/combinatorial/cvrp.py` (a
+  giant tour split into capacity-feasible routes by its decoder) and
+  `example/combinatorial/jobshop.py` (an operation-based permutation decoded
+  into feasible schedules), each solved by a genetic algorithm and by
+  random-keys Differential Evolution, with the optima checked in
+  `tests/test_routing.py`. Issue [#49](https://github.com/ltsim/cmenpy/issues/49).
 
 ### Changed
 
