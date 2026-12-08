@@ -11,7 +11,7 @@ choose three things:
 3. `epochs` and `pop_size`.
 
 ```python
-# Run from the repository root. Needs Numba and the `benchmarks` extra.
+# Run from the repository root. Needs the `benchmarks` extra.
 import sys
 
 import numpy as np

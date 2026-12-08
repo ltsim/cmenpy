@@ -39,7 +39,7 @@ too.
 | `jobshop.py` | job shop scheduling: an operation-based permutation decoded into feasible schedules, with a GA and DE |
 | `local_search.py` | an iterated local search over native `cm.permutations`, which runs the package's parallel 2-opt + Or-opt (`improve_tours`) |
 | `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
-| `reuse_demo.py` | the PSO and GWO examples on [discrete problems](problems/reuse.md): tours, flow shop, knapsack, choose k of n and integers (needs Numba and the benchmark extra) |
+| `reuse_demo.py` | the PSO and GWO examples on [discrete problems](problems/reuse.md): tours, flow shop, knapsack, choose k of n and integers (needs the benchmark extra) |
 
 ## Optimizers
 

@@ -6,18 +6,20 @@ heavy matrix math to numba through the compile decorators:
 
 * ``@cm.vectorize``  -> elementwise ufunc with automatic casting.
 * ``@cm.precompile(parallel=True)`` -> ``numba.njit(parallel=True)`` over
-  ``nb.prange``; the model enables it with ``GreyWolfOptimizer(parallel=True)``.
+  ``prange``; the model enables it with ``GreyWolfOptimizer(parallel=True)``.
 * ``@cm.precompile`` -> ``numba.njit`` for plain matrix algebra.
 
 The ``Array``/``Scalar`` annotations tell the decorators how to cast and type
 each argument (``numpy.asarray`` / ``float``) before calling the compiled kernel.
 """
 
-import numba as nb
 import numpy as np
 from opfunu.name_based import Ackley01
 
 import cmenpy as cm
+
+# Plain Python without Numba; compiled kernels get numba.prange instead.
+prange = range
 
 
 @cm.template
@@ -70,7 +72,7 @@ class GreyWolfOptimizer:
     ):
         out = np.empty_like(X)
 
-        for i in nb.prange(X.shape[0]):
+        for i in prange(X.shape[0]):
             acc = np.zeros(X.shape[1])
 
             for j in range(leaders.shape[0]):

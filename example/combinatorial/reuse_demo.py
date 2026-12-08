@@ -1,7 +1,7 @@
 """PSO and GWO from ``example/optimizers``, on discrete problems.
 
 Only ``solve(space=...)`` and PSO's own parameters differ from a continuous
-run. Needs Numba and the ``benchmarks`` extra, which those two files import.
+run. Needs the ``benchmarks`` extra, which those two files import.
 """
 
 import pathlib

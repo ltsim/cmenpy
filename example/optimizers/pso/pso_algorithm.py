@@ -6,15 +6,17 @@ numba and use ``Array``/``Scalar`` annotations for casting and typing:
 
 * ``@cm.precompile`` -> matrix algebra for the velocity update.
 * ``@cm.vectorize``  -> elementwise position update (clip).
-* ``@cm.precompile(parallel=True)`` -> ``nb.prange`` velocity clamp; the model
+* ``@cm.precompile(parallel=True)`` -> ``prange`` velocity clamp; the model
   enables it with ``ParticleSwarmOptimization(parallel=True)``.
 """
 
-import numba as nb
 import numpy as np
 from opfunu.name_based import Ackley01
 
 import cmenpy as cm
+
+# Plain Python without Numba; compiled kernels get numba.prange instead.
+prange = range
 
 
 @cm.template
@@ -98,7 +100,7 @@ class ParticleSwarmOptimization:
     def limit(v: "Array[float, 2]", vmax: "Array[float, 1]"):
         out = np.empty_like(v)
 
-        for i in nb.prange(v.shape[0]):
+        for i in prange(v.shape[0]):
             for j in range(v.shape[1]):
                 out[i, j] = min(max(v[i, j], -vmax[j]), vmax[j])
 
