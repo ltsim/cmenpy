@@ -58,6 +58,8 @@ Targeted at **2026b2** (tracked in the
   includes it instead of keeping a second copy that can drift.
 - Every optimizer example solves an `opfunu-core` benchmark function instead
   of an inline hand-rolled objective.
+- The test and type-check workflows also run on pull requests to `release/**`
+  branches, not only to `main`.
 
 ### Removed
 
