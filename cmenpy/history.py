@@ -38,6 +38,14 @@ def _plain(record: EpochRecord) -> list[int | float]:
     ]
 
 
+def _json_default(value: typing.Any) -> typing.Any:
+    """Turn a NumPy value of the header (seed, epochs, ...) into a Python one."""
+    if isinstance(value, (np.generic, np.ndarray)):
+        return value.tolist()
+
+    raise TypeError(f"{type(value).__name__} is not JSON serializable")
+
+
 def _record(values: typing.Mapping[str, typing.Any]) -> EpochRecord:
     """Build an `EpochRecord` from a parsed row, restoring the integer fields."""
     fields: dict[str, typing.Any] = {
@@ -70,7 +78,7 @@ def header(
         size: The population size and its allowed range.
 
     Returns:
-        The header as a JSON-serializable dict.
+        The header; `History.start` serializes it, NumPy values included.
     """
     # Imported here: the package imports this module while it is being built.
     import cmenpy
@@ -99,7 +107,8 @@ class History:
     Args:
         path: File to write, or ``None`` to keep the records in RAM only.
         every: Keep every ``every``-th boundary; the one after initialization
-            is the first. The final record of a budget stop is always kept.
+            is the first. The record at which a terminator, callback or budget
+            stops the run is always kept.
         keep_last: Keep only the last ``keep_last`` records in RAM and in an
             npz file. Streamed files keep every kept record.
         snapshots: Also keep the solutions and fitness of the active rows at
@@ -172,8 +181,19 @@ class History:
 
         Args:
             meta: The header of the run, from `header`.
+
+        Raises:
+            FileNotFoundError: If the directory of ``path`` does not exist.
+            TypeError: If ``meta`` cannot be written as JSON.
         """
-        self.__meta = meta
+        if self.path is not None and not self.path.parent.is_dir():
+            raise FileNotFoundError(
+                f"History directory {str(self.path.parent)!r} does not exist."
+            )
+
+        # Serialized before the file is opened, so a failure truncates nothing.
+        text = json.dumps(meta, default=_json_default)
+        self.__meta = json.loads(text)
         self.__entries.clear()
 
         if self.path is None or self.path.suffix == ".npz":
@@ -185,34 +205,37 @@ class History:
         )
 
         if self.path.suffix == ".csv":
-            self.__stream.write(f"# {json.dumps(meta)}\n")
+            self.__stream.write(f"# {text}\n")
             self.__writer = csv.writer(self.__stream, lineterminator="\n")
             self.__writer.writerow(FIELDS)
         else:
-            self.__stream.write(f"{json.dumps(meta)}\n")
+            self.__stream.write(f"{text}\n")
 
     def add(
         self,
         record: EpochRecord,
         rows: NDArrayType | None,
         final: bool = False,
-    ) -> None:
+    ) -> bool:
         """Keep one boundary record, and write it if the file streams.
 
         Args:
             record: The record taken at the boundary.
             rows: The active rows (fitness in column 0) when snapshots are
                 kept, else ``None``.
-            final: ``True`` for the record of a budget stop, which is always
+            final: ``True`` for the record a run stops at, which is always
                 kept whatever ``every`` says.
+
+        Returns:
+            ``True`` when the record was kept.
         """
         if not final and (record.epoch + 1) % self.every:
-            return
+            return False
 
         self.__entries.append((record, rows))
 
         if self.__stream is None:
-            return
+            return True
 
         values = _plain(record)
 
@@ -220,6 +243,8 @@ class History:
             self.__stream.write(f"{json.dumps(dict(zip(FIELDS, values)))}\n")
         else:
             self.__writer.writerow(values)
+
+        return True
 
     def close(self) -> None:
         """End the run: close the stream, or write the npz file."""
@@ -362,7 +387,8 @@ def load(path: str | os.PathLike[str]) -> Run:
         The run stored in the file.
 
     Raises:
-        ValueError: If the suffix is unknown or the schema is not 1.
+        ValueError: If the suffix is unknown, a text file has no metadata line,
+            or the schema is not 1.
     """
     path = pathlib.Path(path)
     X: list[NDArrayType] = []
@@ -378,6 +404,10 @@ def load(path: str | os.PathLike[str]) -> Run:
                 F = [data[f"f{i}"] for i in range(len(rows))]
     elif path.suffix == ".jsonl":
         lines = path.read_text(encoding="utf-8").splitlines()
+
+        if not lines:
+            raise ValueError("A jsonl history starts with a metadata line.")
+
         meta = json.loads(lines[0])
         rows = [json.loads(line) for line in lines[1:]]
     elif path.suffix == ".csv":

@@ -79,7 +79,7 @@ def run_monitored(
     ``body`` covers initialization and the epochs. A `BudgetExhausted` raised
     by the run's own budget ends the run cleanly; one raised by a budget the
     caller wrapped around the objective propagates. The terminator is finished
-    even when the objective raises.
+    even when its start or the objective raises.
 
     Args:
         resource: The run's `MainContextManager`.
@@ -88,9 +88,8 @@ def run_monitored(
     Returns:
         The best fitness and the best solution found.
     """
-    resource.start()
-
     try:
+        resource.start()
         body()
     except BudgetExhausted as exc:
         if not resource.stop_on_budget(exc):

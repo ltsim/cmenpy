@@ -15,7 +15,7 @@ from cmenpy.history import History, header
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.monitor import RunCallback, RunMonitor
 from cmenpy.target import BudgetExhausted, Target, TargetFunction
-from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport, hard_cap
+from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
 from cmenpy.tracker import Tracker
 
 
@@ -144,7 +144,7 @@ class MainContextManager:
         history: History | None = None,
     ):
         """Wire the objective, buffer, generator, tracker and epoch iterator."""
-        cap = None if terminator is None else hard_cap(terminator)
+        cap = None if terminator is None else terminator._cap()
 
         self.__space = space
         self.__target = TargetFunction(
@@ -159,6 +159,8 @@ class MainContextManager:
         self.__generator = DefaultGenerator(seed=seed)
         self.__tracker = Tracker(self.__k_buff)
         self.__history = history
+        # ``None`` while this run's history is open; read from it until then.
+        self.__records: list[EpochRecord] | None = []
         self.__monitor = RunMonitor(
             terminator, callback, self.__target, self.__k_buff, sense, history
         )
@@ -202,13 +204,14 @@ class MainContextManager:
         )
 
     def start(self) -> None:
-        """Begin a run: clear the previous report, open the history and start the monitor."""
+        """Begin a run: clear the previous report, start the monitor and open the history."""
         self.__report = None
+        self.__monitor.start()
 
+        # Last, so a failing terminator leaves the history file alone.
         if self.__history is not None:
             self.__history.start(self.__meta)
-
-        self.__monitor.start()
+            self.__records = None
 
     def stop(self, reason: str | None = None) -> None:
         """End the run and build its `RunReport`.
@@ -237,11 +240,13 @@ class MainContextManager:
         )
 
     def finish(self) -> None:
-        """Release what the run acquired; called even when the objective raised."""
+        """Release what the run acquired; called even when `start` or the run raised."""
         try:
             self.__monitor.finish()
         finally:
-            if self.__history is not None:
+            if self.__history is not None and self.__records is None:
+                # Copied: the `History` may be reused by another model.
+                self.__records = self.__history.records
                 self.__history.close()
 
     def stop_on_budget(self, exc: BudgetExhausted) -> bool:
@@ -257,8 +262,12 @@ class MainContextManager:
         if exc.target is not self.__target:
             return False
 
-        self.__monitor.last(*self.__epoch_it.unfinished())
-        self.stop(self.__budget_reason)
+        # A loop that already stopped has its final record and keeps its reason.
+        if self.__monitor.reason is None:
+            self.__monitor.last(*self.__epoch_it.unfinished())
+            self.stop(self.__budget_reason)
+        else:
+            self.stop()
 
         return True
 
@@ -270,7 +279,11 @@ class MainContextManager:
     @property
     def history(self) -> list[EpochRecord]:
         """The records of this run kept in RAM; empty without a history."""
-        return [] if self.__history is None else self.__history.records
+        if self.__records is None:
+            assert self.__history is not None
+            return self.__history.records
+
+        return list(self.__records)
 
     def result(self) -> tuple[float, NDArrayType]:
         """Return the best ``(fitness, solution)`` scored during the run.

@@ -89,10 +89,19 @@ class BaseTerminator(abc.ABC):
         """Prepare for a run; called once before initialization."""
 
     def finish(self) -> None:
-        """Release what `start` acquired; called once after the run, even on error."""
+        """Release what `start` acquired; called after the run, even on error.
+
+        It is also called when a `start` of the run failed, possibly before
+        this one ran.
+        """
 
     def _cap(self) -> tuple[int, "BaseTerminator"] | None:
-        """Hard evaluation cap this terminator implies, with the terminator that set it."""
+        """Hard evaluation cap this terminator implies, with the terminator that set it.
+
+        Only budgets outside an ``&`` can cap a run: ``MaxEvaluation(6) &
+        MaxEpoch(1)`` does not stop a scoring call, because the epoch may still
+        have to finish.
+        """
         return None
 
     def __and__(self, other: "BaseTerminator") -> "AllOf":
@@ -104,16 +113,30 @@ class BaseTerminator(abc.ABC):
         return AnyOf(self, other)
 
 
-class AnyOf(BaseTerminator):
+class _Combined(BaseTerminator):
+    """Holds child terminators and runs their lifecycle."""
+
+    def __init__(self, *children: BaseTerminator) -> None:
+        """Store the child terminators."""
+        self.children = children
+
+    def start(self) -> None:
+        """Start every child."""
+        for child in self.children:
+            child.start()
+
+    def finish(self) -> None:
+        """Finish every child, in the reverse order of `start`."""
+        for child in reversed(self.children):
+            child.finish()
+
+
+class AnyOf(_Combined):
     """Stops as soon as one child stops; the reason is the first child's.
 
     Args:
         *children: The terminators to combine.
     """
-
-    def __init__(self, *children: BaseTerminator) -> None:
-        """Store the child terminators."""
-        self.children = children
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
         """Return the first child's reason, or ``None``."""
@@ -125,16 +148,6 @@ class AnyOf(BaseTerminator):
 
         return None
 
-    def start(self) -> None:
-        """Start every child."""
-        for child in self.children:
-            child.start()
-
-    def finish(self) -> None:
-        """Finish every child."""
-        for child in self.children:
-            child.finish()
-
     def _cap(self) -> tuple[int, BaseTerminator] | None:
         """The smallest cap among the children, if any child has one."""
         caps = [cap for cap in (c._cap() for c in self.children) if cap is not None]
@@ -142,16 +155,12 @@ class AnyOf(BaseTerminator):
         return min(caps, key=lambda cap: cap[0]) if caps else None
 
 
-class AllOf(BaseTerminator):
+class AllOf(_Combined):
     """Stops only when every child stops; the reason joins the children's.
 
     Args:
         *children: The terminators to combine.
     """
-
-    def __init__(self, *children: BaseTerminator) -> None:
-        """Store the child terminators."""
-        self.children = children
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
         """Return the children's reasons joined by `` & ``, or ``None``."""
@@ -162,37 +171,31 @@ class AllOf(BaseTerminator):
 
         return " & ".join(typing.cast(list[str], reasons))
 
-    def start(self) -> None:
-        """Start every child."""
-        for child in self.children:
-            child.start()
-
-    def finish(self) -> None:
-        """Finish every child."""
-        for child in self.children:
-            child.finish()
-
 
 @dataclasses.dataclass(frozen=True)
 class MaxEvaluation(BaseTerminator):
     """Stops once ``nfe`` evaluations are spent.
 
     The budget is also a hard cap: a scoring call never goes past ``nfe``,
-    so a run stops mid-epoch at exactly ``nfe`` evaluations.
+    so a run stops mid-epoch at exactly ``nfe`` evaluations. A direct
+    ``ctx.target.evaluate_matrix`` block that would overshoot is rejected
+    whole, so the run then ends below ``nfe``.
 
     Args:
-        nfe: The evaluation budget; at least 1.
+        nfe: The evaluation budget; a whole number, at least 1.
 
     Raises:
-        ValueError: If ``nfe`` is less than 1.
+        ValueError: If ``nfe`` is less than 1 or not a whole number.
     """
 
     nfe: int
 
     def __post_init__(self) -> None:
-        """Reject a budget that cannot score anything."""
-        if self.nfe < 1:
-            raise ValueError("MaxEvaluation needs nfe >= 1.")
+        """Reject a budget that cannot score anything and store it as an int."""
+        if not (self.nfe >= 1 and self.nfe % 1 == 0):
+            raise ValueError("MaxEvaluation needs a whole nfe >= 1.")
+
+        object.__setattr__(self, "nfe", int(self.nfe))
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
         """Stop once the record shows ``nfe`` evaluations spent."""
@@ -308,8 +311,8 @@ class UserInterrupt(BaseTerminator):
     the best solution is still returned. A second Ctrl-C is passed to the
     handler that was installed before the run, so it can still abort.
 
-    The handler is installed only from the main thread; elsewhere the
-    terminator never stops the run.
+    The handler is installed only from the main thread, and not when SIGINT is
+    ignored; otherwise the terminator never stops the run.
     """
 
     def __init__(self) -> None:
@@ -326,10 +329,19 @@ class UserInterrupt(BaseTerminator):
         """Clear any earlier request and install the SIGINT handler."""
         self.__requested = False
 
+        # The same instance may appear twice in a composition.
+        if self.__installed:
+            return
+
         if threading.current_thread() is not threading.main_thread():
             return
 
-        self.__previous = signal.getsignal(signal.SIGINT)
+        previous = signal.getsignal(signal.SIGINT)
+
+        if previous == signal.SIG_IGN:
+            return
+
+        self.__previous = previous
         signal.signal(signal.SIGINT, self.__handle)
         self.__installed = True
 
@@ -356,19 +368,3 @@ class UserInterrupt(BaseTerminator):
             previous(signum, frame)
         elif previous is signal.SIG_DFL:
             raise KeyboardInterrupt
-
-
-def hard_cap(terminator: BaseTerminator) -> tuple[int, BaseTerminator] | None:
-    """Return the evaluation cap a terminator implies, with the terminator that sets it.
-
-    Only budgets outside an ``&`` can cap a run: ``MaxEvaluation(6) &
-    MaxEpoch(1)`` does not stop a scoring call, because the epoch may still
-    have to finish.
-
-    Args:
-        terminator: The run's terminator.
-
-    Returns:
-        ``(nfe, terminator)`` for the smallest cap, or ``None``.
-    """
-    return terminator._cap()

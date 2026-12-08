@@ -585,3 +585,93 @@ def test_to_pandas(tmp_path) -> None:
 
     assert list(frame.columns) == FIELDS
     assert frame["nfe"].tolist() == [4, 8, 12, 16]
+
+
+# --- regressions -------------------------------------------------------------
+
+
+@all_formats
+def test_numpy_values_in_the_header(suffix, tmp_path) -> None:
+    path = tmp_path / f"run{suffix}"
+    model = build("template", seed=np.int64(3))
+
+    solve(model, epochs=np.int64(2), pop_size=np.int64(POP), history=path)
+
+    meta = cm.history.load(path).meta
+    assert (meta["seed"], meta["epochs"], meta["pop_size"]) == (3, 2, POP)
+
+
+@all_formats
+def test_a_header_that_cannot_be_serialized_leaves_the_file(suffix, tmp_path) -> None:
+    path = tmp_path / f"run{suffix}"
+    path.write_text("keep me")
+
+    with pytest.raises(TypeError):
+        cm.history.History(path).start({"seed": object()})
+
+    assert path.read_text() == "keep me"
+
+
+@both_styles
+@all_formats
+def test_missing_directory_is_rejected_before_scoring(style, suffix, tmp_path) -> None:
+    recorder = Recorder()
+
+    with pytest.raises(FileNotFoundError, match="History directory"):
+        solve(build(style), recorder, history=tmp_path / "nodir" / f"x{suffix}")
+
+    assert recorder.scored == []
+
+
+@both_styles
+@pytest.mark.parametrize(
+    "stop, epochs",
+    [
+        ({"terminator": cm.MaxEpoch(2)}, [-1, 1]),
+        ({"callback": lambda record: record.epoch == 0}, [-1, 0]),
+        ({"terminator": cm.MaxEvaluation(12)}, [-1, 1]),
+        ({"terminator": cm.MaxEpoch(5)}, [-1, 4]),  # kept by `every`: only once
+    ],
+    ids=["terminator", "callback", "boundary-budget", "on-interval"],
+)
+def test_every_keeps_the_stopping_record(style, stop, epochs, tmp_path) -> None:
+    path = tmp_path / "run.jsonl"
+    model = build(style)
+
+    solve(model, epochs=10, history=cm.history.History(path, every=5), **stop)
+
+    assert [r.epoch for r in model.history] == epochs
+    assert [r.epoch for r in cm.history.load(path).records] == epochs
+
+
+@both_styles
+@pytest.mark.parametrize("score", [math.inf, -math.inf])
+def test_infinite_fitness_raises_no_warning(style, score) -> None:
+    model = build(style)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        solve(model, lambda x: score, epochs=1, history=True)
+
+    assert math.isnan(model.history[-1].std)
+
+
+@both_styles
+def test_a_reused_history_leaves_the_first_model_alone(style) -> None:
+    keeper = cm.history.History()
+    first, second = build(style), build(style)
+
+    solve(first, history=keeper)
+    solve(second, epochs=1, history=keeper)
+
+    assert [r.epoch for r in first.history] == [-1, 0, 1, 2]
+    assert [r.epoch for r in second.history] == [-1, 0]
+    assert [r.epoch for r in keeper.records] == [-1, 0]
+
+
+def test_empty_jsonl_is_a_value_error(tmp_path) -> None:
+    path = tmp_path / "run.jsonl"
+    path.touch()
+
+    with pytest.raises(ValueError):
+        cm.history.load(path)

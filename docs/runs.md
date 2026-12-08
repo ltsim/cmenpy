@@ -10,7 +10,8 @@ you watch each epoch and stop on your own rule. Both work the same way in
 `cm.MaxEvaluation(nfe=...)` stops once that many objective evaluations are
 spent. The budget is exact: the run never scores more than `nfe` solutions,
 even when it would stop in the middle of an epoch. The best solution scored
-so far is still returned.
+so far is still returned. A direct `ctx.target.evaluate_matrix` block that would
+overshoot is rejected whole, so such a run ends below `nfe`.
 
 ```python
 import cmenpy as cm
@@ -85,8 +86,8 @@ model.solve(sphere, bounds, epochs=200, pop_size=20, callback=log)
 `cm.UserInterrupt()` lets the user stop a long run from the keyboard. The
 first Ctrl-C ends the run after the current epoch, and the best solution found
 is still returned. A second Ctrl-C behaves as usual and aborts the program.
-The interrupt handler is installed only while the run is in progress, and only
-when the run is on the main thread.
+The interrupt handler is installed only while the run is in progress, only when
+the run is on the main thread, and not when SIGINT is ignored.
 
 ```python
 fitness, x = model.solve(
@@ -161,7 +162,8 @@ model.solve(sphere, bounds, epochs=1_000, pop_size=20, history=keeper)
 ```
 
 - `every` keeps every `every`-th boundary. The record after initialization is
-  the first. A budget stop always keeps its final record.
+  the first. The record at which a terminator, callback or budget stops the run
+  is always kept.
 - `keep_last` keeps only the last records in RAM and in the `.npz` file. A
   streamed file keeps every kept record.
 - `snapshots` also keeps the solutions and fitness of the active rows at each

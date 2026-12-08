@@ -503,3 +503,109 @@ def test_callback_gets_the_record_of_a_budget_stop(style, nfe, epochs) -> None:
 
     assert [record.epoch for record in records] == epochs
     assert records[-1].nfe == nfe
+
+
+# --- regressions -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "combine",
+    [
+        lambda u: u | cm.MaxEpoch(2) | u,
+        lambda u: u | cm.MaxEpoch(2) | cm.UserInterrupt(),
+    ],
+    ids=["same", "two"],
+)
+def test_repeated_user_interrupt_restores_the_handler(combine, sigint_calls) -> None:
+    handler, _ = sigint_calls
+
+    solve(build("template"), terminator=combine(cm.UserInterrupt()))
+
+    assert signal.getsignal(signal.SIGINT) is handler
+
+
+@both_styles
+def test_a_failing_start_restores_the_handler(style, sigint_calls) -> None:
+    handler, _ = sigint_calls
+
+    class Broken(type(fixed(None))):
+        def start(self):
+            raise RuntimeError("no start")
+
+    recorder = Recorder()
+
+    with pytest.raises(RuntimeError, match="no start"):
+        solve(build(style), recorder, terminator=cm.UserInterrupt() | Broken())
+
+    assert recorder.scored == []
+    assert signal.getsignal(signal.SIGINT) is handler
+
+
+def test_user_interrupt_leaves_an_ignored_sigint_alone(sigint_calls) -> None:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # the fixture restores it
+    during = []
+
+    solve(
+        build("template"),
+        epochs=1,
+        terminator=cm.UserInterrupt(),
+        callback=lambda rec: during.append(signal.getsignal(signal.SIGINT)),
+    )
+
+    assert during == [signal.SIG_IGN] * 2
+    assert signal.getsignal(signal.SIGINT) == signal.SIG_IGN
+
+
+def test_a_float_budget_is_taken_as_an_int() -> None:
+    recorder = Recorder(block=True)
+    budget = cm.MaxEvaluation(nfe=1e1)
+
+    solve(build("template"), recorder, terminator=budget)
+
+    assert type(budget.nfe) is int
+    assert len(recorder.scored) == 10
+
+    for nfe in (10.5, float("inf"), float("nan")):
+        with pytest.raises(ValueError):
+            cm.MaxEvaluation(nfe)
+
+
+@both_styles
+def test_stagnation_waits_for_a_first_score(style) -> None:
+    class Silent(Recorder):
+        def __call__(self, x):
+            super().__call__(x)
+
+            return float("nan")  # nothing ever becomes the best
+
+    model = build(style)
+
+    solve(model, Silent(), epochs=3, terminator=cm.EpochStagnation(1))
+
+    assert model.report.reason == "epochs"
+
+
+def test_scoring_after_a_stopped_loop_adds_no_record() -> None:
+    @cm.declare()
+    def polish(args, epoch, ctx):
+        pop = cm.PopulationSwarm(ctx.buff)
+
+        for _ in epoch:
+            pop.compute << np.ones((POP, 1))
+
+        pop.compute << np.ones((POP, 1))
+        pop.compute << np.ones((POP, 1))
+
+    records = []
+    model = polish()
+
+    solve(
+        model,
+        terminator=cm.MaxEpoch(1) | cm.MaxEvaluation(10),
+        callback=records.append,
+        history=True,
+    )
+
+    assert [record.epoch for record in records] == [-1, 0]
+    assert [record.epoch for record in model.history] == [-1, 0]
+    assert (model.report.reason, model.report.nfe) == ("MaxEpoch(limit=1)", 10)

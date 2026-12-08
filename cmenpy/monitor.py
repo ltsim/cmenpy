@@ -36,6 +36,13 @@ class RunMonitor:
         elapsed: Seconds since `start`.
     """
 
+    # Per-run state, set by `start`.
+    __started: float
+    __improved: float
+    __best: float
+    __stall: int
+    __reason: str | None
+
     def __init__(
         self,
         terminator: BaseTerminator | None,
@@ -52,11 +59,6 @@ class RunMonitor:
         self.__buff = buff
         self.__sense = sense
         self.__history = history
-        self.__started = time.perf_counter()
-        self.__improved = self.__started
-        self.__best = math.nan
-        self.__stall = 0
-        self.__reason: str | None = None
 
     @property
     def reason(self) -> str | None:
@@ -98,22 +100,25 @@ class RunMonitor:
             ``True`` when the run must stop; the reason is then in `reason`.
         """
         record = self.__record(epoch, wall_time)
-        self.__keep(record, final=False)
+        kept = self.__keep(record, final=False)
+
+        reason = None
 
         if self.__callback is not None and self.__callback(record):
-            self.__reason = "callback"
-
-            return True
-
-        if self.__terminator is not None:
+            reason = "callback"
+        elif self.__terminator is not None:
             reason = self.__terminator.check(record, self.__sense)
 
-            if reason is not None:
-                self.__reason = reason
+        if reason is None:
+            return False
 
-                return True
+        self.__reason = reason
 
-        return False
+        # The stopping record is kept whatever the history's `every` says.
+        if not kept:
+            self.__keep(record, final=True)
+
+        return True
 
     def last(self, epoch: int, wall_time: float) -> None:
         """Give the callback the record of a run cut short by its budget.
@@ -126,15 +131,19 @@ class RunMonitor:
         if self.__callback is not None:
             self.__callback(record)
 
-    def __keep(self, record: EpochRecord, final: bool) -> None:
-        """Hand the record, and the active rows if snapshots are wanted, to the history."""
+    def __keep(self, record: EpochRecord, final: bool) -> bool:
+        """Hand the record, and the active rows if snapshots are wanted, to the history.
+
+        Returns ``True`` when the history kept it.
+        """
         history = self.__history
 
         if history is None:
-            return
+            return False
 
         rows = self.__buff.raw[self.__buff.mask[:]] if history.snapshots else None
-        history.add(record, rows, final=final)
+
+        return history.add(record, rows, final=final)
 
     def __record(self, epoch: int, wall_time: float) -> EpochRecord:
         """Build the `EpochRecord` for the current state of the run."""
@@ -154,15 +163,15 @@ class RunMonitor:
                 self.__improved = now
             else:
                 self.__stall += 1
-        else:
-            self.__stall += 1
 
         mask = self.__buff.mask[:]
         fitness = self.__buff.raw[:, 0][mask]
         scored = fitness[~np.isnan(fitness)]
 
         if scored.size:
-            mean, std = float(scored.mean()), float(scored.std())
+            # Infinite scores give a nan or inf statistic, not a warning.
+            with np.errstate(invalid="ignore"):
+                mean, std = float(scored.mean()), float(scored.std())
         else:
             mean = std = math.nan
 

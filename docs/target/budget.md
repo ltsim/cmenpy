@@ -40,9 +40,10 @@ budgeted.bounds       # the search space
 build it with `TargetFunction(..., sense="max")`. It is also how you recover
 the best point of a run that ended with `MaxNumberOfCalls`.
 
-`solve` builds its own internal wrapper **without** a budget, so to cap a run
-pass a pre-wrapped target as the objective — the run's scoring routes through
-it:
+`solve` builds its own internal wrapper, which has a budget only when the
+`terminator` implies one (a `cm.MaxEvaluation`, alone or joined with `|`). To
+have a run raise at the cap instead, pass a pre-wrapped target as the
+objective — the run's scoring routes through it:
 
 ```python
 try:
