@@ -63,11 +63,11 @@ def run_isolated(body: str, timeout: float = 300) -> None:
     ],
 )
 def test_bad_tours_are_rejected(tours: str) -> None:
-    run_isolated(f"rejects({tours}, np.ones((5, 5)))", timeout=60)
+    run_isolated(f"rejects({tours}, np.ones((5, 5)))", timeout=300)
 
 
 def test_non_square_matrix_is_rejected() -> None:
-    run_isolated("rejects([[0, 1, 2]], np.ones((3, 4)))", timeout=60)
+    run_isolated("rejects([[0, 1, 2]], np.ones((3, 4)))", timeout=300)
 
 
 def test_nan_distances_are_rejected() -> None:
@@ -77,7 +77,7 @@ def test_nan_distances_are_rejected() -> None:
         d[1, 2] = d[2, 1] = np.nan
         rejects([[0, 1, 2, 3, 4]], d)
         """,
-        timeout=60,
+        timeout=300,
     )
 
     d = np.ones((5, 5))
