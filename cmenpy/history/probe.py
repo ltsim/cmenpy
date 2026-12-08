@@ -237,6 +237,7 @@ class HookRunner:
         entries: list[typing.Any],
         new: int,
         front: Front | None,
+        changed: bool,
     ) -> None:
         """Run the hooks of the block that took the count from ``before`` to ``nfe``.
 
@@ -246,6 +247,7 @@ class HookRunner:
             entries: The trace of the run.
             new: Index of the first trace entry added by the block.
             front: The archive arrays after the block, ``None`` with one objective.
+            changed: Whether the block changed the archive; ``True`` without one.
         """
         single = front is None
         added = entries[new:]
@@ -254,7 +256,7 @@ class HookRunner:
             self.reach([at for at, _ in added], [value for _, value in added])
 
         for order, hook in enumerate(self.__hooks):
-            if hook.kind == "improve" and added:
+            if hook.kind == "improve" and added and changed:
                 at, value = added[-1]
                 self.__pending.append((at, order, value if single else math.nan))
             elif hook.kind == "nfe" and before < hook.args[0] <= nfe:
@@ -290,6 +292,8 @@ class _Blocks(TargetFunction):
         budget, not when it raises anything else.
         """
         before, new = self.nfe, len(self.entries)
+        archive = self.archive
+        changes = 0 if archive is None else archive.changes
         self.__depth += 1
 
         try:
@@ -297,24 +301,26 @@ class _Blocks(TargetFunction):
         except BudgetExhausted as exc:
             # A block cut by the budget has still scored rows.
             if exc.target is self and self.__depth == 1:
-                self.__fire(before, new)
+                self.__fire(before, new, changes)
 
             raise
         else:
             if self.__depth == 1:
-                self.__fire(before, new)
+                self.__fire(before, new, changes)
         finally:
             self.__depth -= 1
 
-    def __fire(self, before: int, new: int) -> None:
+    def __fire(self, before: int, new: int, changes: int) -> None:
         """Fire the hooks of the block that started at ``before`` evaluations."""
         archive = self.archive
-        front = None
+        front, changed = None, True
 
         if archive is not None:
             front = Front(read_only(archive._F), read_only(archive._X))
+            # A full archive can drop every row that the trace noted.
+            changed = archive.changes != changes
 
-        self.runner.fire(before, self.nfe, self.entries, new, front)
+        self.runner.fire(before, self.nfe, self.entries, new, front, changed)
 
     def evaluate(
         self, x: NDArrayType, *, corrected: bool = False

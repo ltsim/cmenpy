@@ -190,25 +190,19 @@ class TargetFunction:
         """Turn corrected rows into what the raw objective expects."""
         return x if self.__space is None else self.__space.decode(x)
 
-    def __score(self, x: NDArrayType, calls: int) -> typing.Any:
-        """Call the raw objective on ``x``, for which ``calls`` were spent.
+    def __refund(self, exc: BudgetExhausted, calls: int) -> None:
+        """Give back ``calls`` refused by an objective that is a `TargetFunction`.
 
-        An objective that is itself a `TargetFunction` may refuse them for lack
-        of budget. Nothing was evaluated then, so they are given back.
+        It raised for lack of budget, so nothing was evaluated.
         """
-        try:
-            return self.__raw(self.__decode(x))
-        except BudgetExhausted as exc:
-            wrapped: typing.Any = self.__raw
+        wrapped: typing.Any = self.__raw
 
-            while wrapped is not None:
-                if wrapped is exc.target:
-                    self.__nfe -= calls
-                    break
+        while wrapped is not None:
+            if wrapped is exc.target:
+                self.__nfe -= calls
+                break
 
-                wrapped = getattr(wrapped, "wrapped", None)
-
-            raise
+            wrapped = getattr(wrapped, "wrapped", None)
 
     def correct(self, x: NDArrayType) -> NDArrayType:
         """Return ``x`` repaired for the run's space (``x`` itself without one)."""
@@ -246,15 +240,26 @@ class TargetFunction:
 
             self.__spend(len(rows))
 
+            try:
+                scores = self.__raw(self.__decode(rows))
+            except BudgetExhausted as exc:
+                self.__refund(exc, len(rows))
+                raise
+
             # A nested TargetFunction returns a bare scalar for a single row.
-            scores = np.atleast_1d(self.__score(rows, len(rows)))
+            scores = np.atleast_1d(scores)
             self._offer_block(rows, scores)
 
             return scores[0] if len(rows) == 1 else scores
 
         self.__spend(1)
 
-        score = self.__score(solution, 1)
+        try:
+            score = self.__raw(self.__decode(solution))
+        except BudgetExhausted as exc:
+            self.__refund(exc, 1)
+            raise
+
         self._offer(solution, score)
 
         return score
@@ -291,7 +296,12 @@ class TargetFunction:
 
         self.__spend(len(block))
 
-        scores = typing.cast(NDArrayType, self.__score(block, len(block)))
+        try:
+            scores = typing.cast(NDArrayType, self.__raw(self.__decode(block)))
+        except BudgetExhausted as exc:
+            self.__refund(exc, len(block))
+            raise
+
         self._offer_block(block, scores)
 
         return scores

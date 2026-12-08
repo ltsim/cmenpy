@@ -53,7 +53,7 @@ The built-in columns of `tracker.data` are the same for every run:
 | `best` | best fitness so far |
 | `mean`, `std` | mean and standard deviation of the scored active individuals |
 | `pop_size` | active individuals |
-| `best_index` | buffer row of the best individual, or `-1` |
+| `best_index` | buffer row of the best individual in the population, or `-1` |
 | `front_size` | individuals in the Pareto archive, `0` with one objective |
 | `wall_time` | seconds spent in the epoch; `0.0` after initialization |
 | `elapsed` | seconds since the run started |
@@ -254,7 +254,8 @@ boundary:
 | `archive` | the Pareto archive as a `Front` (`F`, `X`), or `None` with one objective |
 
 `X`, `F` and `archive` are copied when first read, so read them inside the
-call. The arrays are read-only. A metric gets no access to the objective or to
+call. The arrays are read-only; a `cm.precompile` kernel with typed array
+parameters receives a copy of them. A metric gets no access to the objective or to
 the run's random generator, so one seed gives the same result with or without
 metrics.
 
@@ -299,7 +300,8 @@ never inside it. It receives a read-only `cm.history.Event` (`epoch`, `nfe`,
 as `(name, nfe, value)`, or `None` to store nothing:
 
 - `@cm.on_improve` runs once per evaluated block that improves the best fitness
-  or changes the Pareto archive. Its `nfe` is that of the last row that did.
+  or changes the Pareto archive. Its `nfe` is that of the last row of the block
+  noted in `tracker.trace`.
 - `@cm.on_nfe(n)` runs once, after the block that holds evaluation `n`.
 - `@cm.on_target(*values)` runs once, when a solution first reaches the target.
   It takes one value per objective and follows the run's `sense`. With several
@@ -340,7 +342,8 @@ run is multiobjective:
 - `data["best_index"]` is `-1`, and `meta.best` is NaN.
 - `data["front_size"]` is the size of the Pareto archive.
 - `tracker.trace` holds `(nfe, F)`: one row for each point that enters the
-  Pareto archive.
+  Pareto archive. When the archive is at capacity, the trace also lists
+  non-dominated candidates that crowding then drops.
 - `tracker.front` holds `F` and `X` of the final front. `X` holds the stored rows,
   which are not decoded for a combinatorial space.
 - A metric declared with `per_objective=True` has one field per objective, and
@@ -376,8 +379,11 @@ the run starts and completed when it ends:
 - `terminator`: the `repr` of the terminator, or `None`.
 - `reason`: why the run stopped, as in `model.report.reason`, or `None` when
   the run raised.
-- `nfe`, `best` and `best_index`: the final evaluation count, best fitness and
-  its buffer row. With several objectives `best` is NaN.
+- `nfe` and `best`: the final evaluation count and the best fitness the run
+  scored. With several objectives `best` is NaN.
+- `best_index`: the buffer row of the best individual left in the population at
+  the end. That row need not hold `best`, because the algorithm may have
+  overwritten or removed the best solution.
 
 ```python
 tracker.meta.seed

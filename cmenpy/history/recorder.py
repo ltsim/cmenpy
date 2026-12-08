@@ -225,7 +225,11 @@ class Tracker:
 
     @property
     def meta(self) -> Meta | None:
-        """Data of the last run, or ``None`` before the first one."""
+        """Data of the last run, or ``None`` before the first one.
+
+        ``best_index`` is the buffer row of the best individual left in the
+        population at the end, which need not hold ``best``.
+        """
         return self.__meta
 
     @property

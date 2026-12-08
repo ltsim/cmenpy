@@ -59,6 +59,17 @@ def _resolve(
     return (lambda: ()), parameter_casters
 
 
+def _writeable(caster: CasterType) -> CasterType:
+    """Make ``caster`` copy an array that is still read-only after casting."""
+
+    def convert(value: typing.Any) -> typing.Any:
+        array = caster(value)
+
+        return array if array.flags.writeable else array.copy()
+
+    return convert
+
+
 def _python_flavor(
     func: typing.Callable[..., typing.Any],
     casters: typing.Sequence[CasterType | None],
@@ -102,6 +113,15 @@ def _apply(
             resolved = annotated
 
     numba_args, casters = _resolve(resolved)
+
+    # A fully typed `precompile` kernel is compiled for writable arrays only, so
+    # a read-only one (the views of a metric or hook) is passed as a copy.
+    # A `_Signature` has no ``typed`` and takes no arrays.
+    if parallel_mode == "njit" and all(getattr(s, "typed", False) for s in resolved):
+        casters = [
+            _writeable(caster) if caster and isinstance(spec, _ArraySpec) else caster
+            for spec, caster in zip(resolved, casters)
+        ]
 
     caller = getattr(func, "__name__", "kernel")
 

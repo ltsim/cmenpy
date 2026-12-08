@@ -2,6 +2,7 @@
 
 import abc
 import dataclasses
+import numbers
 import signal
 import threading
 import typing
@@ -119,6 +120,28 @@ class BaseTerminator(abc.ABC):
 class _Combined(BaseTerminator):
     """Holds child terminators and runs their lifecycle."""
 
+    #: The operator that combines the children.
+    _symbol: typing.ClassVar[str]
+
+    def __repr__(self) -> str:
+        """Write the composition with its operators, as it would be typed."""
+        parts = [
+            (
+                f"({child!r})"
+                if isinstance(child, _Combined)
+                and child._symbol != self._symbol
+                and len(child.children) > 1
+                else repr(child)
+            )
+            for child in self.children
+        ]
+
+        # One child or none has no operator to show.
+        if len(parts) < 2:
+            return f"{type(self).__name__}({', '.join(parts)})"
+
+        return f" {self._symbol} ".join(parts)
+
     def __init__(self, *children: BaseTerminator) -> None:
         """Store the child terminators."""
         self.children = children
@@ -140,6 +163,8 @@ class AnyOf(_Combined):
     Args:
         *children: The terminators to combine.
     """
+
+    _symbol = "|"
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
         """Return the first child's reason, or ``None``."""
@@ -164,6 +189,8 @@ class AllOf(_Combined):
     Args:
         *children: The terminators to combine.
     """
+
+    _symbol = "&"
 
     def check(self, rec: EpochRecord, sense: SenseType) -> str | None:
         """Return the children's reasons joined by `` & ``, or ``None``."""
@@ -283,10 +310,24 @@ class TargetFitness(BaseTerminator):
     Args:
         value: The goal fitness.
         objective: Index of the objective to watch; ``0`` for a single objective.
+
+    Raises:
+        TypeError: If ``objective`` is not an integer.
     """
 
     value: float
     objective: int = 0
+
+    def __post_init__(self) -> None:
+        """Reject an objective that cannot be an index and store it as an int."""
+        index = self.objective
+
+        if isinstance(index, bool) or not isinstance(index, numbers.Integral):
+            raise TypeError(
+                f"TargetFitness objective must be an integer index, not {index!r}."
+            )
+
+        object.__setattr__(self, "objective", int(index))
 
     def __repr__(self) -> str:
         """Show the objective only when it is not the first."""
