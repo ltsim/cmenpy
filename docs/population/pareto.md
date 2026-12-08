@@ -13,7 +13,8 @@ In a [multiobjective run](../target/multiobjective.md) the buffer is
 
 No row is "the best", so `pop.best`, `pop.worst`, `pop.sort` and the same
 lookups on `pop.idx` raise `ValueError`. So do `cm.is_best`, `cm.is_worst`,
-`cm.best_index` and `cm.worst_index` on a 2-D array. Rank with:
+`cm.best_index` and `cm.worst_index` on a 2-D array of several columns, or with
+a tuple `sense`. Rank with:
 
 ```python
 pop.front        # row indices of the non-dominated active rows

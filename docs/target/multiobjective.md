@@ -52,6 +52,10 @@ duplicate points and at most as many as the largest population size
 [combinatorial space](../spaces.md) the solutions are returned decoded. If
 nothing but NaN was scored, the front is empty.
 
+With a mixed `cm.Space`, `result.front` (and `result.solution`) is not one
+array but a tuple with one array per part, in the order the parts were declared,
+each with `k` rows. The `i`-th point is `tuple(part[i] for part in result.front)`.
+
 ## Stopping, records and history
 
 - `MaxEvaluation`, `MaxEpoch`, `MaxTime` and `UserInterrupt` work as before.

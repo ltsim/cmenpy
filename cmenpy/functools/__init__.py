@@ -15,6 +15,10 @@ def _fitness(values: typing.Any) -> npt.NDArray[typing.Any]:
     array: npt.NDArray[typing.Any] = np.asarray(unwrap_array(values))
 
     if array.ndim > 1:
+        # An (n, 1) column is still one fitness per entry.
+        if array.ndim == 2 and array.shape[1] == 1:
+            return array.ravel()
+
         raise ValueError(
             "These comparators take one fitness per entry; for multiobjective "
             "fitness use cmenpy.multiobjective."
@@ -23,9 +27,19 @@ def _fitness(values: typing.Any) -> npt.NDArray[typing.Any]:
     return array
 
 
+def _check_sense(sense: object) -> None:
+    """Refuse the per-objective ``sense`` of a multiobjective run."""
+    if not isinstance(sense, str):
+        raise ValueError(  # noqa: TRY004 - the same error as any other bad sense
+            f"sense must be 'min' or 'max', not {sense!r}; for multiobjective "
+            "fitness use cmenpy.multiobjective."
+        )
+
+
 def _compare(
     ab: AB[typing.Any, typing.Any], sense: SenseType, better: bool
 ) -> npt.NDArray[np.intp]:
+    _check_sense(sense)
     a, b = _fitness(ab[0]), _fitness(ab[1])
 
     if (sense == "min") == better:
@@ -48,6 +62,10 @@ def is_best(
 
     Returns:
         Integer indices where ``new`` is better than ``old``.
+
+    Raises:
+        ValueError: If ``sense`` is not a string, or the fitness has several
+            columns.
     """
     return _compare(ab, sense, better=True)
 
@@ -64,6 +82,10 @@ def is_worst(
 
     Returns:
         Integer indices where ``new`` is worse than ``old``.
+
+    Raises:
+        ValueError: If ``sense`` is not a string, or the fitness has several
+            columns.
     """
     return _compare(ab, sense, better=False)
 
@@ -77,7 +99,12 @@ def best_index(values: npt.ArrayLike, sense: SenseType = "min") -> int:
 
     Returns:
         Index of the minimum (``"min"``) or maximum (``"max"``) value.
+
+    Raises:
+        ValueError: If ``sense`` is not a string, or ``values`` has several
+            columns.
     """
+    _check_sense(sense)
     _values = _fitness(values)
 
     return int(np.argmin(_values)) if sense == "min" else int(np.argmax(_values))
@@ -92,7 +119,12 @@ def worst_index(values: npt.ArrayLike, sense: SenseType = "min") -> int:
 
     Returns:
         Index of the maximum (``"min"``) or minimum (``"max"``) value.
+
+    Raises:
+        ValueError: If ``sense`` is not a string, or ``values`` has several
+            columns.
     """
+    _check_sense(sense)
     _values = _fitness(values)
 
     return int(np.argmax(_values)) if sense == "min" else int(np.argmin(_values))

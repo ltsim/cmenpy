@@ -357,6 +357,21 @@ class MultiObjectiveTargetFunction(TargetFunction):
 
         return values
 
+    def evaluate(
+        self, x: NDArrayType, *, corrected: bool = False
+    ) -> NDArrayType | typing.Any:
+        """Score one individual; see `TargetFunction.evaluate`.
+
+        A plain target receives a one-row ``(1, ndim)`` block as its row, so
+        the objectives are checked and archived like any other.
+        """
+        solution = unwrap_array(x)
+
+        if not self.vectorized and np.shape(solution) == (1, self.bounds.ndim):
+            solution = solution[0]
+
+        return super().evaluate(solution, corrected=corrected)
+
     def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
         """Check the objectives of one row and offer it to the archive."""
         # Calls that did not score one solution vector are ignored.

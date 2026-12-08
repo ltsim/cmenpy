@@ -35,6 +35,11 @@ class RunResult(typing.NamedTuple):
     solution. A multiobjective run holds the Pareto front: ``fitness`` is the
     ``(k, m)`` objectives and ``solution`` the matching ``k`` solutions,
     decoded when the run has a ``space``.
+
+    With a `cm.Space` the decoded solution is not one array but a tuple with
+    one array per part, in the order the parts were declared. In a
+    multiobjective run each of those arrays has ``k`` rows, so the ``i``-th
+    point of the front is ``tuple(part[i] for part in front)``.
     """
 
     fitness: typing.Any

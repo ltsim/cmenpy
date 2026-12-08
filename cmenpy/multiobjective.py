@@ -10,6 +10,7 @@ table they share is ``O(n^2 * m)`` in time and memory, which suits the
 populations used by the population-based optimizers in this package.
 """
 
+import math
 from collections.abc import Sequence
 from typing import Literal
 
@@ -176,8 +177,12 @@ def crowding_distance(F: object) -> NDArray[np.float64]:
     objective gets ``inf`` so it is always kept. An objective whose range is
     zero adds nothing and gives no ``inf``, so identical points score zero.
 
+    Infinite values do not set the scale: the range is taken over the finite
+    values, infinities are clipped to it before the gaps are measured, and the
+    extreme finite rows get ``inf`` as well as the two sorted ends.
+
     Args:
-        F: Objective matrix of shape ``(n, m)``, finite values.
+        F: Objective matrix of shape ``(n, m)``, without NaN.
 
     Returns:
         Distance per row, shape ``(n,)``. Larger means less crowded.
@@ -190,15 +195,27 @@ def crowding_distance(F: object) -> NDArray[np.float64]:
         raise ValueError(f"objectives must be a 2-D (n, m) array, not {values.ndim}-D")
     n, m = values.shape
     distance = np.zeros(n, dtype=np.float64)
+    if n == 0:
+        return distance
     for k in range(m):
         order = np.argsort(values[:, k], kind="stable")
         sorted_values = values[order, k]
-        span = sorted_values[-1] - sorted_values[0]
-        if span == 0:
+        if sorted_values[0] == sorted_values[-1]:
             continue
         distance[order[0]] = np.inf
         distance[order[-1]] = np.inf
-        distance[order[1:-1]] += (sorted_values[2:] - sorted_values[:-2]) / span
+        low, high = sorted_values[0], sorted_values[-1]
+        # The values are sorted, so finite ends mean a finite column.
+        if not (math.isfinite(low) and math.isfinite(high)):
+            finite = np.flatnonzero(np.isfinite(sorted_values))
+            if not finite.size:
+                continue
+            distance[order[finite[[0, -1]]]] = np.inf
+            low, high = sorted_values[finite[0]], sorted_values[finite[-1]]
+            if low == high:
+                continue
+            sorted_values = np.clip(sorted_values, low, high)
+        distance[order[1:-1]] += (sorted_values[2:] - sorted_values[:-2]) / (high - low)
     return distance
 
 
@@ -315,6 +332,8 @@ class ParetoArchive:
                 f"X must have shape ({values.shape[0]}, {self._ndim}), "
                 f"not {solutions.shape}"
             )
+        if values.shape[0] == 1:
+            return self._offer_one(values, solutions)
         keep = ~np.isnan(values).any(axis=1)
         if not keep.any():
             return False
@@ -332,6 +351,36 @@ class ParetoArchive:
             survivors = _thin(all_F * self._signs, survivors, self._capacity)
 
         inserted = int(np.count_nonzero(survivors >= old))
+        self._F = all_F[survivors]
+        self._X = all_X[survivors]
+        self._changes += inserted
+        return inserted > 0
+
+    def _offer_one(
+        self, values: NDArray[np.float64], solutions: NDArray[np.float64]
+    ) -> bool:
+        """`offer` for one candidate, comparing it with the members only.
+
+        The members are already mutually non-dominated and unique, so there is
+        no need to compare them with each other again.
+        """
+        if np.isnan(values).any():
+            return False
+        G = self._F * self._signs
+        g = values * self._signs
+        if (G <= g).all(axis=1).any():  # dominated by, or equal to, a member
+            return False
+
+        stays = ~(g <= G).all(axis=1)
+        all_F = np.vstack([self._F[stays], values])
+        all_X = np.vstack([self._X[stays], solutions])
+        survivors = np.arange(all_F.shape[0])
+
+        if self._capacity is not None and survivors.size > self._capacity:
+            survivors = _thin(all_F * self._signs, survivors, self._capacity)
+
+        # The candidate is the last row; thinning keeps the order.
+        inserted = int(survivors[-1] == all_F.shape[0] - 1)
         self._F = all_F[survivors]
         self._X = all_X[survivors]
         self._changes += inserted
