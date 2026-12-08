@@ -134,11 +134,15 @@ class TargetFunction:
         i = values.argmin() if self.__sense == "min" else values.argmax()
 
         # argmin and argmax stop at a NaN, so only then pay for the NaN-aware pass.
+        # nanargmin/nanargmax would tie a NaN with a same-signed inf.
         if math.isnan(values[i]):
-            if np.isnan(values).all():
+            valid = np.flatnonzero(~np.isnan(values))
+
+            if not valid.size:
                 return
 
-            i = np.nanargmin(values) if self.__sense == "min" else np.nanargmax(values)
+            kept = values[valid]
+            i = valid[kept.argmin() if self.__sense == "min" else kept.argmax()]
 
         self.__offer(rows[i], values[i])
 

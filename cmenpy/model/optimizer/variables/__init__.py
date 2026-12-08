@@ -1,5 +1,6 @@
 """Field declaration markers: `Argument` (tunable), `Constant` (fixed) and `Variable`."""
 
+import copy
 import typing
 
 import numpy as np
@@ -57,11 +58,12 @@ def field_default(field_type: typing.Any) -> typing.Any:
         field_type: A resolved annotation (possibly ``Annotated``).
 
     Returns:
-        The declared default value, or ``None`` when there is none.
+        A copy of the declared default (so a mutable one is never shared), or
+        ``None`` when there is none.
     """
     metadata = _field_metadata(field_type)
 
-    return None if metadata is None else metadata.get("default")
+    return None if metadata is None else copy.deepcopy(metadata.get("default"))
 
 
 def convert_scalar(value: typing.Any, base_type: typing.Any) -> typing.Any:

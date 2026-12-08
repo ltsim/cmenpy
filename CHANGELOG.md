@@ -101,6 +101,13 @@ Targeted at **2026b2** (tracked in the
 
 ### Fixed
 
+- Without numba, `cm.reduce` kernels now broadcast `Scalar` arguments given as
+  per-row vectors, one value per row as the compiled gufunc does, instead of
+  passing the whole vector to every row.
+- Without numba, `cm.reduce` kernels with a scalar output (`"(n)->()"`) no
+  longer fail when they write `out[0]`.
+- A vectorized block scoring only NaN and the worst infinity (`inf` when
+  minimizing, `-inf` when maximizing) now records the infinite row as the best.
 - `cm.Argument` accepts NumPy scalars: an `int` field takes a NumPy integer and
   a `float` field a NumPy floating scalar, stored as Python `int` / `float`.
   `@cm.declare` fields now fall back to their default when unbound, and a

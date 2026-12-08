@@ -149,7 +149,8 @@ class KernelBuffer:
 
             return
 
-        indices = np.arange(len(self.__buffer))[rows]
+        # Flat, so a (k, 1) index such as np.argwhere returns, selects k rows.
+        indices = np.arange(len(self.__buffer))[rows].reshape(-1)
         selected = np.empty((len(indices), self.__buffer.shape[1] - 1))
         selected[...] = x
 

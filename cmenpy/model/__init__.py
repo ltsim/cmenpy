@@ -142,6 +142,8 @@ def declare_from_class(cls: type[ModelProtocol]) -> TemplateOptimizerModel:
                 if value is None:
                     value = field_default(field_type)
 
+                value = convert_scalar(value, base_type)
+
                 if (
                     isinstance(metadata, dict)
                     and "min" in metadata
@@ -149,8 +151,6 @@ def declare_from_class(cls: type[ModelProtocol]) -> TemplateOptimizerModel:
                 ):
                     if value is None:
                         raise TypeError(f"Missing required argument: '{field_name}'")
-
-                    value = convert_scalar(value, base_type)
 
                     if not isinstance(value, base_type):
                         raise TypeError(

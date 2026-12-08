@@ -67,9 +67,11 @@ try an optimizer made for continuous problems; see
   not the work of a local search that only computes what a move changes.
 - Shuffle the order of the items in benchmark files. Some files are already
   close to a good solution, and any method that starts from the input order
-  then looks like skill. `cm.permutations` no longer breaks ties by item number
-  (issue [#52](https://github.com/ltsim/cmenpy/issues/52)), but shuffling still
-  removes the advantage of the input order from methods outside the library.
+  then looks like skill. With `mode="keys"`, `cm.permutations` no longer breaks
+  ties by item number (issue
+  [#52](https://github.com/ltsim/cmenpy/issues/52)); the `mode="native"` repair
+  still orders equal values by position. Shuffling also removes the advantage of
+  the input order from methods outside the library.
 
 :::{toctree}
 :hidden:

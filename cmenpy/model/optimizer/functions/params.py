@@ -4,7 +4,7 @@ import typing
 
 import numpy as np
 
-from cmenpy.model.optimizer.variables import convert_scalar
+from cmenpy.model.optimizer.variables import convert_scalar, field_default
 
 ANNOTATED_KIND = typing.get_origin(typing.Annotated[int, int])
 
@@ -96,6 +96,7 @@ class FunctionParamsArguments:
     def __init__(self, type_dict: dict[str, type[typing.Any]]) -> None:
         """Store the declared field names and types."""
         self._fields = dict(type_dict)
+        self._defaults: dict[str, typing.Any] = {}
 
     def load(self, values_dict: dict[str, typing.Any]) -> None:
         """Bind ``values_dict`` into the declared fields.
@@ -123,8 +124,29 @@ class FunctionParamsArguments:
         super().__setattr__(name, value)
 
     def __getattr__(self, name: str) -> typing.Any:
-        """Read a declared field, or raise for unknown/uninitialized names."""
+        """Read an unbound field's default, or raise for unknown/unset names.
+
+        The default is checked here, on first use, so a bad one never rejects
+        a model that binds its own value.
+        """
         if name in self.__dict__.get("_fields", {}):
+            if name in self._defaults:
+                return self._defaults[name]
+
+            field_type = self._fields[name]
+            default = field_default(field_type)
+
+            if default is not None:
+                try:
+                    value = _validate_range_and_type(default, field_type, name)
+                except ExceptionValueParams as e:
+                    raise ValueError(f"Invalid default in arguments: {e!s}")
+                except ExceptionTypeParams as e:
+                    raise TypeError(f"Invalid default in arguments: {e!s}")
+
+                self._defaults[name] = value
+                return value
+
             raise AttributeError(
                 f"Attribute '{name}' has been declared but not initialized yet."
             )

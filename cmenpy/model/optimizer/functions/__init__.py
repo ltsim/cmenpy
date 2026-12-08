@@ -22,7 +22,6 @@ from cmenpy.model.optimizer.functions.protocols import (
     AlgorithmFunction,
     CallableFunction,
 )
-from cmenpy.model.optimizer.variables import field_default
 from cmenpy.target import Target
 from cmenpy.tracker import EpochHistory
 
@@ -56,18 +55,6 @@ class FunctionOptimizerModel(BaseOptimizer):
         self.__resource: MainContextManager | None = None
         self.__fields: dict[str, typing.Any] = kwargs
         self.__arguments: FunctionParamsArguments = FunctionParamsArguments(kwargs)
-        defaults = {
-            name: default
-            for name, field_type in kwargs.items()
-            if (default := field_default(field_type)) is not None
-        }
-        try:
-            # A field with a declared default is bound to it until a value is passed.
-            self.__arguments.load(defaults)
-        except ExceptionValueParams as e:
-            raise ValueError(f"Invalid default in arguments: {e!s}")
-        except ExceptionTypeParams as e:
-            raise TypeError(f"Invalid default in arguments: {e!s}")
         self.__seed: int | None = seed
         self.__debug = False
 
@@ -115,6 +102,9 @@ class FunctionOptimizerModel(BaseOptimizer):
                 sense,
                 space,
             )
+
+            # Each run reads fresh copies of the declared defaults.
+            self.__arguments._defaults.clear()
 
             func(
                 args=self.__arguments,
@@ -211,7 +201,9 @@ class FunctionOptimizerModel(BaseOptimizer):
         try:
             # Values already bound here carry over to the new model.
             inherited = {
-                k: v for k, v in vars(self.__arguments).items() if k != "_fields"
+                k: v
+                for k, v in vars(self.__arguments).items()
+                if k not in ("_fields", "_defaults")
             }
             bound.__arguments.load({**inherited, **kwargs})
         except ExceptionValueParams as e:
