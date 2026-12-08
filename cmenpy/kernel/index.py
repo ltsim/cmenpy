@@ -61,7 +61,16 @@ class BufferIndex:
     @property
     def best(self) -> np.intp:
         """Row index of the best individual."""
-        return typing.cast(np.intp, self.sort[0])
+        rows = self.__scored().nonzero()[0]
+
+        if not len(rows):
+            return typing.cast(np.intp, self.sort[0])
+
+        # One pass instead of a full sort; ties go to the lower row, as in `sort`.
+        fitness = self.__buffer[rows, 0]
+        i = fitness.argmax() if self.__sense == "max" else fitness.argmin()
+
+        return typing.cast(np.intp, rows[i])
 
     @property
     def worst(self) -> np.intp:

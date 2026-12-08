@@ -128,10 +128,18 @@ class TargetFunction:
         """Offer the best of a freshly scored block to `__offer`."""
         values = np.asarray(scores, dtype=float).reshape(-1)
 
-        if len(values) != len(rows) or np.isnan(values).all():
+        if len(values) != len(rows) or not len(values):
             return
 
-        i = np.nanargmin(values) if self.__sense == "min" else np.nanargmax(values)
+        i = values.argmin() if self.__sense == "min" else values.argmax()
+
+        # argmin and argmax stop at a NaN, so only then pay for the NaN-aware pass.
+        if math.isnan(values[i]):
+            if np.isnan(values).all():
+                return
+
+            i = np.nanargmin(values) if self.__sense == "min" else np.nanargmax(values)
+
         self.__offer(rows[i], values[i])
 
     # REVIEW(cmenlab): no max_fe/max_time/early stop is reachable from solve(), and

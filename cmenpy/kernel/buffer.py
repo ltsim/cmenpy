@@ -79,10 +79,10 @@ class KernelBuffer:
         treated as a ``ndim``-long block.
         """
         if idx is None:
-            return self.__mask.founds, False
+            return self.__mask[:], False
 
         if isinstance(idx, KernelMask):
-            return idx.founds, False
+            return idx[:], False
 
         if isinstance(idx, slice):
             return idx, False
@@ -150,7 +150,7 @@ class KernelBuffer:
             return
 
         indices = np.arange(len(self.__buffer))[rows]
-        selected = self.__buffer[indices, 1:]
+        selected = np.empty((len(indices), self.__buffer.shape[1] - 1))
         selected[...] = x
 
         if not len(selected):

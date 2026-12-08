@@ -60,6 +60,9 @@ Targeted at **2026b2** (tracked in the
   of an inline hand-rolled objective.
 - The test and type-check workflows also run on pull requests to `release/**`
   branches, not only to `main`.
+- Vectorized scoring has less overhead: writing a block, tracking the best
+  point scored and reading `pop.best` do less work, with the same results and
+  evaluation counts. Issue [#47](https://github.com/ltsim/cmenpy/issues/47).
 
 ### Deprecated
 
