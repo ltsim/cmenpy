@@ -44,11 +44,13 @@ kernels (cmenpy unwraps them internally).
 ([`compute`](operators.md)), never assigned directly. To write a raw row
 (fitness *and* solution) without scoring, use `pop.assign`.
 
-!!! warning "`np.asarray` does not copy"
-    `np.asarray(pop.X)` and `np.asarray(pop.F)` return the backing arrays
-    themselves. Mutating the result mutates the population — including its
-    fitness column, which then no longer matches the solutions. Take a copy
-    (`.copy()`) when you need an isolated array.
+:::{warning} np.asarray does not copy
+
+`np.asarray(pop.X)` and `np.asarray(pop.F)` return the backing arrays
+themselves. Mutating the result mutates the population — including its
+fitness column, which then no longer matches the solutions. Take a copy
+(`.copy()`) when you need an isolated array.
+:::
 
 ## Live views vs snapshots
 

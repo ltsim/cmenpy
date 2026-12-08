@@ -1,6 +1,6 @@
 """Compute Metaheuristic Engine for Python (cmenpy)."""
 
-__version__ = "2026b1"
+__version__ = "2026b2"
 
 import typing
 
@@ -17,6 +17,15 @@ from cmenpy.compile import (
     vectorize,
 )
 from cmenpy.compile import backend as _backend
+from cmenpy.decoder import (
+    BaseDecoder,
+    Binaries,
+    Integers,
+    Permutations,
+    binaries,
+    integers,
+    permutations,
+)
 from cmenpy.epoch import EpochIteration
 from cmenpy.functools import best_index, is_best, is_worst, worst_index
 from cmenpy.kernel import KernelBuffer, KernelSize
@@ -31,25 +40,32 @@ __all__ = [
     "HAS_NUMBA",
     "Argument",
     "Array",
+    "BaseDecoder",
+    "Binaries",
     "Bounds",
     "Constant",
     "Contract",
     "EpochIteration",
     "FunctionOptimizerModel",
+    "Integers",
     "KernelBuffer",
     "KernelSize",
+    "Permutations",
     "PopulationSwarm",
     "Scalar",
     "TemplateOptimizerModel",
     "Variable",
     "VectorizedTarget",
     "best_index",
+    "binaries",
     "cast",
     "declare",
+    "integers",
     "is_best",
     "is_worst",
     "jit",
     "module",
+    "permutations",
     "prange",
     "precompile",
     "prepare",

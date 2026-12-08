@@ -47,17 +47,16 @@ for _ in epoch:            # yields 0, 1, ..., epochs-1
 
 epoch.max                  # total epochs
 epoch.current              # index of the epoch most recently yielded
-epoch.cpu_time             # wall CPU time spent so far
+epoch.cpu_time             # wall-clock seconds of the last epoch
 ```
 
-The iterator tracks per-epoch CPU time, and with `debug=True` also records a
-history snapshot per epoch.
+The iterator times each epoch (wall clock), and with `debug=True` also records
+a history snapshot per epoch.
 
 ### `ctx`
 
 One `Context` is built **before** your function runs and lives for the whole
-run. `ctx.epoch` is therefore fixed at `0` in this style — read progress from
-the `epoch` iterator instead.
+run. `ctx.epoch` still follows the `epoch` iterator as you loop.
 
 ## Declaring and binding parameters
 
@@ -132,8 +131,7 @@ decorator's own options — see
 
 - fields: `cm.Argument` only (no `Constant`, no `Variable`);
 - state: locals/closures, no per-instance attributes;
-- no `prepare()` / compile options;
-- `ctx.epoch` is fixed at 0.
+- no `prepare()` / compile options.
 
 If you need any of these, use the [class style](template.md).
 

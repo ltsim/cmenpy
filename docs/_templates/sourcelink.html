@@ -1,0 +1,17 @@
+{#-
+  Replaces the basic theme's "Show Source" sidebar entry with a link to the
+  editable source on GitHub, standing in for MkDocs' `content.action.edit`.
+  The values come from `html_context` in conf.py; nothing renders if they are
+  missing, so the sidebar never shows a broken link.
+-#}
+{%- if pagename and github_user and github_repo and github_version and doc_path %}
+  <h3>{{ _("This Page") }}</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/{{ github_user }}/{{ github_repo }}/edit/{{ github_version }}/{{ doc_path }}/{{ pagename }}.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+{%- endif %}

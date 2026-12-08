@@ -94,7 +94,8 @@ model.solve(f, bounds, epochs, pop_size,
 4. **`evolve(e, ctx)`** runs for `e` in `0 .. epochs-1`. A **fresh
    `Context`** is built for every epoch, so `ctx.epoch` tracks the current
    epoch.
-5. The best row of the buffer is returned as `(best_fitness, best_x)`.
+5. The best solution scored during the run is returned as
+   `(best_fitness, best_x)`.
 
 Because state lives on `self`, a second `solve` on the same model **reuses
 the instance**: `initialize` runs again, but stale `self` attributes persist

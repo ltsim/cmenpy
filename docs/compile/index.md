@@ -83,3 +83,15 @@ model.solve(f, bounds, epochs, pop_size, prepare=True)   # compile inside solve
 
 Autodoc for the decorators, markers and introspection helpers lives in the
 [API Reference → Functions](../api/functions.md#kernel-decorators).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+specs
+precompile
+vectorize
+reduce
+options
+troubleshooting
+:::

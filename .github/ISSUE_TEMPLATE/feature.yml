@@ -1,0 +1,30 @@
+name: Feature
+description: A new capability for the library
+title: "feat(<scope>): "
+type: Feature
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What to add, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: API
+      description: Optional. How a user would call it.
+      render: python
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What the work has to cover.
+      value: "- [ ] "
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: target release, related issues, constraints."

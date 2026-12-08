@@ -7,7 +7,7 @@ built wheel. Every optimizer solves a reference test function from
 [`enoppy-core`](https://github.com/ltsim/enoppy-core) — install both with:
 
 ```bash
-uv sync --extra benchmarks
+uv sync --extra dev --extra docs --extra benchmarks
 ```
 
 Optimizer implementations are grouped by algorithm family under
@@ -23,6 +23,22 @@ level.
 | `operator_module.py` | `@cm.module` Operator Modules + `cm.Constant`, reused across two models |
 | `reduce_demo.py` | `@cm.reduce` with annotation-inferred layout |
 | `engineering_demo.py` | constrained engineering problem via `enoppy-core` |
+
+## Combinatorial problems
+
+`example/combinatorial/` uses the [combinatorial spaces](spaces.md). `tsp.py`
+reuses the Differential Evolution example, so it needs the benchmark extra
+too.
+
+| File | Shows |
+| ---- | ----- |
+| `moves.py` | `@cm.module` operators: OX crossover, 2-opt, bit flip, selection |
+| `tsp.py` | travelling salesman with random-keys DE and with a native GA + 2-opt |
+| `knapsack.py` | 0/1 knapsack with a repairing space, checked against the optimum |
+| `local_search.py` | parallel 2-opt + Or-opt inside an iterated local search |
+| `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
+| `reuse_spaces.py` | spaces that adapt [continuous optimizers](problems/reuse.md) to discrete problems |
+| `reuse_demo.py` | the PSO and GWO examples, unchanged, on five problem types (needs Numba and the benchmark extra) |
 
 ## Optimizers
 

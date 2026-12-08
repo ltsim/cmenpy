@@ -1,7 +1,5 @@
 # cmenpy
 
-![cmenpy](https://raw.githubusercontent.com/ltsim/cmenpy/main/resources/cmenpy.png)
-
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
 ![PyPI - Version](https://img.shields.io/pypi/v/cmenpy?style=flat-square)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/cmenpy?style=flat-square)
@@ -25,15 +23,7 @@ Requires Python `>=3.11`. Numba is **optional**: kernels compile when it is
 installed (`pip install "cmenpy[numba]"`), and run as pure NumPy/Python when
 it is not — or whenever a model asks with `numba=False`.
 
-To develop or build the docs:
-
-```bash
-git clone https://github.com/ltsim/cmenpy.git
-cd cmenpy
-uv sync --extra dev        # tests, type checks, linters
-uv sync --extra docs       # ... plus the MkDocs toolchain
-uv sync --extra benchmarks # ... plus opfunu-core / enoppy-core test functions
-```
+To work on cmenpy itself, see [Development setup](#development-setup).
 
 ## Quick example
 
@@ -78,17 +68,83 @@ Full guides and the API reference are published at **[ltsim.github.io/cmenpy](ht
 | [Numba kernels](https://ltsim.github.io/cmenpy/compile/) | `@cm.precompile`, `@cm.vectorize`, `@cm.reduce` |
 | [Population](https://ltsim.github.io/cmenpy/population/) | `PopulationSwarm`, buffers, selection, ranking |
 | [Target functions](https://ltsim.github.io/cmenpy/target/) | Objectives, NFE budget, vectorized targets |
+| [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/) | Permutations, bit vectors and integers: tours, knapsacks, schedules |
 | [Examples](https://ltsim.github.io/cmenpy/examples/) | Runnable algorithms in `example/` |
 | [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) | Benchmarks with `opfunu-core` and `enoppy-core` |
 | [API reference](https://ltsim.github.io/cmenpy/api/) | Full reference for every public symbol, by category |
 | [Roadmap](https://ltsim.github.io/cmenpy/roadmap/) | Planned and scheduled work |
 | [Changelog](https://ltsim.github.io/cmenpy/changelog/) | Release notes |
 
-To preview locally: `uv sync --extra docs && .venv/bin/mkdocs serve`.
+To read or edit these pages on your own machine, see
+[Documentation locally](#documentation-locally).
+
+## Development setup
+
+You need Git, Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/ltsim/cmenpy.git
+cd cmenpy
+# One call: `uv sync` removes the extras you leave out.
+# dev: tests, type checks, linters; docs: Sphinx; benchmarks: opfunu/enoppy
+uv sync --extra dev --extra docs --extra benchmarks
+```
+
+Check that everything works:
+
+```bash
+uv run --no-sync pytest          # tests
+uv run --no-sync mypy            # type check (strict)
+uv run --no-sync ruff check .    # lint
+uv run --no-sync black .         # format
+```
+
+## Documentation locally
+
+The site is built with [Sphinx](https://www.sphinx-doc.org/) from the Markdown
+files in `docs/`. After the [development setup](#development-setup), run these
+from the repository root:
+
+| Command | What it does |
+| ------- | ------------ |
+| `make -C docs live` | Serve on <http://127.0.0.1:8000> and rebuild on every save |
+| `make -C docs serve` | Build once, then serve on the same address |
+| `make -C docs dirhtml` | Build only, into `docs/_build/dirhtml/` |
+| `make -C docs latexpdf` | Build the PDF, `docs/_build/latex/cmenpy.pdf` |
+| `make -C docs linkcheck` | Report broken links |
+| `make -C docs clean` | Delete the build output |
+
+Use another port with `make -C docs live SERVEPORT=9000`. The PDF also needs a
+system TeX installation with `xelatex`, `latexmk` and the DejaVu fonts.
+
+Without `make` (for example on Windows):
+
+```bash
+uv run --no-sync sphinx-autobuild -b dirhtml docs docs/_build/dirhtml
+```
+
+When you edit the documentation:
+
+- Guides are Markdown pages under `docs/`. Add a new page to a `toctree` in
+  `docs/index.md`, or the build warns that it is not included.
+- The API reference is generated from docstrings (Google style). A new public
+  symbol needs an entry under `docs/api/`.
+- The changelog and roadmap pages come from `CHANGELOG.md` and `ROADMAP.md`;
+  edit those files.
+- Before pushing, build with warnings as errors, as the deployment does:
+  `make -C docs dirhtml SPHINXOPTS="-W --keep-going"`.
 
 ## Contributing
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the list of [contributors](CONTRIBUTORS.md).
+Contributions are welcome: code, research, data and documentation alike.
+
+- **Report a bug or propose a feature:**
+  [open an issue](https://github.com/ltsim/cmenpy/issues/new/choose).
+- **Send a change:** fork the repository and open a pull request against
+  `main`.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains both step by step. See also the
+list of [contributors](CONTRIBUTORS.md).
 
 ---
 

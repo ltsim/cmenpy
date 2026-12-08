@@ -6,248 +6,322 @@ themselves are described in [Modules](modules.md).
 
 ## Optimizers
 
-::: cmenpy.model.optimizer.base.BaseOptimizer
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.base.BaseOptimizer
+   :members:
+```
 
-::: cmenpy.model.optimizer.FunctionOptimizerModel
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.FunctionOptimizerModel
+   :members:
+```
 
-::: cmenpy.model.optimizer.TemplateOptimizerModel
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.TemplateOptimizerModel
+   :members:
+```
 
 ## Field markers
 
-::: cmenpy.Argument
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.Argument
+   :members:
+```
 
-::: cmenpy.Constant
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.Constant
+   :members:
+```
 
-::: cmenpy.Variable
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.Variable
+   :members:
+```
 
 ## Population
 
 The swarm handle and everything layered on top of the kernel buffer: stream
 operators, matrix views and the roster/iteration bases.
 
-::: cmenpy.PopulationSwarm
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.PopulationSwarm
+   :members:
+```
 
-::: cmenpy.population.operations.StreamOperations
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.StreamOperations
+   :members:
+```
 
-::: cmenpy.population.operations.ComputeOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.ComputeOperator
+   :members:
+```
 
-::: cmenpy.population.operations.AssignOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.AssignOperator
+   :members:
+```
 
-::: cmenpy.population.operations.AccessOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.AccessOperator
+   :members:
+```
 
-::: cmenpy.population.operations.ExtractOperation
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.ExtractOperation
+   :members:
+```
 
-::: cmenpy.population.operations.SwapOperation
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.SwapOperation
+   :members:
+```
 
-::: cmenpy.population.operations.compute.ComputePipeline
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.compute.ComputePipeline
+   :members:
+```
 
-::: cmenpy.population.operations.assign.AssignPipeline
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.assign.AssignPipeline
+   :members:
+```
 
-::: cmenpy.population.operations.stream.base.StreamOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.stream.base.StreamOperator
+   :members:
+```
 
-::: cmenpy.population.operations.stream.reader.ReaderOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.stream.reader.ReaderOperator
+   :members:
+```
 
-::: cmenpy.population.operations.stream.writer.WriterOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.stream.writer.WriterOperator
+   :members:
+```
 
-::: cmenpy.population.operations.stream.vectorizable.VectorizableOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.stream.vectorizable.VectorizableOperator
+   :members:
+```
 
-::: cmenpy.population.operations.stream.vectorizable.PipelineOperator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.operations.stream.vectorizable.PipelineOperator
+   :members:
+```
 
-::: cmenpy.population.attributes.base.BufferMatrixOperations
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.base.BufferMatrixOperations
+   :members:
+```
 
-::: cmenpy.population.attributes.base.BufferMatrixFitness
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.base.BufferMatrixFitness
+   :members:
+```
 
-::: cmenpy.population.attributes.base.BufferMatrixSolutions
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.base.BufferMatrixSolutions
+   :members:
+```
 
-::: cmenpy.population.attributes.matrix.BufferMatrixAbstract
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.matrix.BufferMatrixAbstract
+   :members:
+```
 
-::: cmenpy.population.attributes.matrix.mixin.BufferMatrixAccess
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.matrix.mixin.BufferMatrixAccess
+   :members:
+```
 
-::: cmenpy.population.attributes.matrix.mixin.BufferMatrixCompute
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.attributes.matrix.mixin.BufferMatrixCompute
+   :members:
+```
 
-::: cmenpy.population.dynamic.base.DynamicBase
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.dynamic.base.DynamicBase
+   :members:
+```
 
-::: cmenpy.population.iterator.base.BaseIterator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.population.iterator.base.BaseIterator
+   :members:
+```
 
 ## Buffer
 
 The flat buffer that backs every population, plus the mask, size and ranking
 support types.
 
-::: cmenpy.KernelBuffer
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.KernelBuffer
+   :members:
+```
 
-::: cmenpy.KernelSize
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.KernelSize
+   :members:
+```
 
-::: cmenpy.kernel.KernelMask
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.kernel.KernelMask
+   :members:
+```
 
-::: cmenpy.kernel.index.BufferIndex
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.kernel.index.BufferIndex
+   :members:
+```
 
 ## Objectives
 
-::: cmenpy.target.Target
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.target.Target
+   :members:
+```
 
-::: cmenpy.target.TargetFunction
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.target.TargetFunction
+   :members:
+```
 
-::: cmenpy.VectorizedTarget
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.VectorizedTarget
+   :members:
+```
 
-::: cmenpy.target.MaxNumberOfCalls
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoexception:: cmenpy.target.MaxNumberOfCalls
+   :members:
+```
 
 ## Search space
 
-::: cmenpy.Bounds
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.Bounds
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.BaseDecoder
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Permutations
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Binaries
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.Integers
+   :members:
+```
 
 ## Runtime
 
 The per-run machinery: the context handed to models, the epoch iterator, the
 history tracker and the seeded generator.
 
-::: cmenpy.context.Context
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.context.Context
+   :members:
+```
 
-::: cmenpy.context.MainContextManager
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.context.MainContextManager
+   :members:
+```
 
-::: cmenpy.EpochIteration
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.EpochIteration
+   :members:
+```
 
-::: cmenpy.tracker.Tracker
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.tracker.Tracker
+   :members:
+```
 
-::: cmenpy.tracker.EpochHistory
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.tracker.EpochHistory
+   :members:
+```
 
-::: cmenpy.generator.DefaultGenerator
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.generator.DefaultGenerator
+   :members:
+```
 
 ## Protocols
 
 The structural types models and kernels are checked against.
 
-::: cmenpy.model.optimizer.ModelProtocol
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.ModelProtocol
+   :members:
+```
 
-::: cmenpy.model.optimizer.functions.AlgorithmFunction
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.functions.AlgorithmFunction
+   :members:
+```
 
-::: cmenpy.model.optimizer.functions.CallableFunction
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.functions.CallableFunction
+   :members:
+```
 
 ## Support types and aliases
 
 Exception/argument holders raised or built by the declaration machinery, and
 the shared typing aliases.
 
-::: cmenpy.model.optimizer.functions.FunctionParamsArguments
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.functions.FunctionParamsArguments
+   :members:
+```
 
-::: cmenpy.model.optimizer.functions.ExceptionTypeParams
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.functions.ExceptionTypeParams
+   :members:
+```
 
-::: cmenpy.model.optimizer.functions.ExceptionValueParams
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.model.optimizer.functions.ExceptionValueParams
+   :members:
+```
 
-::: cmenpy.hints.array.NDArrayType
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.hints.array.NDArrayType
+   :no-value:
+```
 
-::: cmenpy.hints.array.ArrayFloatType
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.hints.array.ArrayFloatType
+   :no-value:
+```
 
-::: cmenpy.hints.array.ArrayIntegerType
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.hints.array.ArrayIntegerType
+   :no-value:
+```
 
-::: cmenpy.hints.primitives.ScalarType
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.hints.primitives.ScalarType
+   :no-value:
+```
 
-::: cmenpy.hints.option.SenseType
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.hints.option.SenseType
+   :no-value:
+```

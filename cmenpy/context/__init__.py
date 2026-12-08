@@ -3,8 +3,10 @@
 import numpy as np
 
 from cmenpy.bounds import Bounds
+from cmenpy.decoder import BaseDecoder
 from cmenpy.epoch import EpochIteration
 from cmenpy.generator import DefaultGenerator
+from cmenpy.hints import NDArrayType
 from cmenpy.hints.option import SenseType
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.target import Target, TargetFunction
@@ -21,6 +23,7 @@ class Context:
     Attributes:
         target: The wrapped objective (counts NFE, enforces any budget).
         bounds: The search space (``low``, ``up``, ``ndim``).
+        space: Decoder of a combinatorial space, or ``None``.
         buff: The buffer backing the population.
         rng: Seeded random generator.
         sense: ``"min"`` or ``"max"``.
@@ -30,22 +33,22 @@ class Context:
 
     def __init__(
         self,
-        f: Target,
+        target: TargetFunction,
         bounds: Bounds,
         buffer: KernelBuffer,
         generator: DefaultGenerator,
         sense: SenseType,
-        epoch: int = 0,
-        epochs: int = 0,
+        epoch_it: EpochIteration,
+        space: BaseDecoder | None = None,
     ):
         """Wrap the run resources into a per-epoch view."""
-        self.__target = TargetFunction(f, bounds)
+        self.__space = space
+        self.__target = target
         self.__bounds = bounds
         self.__buff = buffer
         self.__generator = generator
         self.__sense = sense
-        self.__epoch = epoch
-        self.__epochs = epochs
+        self.__epoch_it = epoch_it
 
     @property
     def target(self) -> TargetFunction:
@@ -56,6 +59,11 @@ class Context:
     def bounds(self) -> Bounds:
         """The search space (``low``, ``up``, ``ndim``)."""
         return self.__bounds
+
+    @property
+    def space(self) -> BaseDecoder | None:
+        """Decoder of a combinatorial space, or ``None``."""
+        return self.__space
 
     @property
     def buff(self) -> KernelBuffer:
@@ -75,12 +83,12 @@ class Context:
     @property
     def epoch(self) -> int:
         """Current epoch index."""
-        return self.__epoch
+        return self.__epoch_it.current
 
     @property
     def epochs(self) -> int:
         """Total number of epochs."""
-        return self.__epochs
+        return self.__epoch_it.max
 
 
 class MainContextManager:
@@ -98,6 +106,8 @@ class MainContextManager:
         seed: Random seed forwarded to the generator.
         debug: Record per-epoch history. Default ``False``.
         sense: ``"min"`` (default) or ``"max"``.
+        space: Decoder of a combinatorial space; ``bounds`` are then its
+            row limits.
 
     Attributes:
         epoch_it: The epoch iterator driving the run.
@@ -114,9 +124,11 @@ class MainContextManager:
         seed: int | None = None,
         debug: bool = False,
         sense: SenseType = "min",
+        space: BaseDecoder | None = None,
     ):
         """Wire the objective, buffer, generator, tracker and epoch iterator."""
-        self.__target = TargetFunction(f, bounds)
+        self.__space = space
+        self.__target = TargetFunction(f, bounds, sense=sense, space=space)
         self.__k_buff = KernelBuffer(size, bounds, self.__target, sense)
         self.__generator = DefaultGenerator(seed=seed)
         self.__tracker = Tracker(self.__k_buff)
@@ -127,14 +139,31 @@ class MainContextManager:
     def context(self) -> Context:
         """Build the per-epoch `Context` view over the run's resources."""
         return Context(
-            f=self.__target,
+            target=self.__target,
             bounds=self.__bounds,
             buffer=self.__k_buff,
             generator=self.__generator,
             sense=self.__sense,
-            epoch=self.__epoch_it.current,
-            epochs=self.__epoch_it.max,
+            epoch_it=self.__epoch_it,
+            space=self.__space,
         )
+
+    def result(self) -> tuple[float, NDArrayType]:
+        """Return the best ``(fitness, solution)`` scored during the run.
+
+        Falls back to the best row of the buffer when the run scored nothing.
+        In a combinatorial space the solution is returned decoded.
+        """
+        found = self.__target.best
+
+        if found is None:
+            row = self.__k_buff.raw[self.__k_buff.idx.best]
+            found = float(row[0]), self.__target.correct(row[1:].copy())
+
+        if self.__space is None:
+            return found
+
+        return found[0], self.__space.decode(found[1])
 
     @property
     def epoch_it(self) -> EpochIteration:

@@ -30,7 +30,7 @@ fills column 0 with their fitness:
   `pop.sort` hand out `np.intp` indices, which count as one row too;
 - **block + vectorized target** → one `evaluate_matrix` call scores the whole
   block ([vectorized targets](../target/vectorized.md));
-- **block + plain target** → row-by-row fallback via `apply_along_axis`;
+- **block + plain target** → row-by-row fallback, one call per row;
 - **an empty selection** (a mask with nothing set) → nothing is evaluated.
 
 Either way the NFE counter is charged **one evaluation per row scored** — the
@@ -67,10 +67,12 @@ pop.assign[i] << row    # write one raw row: fitness + solution
   tool for merging already-scored candidates (elitist selection) without
   paying for a re-evaluation.
 
-!!! warning "Stale fitness"
-    `assign` never validates the fitness against the solution. If you write
-    solutions through `assign`, column 0 no longer describes them — use
-    `compute` unless you are copying rows that were already scored.
+:::{warning} Stale fitness
+
+`assign` never validates the fitness against the solution. If you write
+solutions through `assign`, column 0 no longer describes them — use
+`compute` unless you are copying rows that were already scored.
+:::
 
 ## `pop.access` — whole-row reader
 

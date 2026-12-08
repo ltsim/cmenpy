@@ -10,9 +10,12 @@ Along the way you will use every core piece of `cmenpy`: fields, the `ctx`
 object, the [Population](population/index.md) DSL, the [comparators](api/functions.md#comparators),
 and a compiled [numba kernel](compile/index.md).
 
-!!! info "Prerequisites"
-    Comfortable with NumPy. You should have skimmed the
-    [Quickstart](quickstart.md) and [Models](models/index.md) overview.
+:::{admonition} Prerequisites
+:class: info
+
+Comfortable with NumPy. You should have skimmed the
+[Quickstart](quickstart.md) and [Models](models/index.md) overview.
+:::
 
 ## What we are building
 
@@ -111,10 +114,12 @@ clobbering the parents yet:
     n_pop.compute << mutated
 ```
 
-!!! note "`ctx.buff.snapshot`"
-    `snapshot` returns a fresh, empty buffer of the same shape wired to the same
-    objective and sense. It is the idiomatic place to evaluate a candidate
-    generation before merging it back.
+:::{note} ctx.buff.snapshot
+
+`snapshot` returns a fresh, empty buffer of the same shape wired to the same
+objective and sense. It is the idiomatic place to evaluate a candidate
+generation before merging it back.
+:::
 
 ## Step 4 — Elitist selection with `cm.is_best`
 

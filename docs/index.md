@@ -1,4 +1,4 @@
-# ![cmenpy](assets/cmenpy.png){ .cmenpy-hero } { #cmenpy }
+# cmenpy
 
 **C**ompute **M**etaheuristic **En**gine for **P**ython (_cmenpy_, pronounced
 /siːmɛnpaɪ/) is an extensible, vectorized Python framework for designing and
@@ -46,6 +46,9 @@ found and its fitness.
 - **Two declaration styles.** `@cm.declare` wraps a function that drives the run;
   `@cm.template` wraps a class with `initialize`/`evolve`. Both produce the same
   `solve` contract.
+- **Combinatorial spaces.** Permutations, bit vectors and integers for tours,
+  knapsacks and schedules — see [Combinatorial problems](spaces.md) and
+  [which problems suit a metaheuristic](problems/index.md).
 - **Reusable operator modules.** `@cm.module` bundles kernels, helpers and
   `cm.Constant` fields that any number of models inherit.
 - **Compiled kernels.** `@cm.precompile`, `@cm.vectorize` and `@cm.reduce` defer
@@ -63,3 +66,48 @@ coming in 2026b2.
 
 *Licensed under [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0). Developed by
 [LTSIM](mailto:tsim@cucei.udg.mx).*
+
+:::{toctree}
+:hidden:
+:caption: Getting started
+:maxdepth: 2
+
+quickstart
+examples
+benchmarks
+:::
+
+:::{toctree}
+:hidden:
+:caption: Guides
+:maxdepth: 3
+
+models/index
+population/index
+target/index
+spaces
+compile/index
+:::
+
+:::{toctree}
+:hidden:
+:caption: Problems
+:maxdepth: 2
+
+problems/index
+:::
+
+:::{toctree}
+:hidden:
+:caption: Reference
+:maxdepth: 2
+
+api/index
+:::
+
+:::{toctree}
+:hidden:
+
+roadmap
+changelog
+:::

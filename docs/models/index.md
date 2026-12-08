@@ -77,7 +77,7 @@ class RandomSearch:
 model = algo(x=1)                       # bind fields (+ optional seed)
 solve(...)  → build context
             → func(args=args, epoch=epoch_it, ctx=Context(...))   # once
-            → you iterate `epoch`; ctx.epoch stays 0
+            → you iterate `epoch`; ctx.epoch follows it
             → return (best_fitness, best_x)
 ```
 
@@ -92,10 +92,9 @@ solve(..., prepare=False) → [prepare(): compile kernels]
                           → return (best_fitness, best_x)
 ```
 
-A fresh `Context` is built for every hook call in the class style, so
-`ctx.epoch` tracks the current epoch. In the function style the single
-`Context` is built before your function runs — use the `epoch` iterator's
-counter, not `ctx.epoch`, inside `@cm.declare`.
+A fresh `Context` is built for every hook call in the class style, while the
+function style builds a single one before your function runs. In both,
+`ctx.epoch` tracks the current epoch.
 
 ## `solve` parameters
 
@@ -110,16 +109,19 @@ counter, not `ctx.epoch`, inside `@cm.declare`.
 | `sense` | `"min"` (default) or `"max"` |
 | `prepare` | *(template only)* compile the class's kernels before running |
 
-Returns `(best_fitness, best_x)` — the best row of the buffer, respecting
-`sense`.
+Returns `(best_fitness, best_x)` — the best solution scored at any point of
+the run, respecting `sense`, even if the population no longer holds it.
 
-!!! info "Planned for 2026b2"
-    `solve` will accept two opt-in run-control arguments alongside these:
-    `terminator=` for composable stopping criteria
-    ([#33](https://github.com/ltsim/cmenpy/issues/33)) and `history=` for
-    in-memory / on-disk run records
-    ([#35](https://github.com/ltsim/cmenpy/issues/35)). Today the equivalents
-    are the fixed `epochs` cap and `debug=True` with `model.tracker`.
+:::{admonition} Planned for 2026b2
+:class: info
+
+`solve` will accept two opt-in run-control arguments alongside these:
+`terminator=` for composable stopping criteria
+([#33](https://github.com/ltsim/cmenpy/issues/33)) and `history=` for
+in-memory / on-disk run records
+([#35](https://github.com/ltsim/cmenpy/issues/35)). Today the equivalents
+are the fixed `epochs` cap and `debug=True` with `model.tracker`.
+:::
 
 ## The `ctx` object
 
@@ -131,16 +133,18 @@ Every hook receives a read-only `Context`:
 | `ctx.buff` | the `KernelBuffer` backing the [population](../population/index.md) |
 | `ctx.rng` | seeded random generator |
 | `ctx.sense` | `"min"` or `"max"` |
-| `ctx.epoch` / `ctx.epochs` | current epoch / total (template style) |
-| `ctx.target` | the wrapped objective ([budget](../target/budget.md) accounting lives on the run's own wrapper) |
+| `ctx.epoch` / `ctx.epochs` | current epoch / total |
+| `ctx.target` | the run's wrapped objective, with its [NFE counter](../target/budget.md) |
 
-!!! note "Per-dimension bounds"
-    `bounds.low` / `bounds.up` are the **first dimension's** scalars. For
-    unequal per-dimension intervals pass the arrays straight to the sampler
-    (e.g. an opfunu objective's `f.lb` / `f.ub` — see
-    [Test functions](../benchmarks.md)). `Bounds.lows`, `ups`, `sample()` and
-    `clip()` helpers land in 2026b2
-    ([#37](https://github.com/ltsim/cmenpy/issues/37)).
+:::{note} Per-dimension bounds
+
+`bounds.low` / `bounds.up` are the **first dimension's** scalars. For
+unequal per-dimension intervals pass the arrays straight to the sampler
+(e.g. an opfunu objective's `f.lb` / `f.ub` — see
+[Test functions](../benchmarks.md)). `Bounds.lows`, `ups`, `sample()` and
+`clip()` helpers land in 2026b2
+([#37](https://github.com/ltsim/cmenpy/issues/37)).
+:::
 
 ## Where to go next
 
@@ -149,3 +153,14 @@ Every hook receives a read-only `Context`:
 - [Fields and markers](fields.md) — `Argument`, `Variable`, `Constant`
 - [Operator modules](modules.md) — `@cm.module` mixins
 - [Build a custom model](../tutorial-custom-model.md) — full class-style tutorial
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+declare
+template
+fields
+modules
+../tutorial-custom-model
+:::

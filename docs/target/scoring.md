@@ -5,7 +5,7 @@ important performance lever in `cmenpy`:
 
 | Mode | How it scores | NFE spent | When |
 | ---- | ------------- | --------- | ---- |
-| **Row-by-row** (default) | `np.apply_along_axis` — one Python call per individual | 1 per individual | a plain callable |
+| **Row-by-row** (default) | one Python call per individual | 1 per individual | a plain callable |
 | **Vectorized** (fast) | one call over the whole `(pop, ndim)` block | `len(block)` | wrapped with `cm.vectorized_target` |
 
 ## Row-by-row
@@ -19,9 +19,8 @@ def sphere(x):                      # x: one solution vector -> one float
 model.solve(sphere, bounds, epochs, pop_size)     # scored row-by-row
 ```
 
-Each epoch, `KernelBuffer.apply` feeds the active rows through
-`np.apply_along_axis(self.__target, 1, ...)`: one Python-level call per
-individual, one NFE each. This is fine for prototypes and cheap objectives;
+Each epoch, `KernelBuffer.apply` feeds the active rows to the target one at a
+time: one Python-level call per individual, one NFE each. This is fine for prototypes and cheap objectives;
 for anything expensive it dominates the runtime.
 
 ## Vectorized block
@@ -49,7 +48,7 @@ picks the path from that selection and the marker:
 | ---- | ---- | --- |
 | `apply(x, idx=one row)` — `int`, `np.intp` (what `pop.best` returns), or a 0-d integer array | `target.evaluate(x)`; a vectorized target gets it as a `(1, ndim)` block and the single score is unwrapped | 1 |
 | `apply(x, idx=block)` with `target.vectorized` — slice, index array, boolean mask | `target.evaluate_matrix(block)` | `len(block)` |
-| `apply(x, idx=block)`, plain target | `np.apply_along_axis(...)` over the rows | 1 per row |
+| `apply(x, idx=block)`, plain target | `target.evaluate(row)` for each row | 1 per row |
 | `apply(x, idx)` selecting no rows (empty mask, all rows removed) | nothing is evaluated | 0 |
 
 With no index, `apply` writes and scores the **active** rows only

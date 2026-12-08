@@ -1,0 +1,20 @@
+/* cmenpy additions to the Sphinx "alabaster" theme.
+ *
+ * Colours, fonts and layout are alabaster's own (tune them through
+ * `html_theme_options` in conf.py). Only what the theme cannot express lives
+ * here.
+ */
+
+/* -------------------------------- Admonitions ------------------------------- */
+
+/* `info` and `failure` are custom kinds the guides use; alabaster only styles
+ * the standard ones. */
+div.admonition.info {
+  background-color: #eef3f7;
+  border: 1px solid #b6cfe0;
+}
+
+div.admonition.failure {
+  background-color: #ffe4e4;
+  border: 1px solid #f66;
+}

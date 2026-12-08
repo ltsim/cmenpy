@@ -88,9 +88,9 @@ dev = [
     "enoppy-core>=0.1.2.1"
 ]
 docs = [
-    "mkdocs>=1.6",
-    "mkdocs-material>=9.0,<10",
-    "mkdocstrings[python]>=0.26"
+    "sphinx>=8.2",
+    "myst-parser>=4.0",
+    "sphinx-autobuild>=2024.10"
 ]
 benchmarks = [
     "opfunu-core>=1.0.6",
@@ -139,8 +139,11 @@ extend-select = ["D"]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D"]
-"example/**" = ["D"]
+# F821: kernel specs are written as string annotations ("Array[float, 2]").
+"tests/*" = ["D", "F821"]
+"example/**" = ["D", "F821", "PLR1730"]
+# The `noqa: E402` there is for flake8; ruff does not enable E402.
+"docs/conf.py" = ["RUF100"]
 
 [[tool.mypy.overrides]]
 module = [

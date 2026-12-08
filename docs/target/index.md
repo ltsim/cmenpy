@@ -19,12 +19,12 @@ Every solution enters the population through the buffer, and the buffer owns
 the scoring:
 
 ```
-new solutions  →  KernelBuffer.apply  →  write column 1:  →  score  →  column 0
+new solutions  →  KernelBuffer.apply  →  score  →  write column 0 and columns 1:
                                                   │
                     ┌─────────────────────────────┼──────────────────────────┐
                     │                             │                          │
             single row (idx int)           vectorized block            plain callable
-            one target( ) call             evaluate( ) once            apply_along_axis
+            one target( ) call             evaluate( ) once            evaluate( ) per row
             nfe += 1                       nfe += len(block)           nfe += 1 per row
 ```
 
@@ -63,3 +63,12 @@ The `Target` protocol itself is structural: anything callable with
 
 Full reference: [API Reference → Classes](../api/classes.md) and runnable
 targets in [Examples](../examples.md).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+scoring
+vectorized
+budget
+:::

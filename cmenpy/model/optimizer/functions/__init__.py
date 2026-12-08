@@ -5,6 +5,7 @@ import typing
 
 from cmenpy.bounds import Bounds, SequenceStructure
 from cmenpy.context import MainContextManager
+from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.model.optimizer.base import BaseOptimizer, build_context_manager
@@ -77,14 +78,23 @@ class FunctionOptimizerModel(BaseOptimizer):
         @functools.wraps(func)
         def wrapper(
             f: Target,
-            bounds: Bounds | SequenceStructure[ScalarType],
-            epochs: int,
-            pop_size: int,
+            bounds: Bounds | SequenceStructure[ScalarType] | None = None,
+            epochs: int | None = None,
+            pop_size: int | None = None,
             pop_range: tuple[int, int] | None = None,
             sense: SenseType = "min",
+            space: BaseDecoder | None = None,
         ) -> tuple[float, NDArrayType]:
             self.__resource = build_context_manager(
-                f, bounds, epochs, pop_size, pop_range, self.__seed, self.__debug, sense
+                f,
+                bounds,
+                epochs,
+                pop_size,
+                pop_range,
+                self.__seed,
+                self.__debug,
+                sense,
+                space,
             )
 
             func(
@@ -93,9 +103,7 @@ class FunctionOptimizerModel(BaseOptimizer):
                 ctx=self.__resource.context(),
             )
 
-            X = self.__resource.buffer.raw[self.__resource.buffer.idx.best]
-
-            return float(X[0]), X[1:]
+            return self.__resource.result()
 
         self.__alias = func.__name__
         self.__inner = typing.cast(CallableFunction, wrapper)
@@ -105,12 +113,14 @@ class FunctionOptimizerModel(BaseOptimizer):
     def solve(
         self,
         f: Target,
-        bounds: Bounds | SequenceStructure[ScalarType],
-        epochs: int,
-        pop_size: int,
+        bounds: Bounds | SequenceStructure[ScalarType] | None = None,
+        epochs: int | None = None,
+        pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
         sense: SenseType = "min",
+        *,
+        space: BaseDecoder | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -122,9 +132,11 @@ class FunctionOptimizerModel(BaseOptimizer):
             pop_range: ``(min, max)`` allowed population sizes.
             debug: Record per-epoch history.
             sense: ``"min"`` (default) or ``"max"``.
+            space: Decoder of a combinatorial space, instead of ``bounds``.
 
         Returns:
-            The best fitness and the best solution vector found.
+            The best fitness and the best solution found (decoded when
+            ``space`` is given).
 
         Raises:
             NotImplementedError: If no function was bound via ``define``.
@@ -138,6 +150,8 @@ class FunctionOptimizerModel(BaseOptimizer):
                 epochs=epochs,
                 pop_size=pop_size,
                 pop_range=pop_range,
+                sense=sense,
+                space=space,
             )
 
         raise NotImplementedError()

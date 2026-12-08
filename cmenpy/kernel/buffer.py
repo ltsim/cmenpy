@@ -119,6 +119,13 @@ class KernelBuffer:
         one-row block, never as ``ndim`` separate entries, and a selection
         that picks no rows scores nothing at all.
 
+        Each row ends up either fully updated or untouched. If the objective
+        raises, a vectorized block is left as it was, while a row-by-row
+        evaluation keeps the rows it had already scored.
+
+        In a combinatorial space the rows are repaired by the space's
+        ``correct`` first, and the repaired rows are what gets stored.
+
         Args:
             x: An array containing the new solution data to be inserted into
                 the buffer.
@@ -127,24 +134,43 @@ class KernelBuffer:
         """
         rows, single = self.__selection(idx)
         x = unwrap_array(x)
-        self.__buffer[rows, 1:] = x
 
+        # Score copies first and write afterwards, so an objective that raises
+        # never leaves a new solution next to an old fitness.
         if single:
-            self.__buffer[rows, 0] = self.__target.evaluate(x)
+            solution = np.empty(self.__buffer.shape[1] - 1)
+            solution[:] = x
+            solution = self.__target.correct(solution)
+            self.__write(rows, solution, self.__target.evaluate(solution.copy()))
 
             return
 
-        selected = self.__buffer[rows, 1:]
+        indices = np.arange(len(self.__buffer))[rows]
+        selected = self.__buffer[indices, 1:]
+        selected[...] = x
 
         if not len(selected):
             return
 
+        selected = self.__target.correct(selected)
+
         if self.__target.vectorized:
-            self.__buffer[rows, 0] = self.__target.evaluate_matrix(selected)
-        else:
-            self.__buffer[rows, 0] = np.apply_along_axis(
-                self.__target.evaluate, 1, selected
-            )
+            scores = self.__target.evaluate_matrix(selected.copy())
+            self.__buffer[indices, 0] = scores
+            self.__buffer[indices, 1:] = selected
+
+            return
+
+        for i, solution in zip(indices, selected):
+            self.__write(i, solution, self.__target.evaluate(solution.copy()))
+
+    def __write(self, row: int, solution: NDArrayType, score: typing.Any) -> None:
+        """Commit one scored solution to ``row``."""
+        if not isinstance(score, float):
+            score = np.asarray(score, dtype=float).item()
+
+        self.__buffer[row, 0] = score
+        self.__buffer[row, 1:] = solution
 
     @property
     def shape(self) -> tuple[int, ...]:

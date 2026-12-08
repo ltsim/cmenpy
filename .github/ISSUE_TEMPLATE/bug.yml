@@ -1,0 +1,40 @@
+name: Bug
+description: Something behaves differently from what is documented or expected
+title: "fix(<scope>): "
+type: Bug
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What goes wrong, and what should happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduce
+      description: The smallest code that shows it.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: cmenpy, Python and, if installed, Numba.
+      placeholder: cmenpy 2026b2, Python 3.12, no Numba
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Optional. What the fix has to cover.
+      value: "- [ ] "
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: target release, related issues, constraints."

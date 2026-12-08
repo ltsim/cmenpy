@@ -5,6 +5,7 @@ import typing
 from cmenpy.bounds import Bounds, SequenceStructure
 from cmenpy.compile import kernels
 from cmenpy.context import MainContextManager
+from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.model.optimizer.base import BaseOptimizer, build_context_manager
@@ -76,13 +77,15 @@ class TemplateOptimizerModel(BaseOptimizer):
     def solve(
         self,
         f: Target,
-        bounds: Bounds | SequenceStructure[ScalarType],
-        epochs: int,
-        pop_size: int,
+        bounds: Bounds | SequenceStructure[ScalarType] | None = None,
+        epochs: int | None = None,
+        pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
         debug: bool = False,
         sense: SenseType = "min",
         prepare: bool = False,
+        *,
+        space: BaseDecoder | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -97,9 +100,11 @@ class TemplateOptimizerModel(BaseOptimizer):
             debug: Record per-epoch history.
             sense: ``"min"`` (default) or ``"max"``.
             prepare: Force compilation of the class's kernels before running.
+            space: Decoder of a combinatorial space, instead of ``bounds``.
 
         Returns:
-            The best fitness and the best solution vector found.
+            The best fitness and the best solution found (decoded when
+            ``space`` is given).
 
         Raises:
             NotImplementedError: If the model was not instantiated first.
@@ -111,7 +116,7 @@ class TemplateOptimizerModel(BaseOptimizer):
             self.prepare()
 
         self.__resource = build_context_manager(
-            f, bounds, epochs, pop_size, pop_range, self.__seed, debug, sense
+            f, bounds, epochs, pop_size, pop_range, self.__seed, debug, sense, space
         )
 
         if hasattr(self.__model, "initialize"):
@@ -120,10 +125,12 @@ class TemplateOptimizerModel(BaseOptimizer):
         for e in self.__resource.epoch_it:
             self.__model.evolve(e=e, ctx=self.__resource.context())
 
-        X = self.__resource.buffer.raw[self.__resource.buffer.idx.best]
+        return self.__resource.result()
 
-        return float(X[0]), X[1:]
-
+    # REVIEW(cmenlab): rebinds this shared object and returns it, so two
+    # configurations cannot coexist; seed is also the first positional, so Model(7) sets
+    # the seed, not the first field -> return a new bound model and make seed keyword-
+    # only. @cm.declare __call__ mutates in place too.
     def __call__(
         self, seed: int | None = None, *args: typing.Any, **kwargs: typing.Any
     ) -> "BaseOptimizer":
