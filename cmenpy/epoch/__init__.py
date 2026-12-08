@@ -2,6 +2,7 @@
 
 import time
 import typing
+import warnings
 
 from cmenpy.monitor import RunMonitor
 from cmenpy.target import TargetFunction
@@ -14,8 +15,8 @@ class EpochIteration:
     An ``EpochIteration`` is the ``epoch`` argument passed to a
     ``@cm.declare`` function (and the object behind ``ctx.epoch`` /
     ``ctx.epochs``). Iterating it yields ``0 .. epochs - 1`` and, when
-    ``debug`` is enabled, records a `EpochHistory`
-    snapshot after each epoch.
+    ``debug`` is enabled, records a `EpochHistory` snapshot after the
+    initialization and after each epoch.
 
     When a ``monitor`` is given, iteration also takes a boundary record
     before the first epoch and after each body, and stops early when the
@@ -23,17 +24,18 @@ class EpochIteration:
 
     Args:
         epochs: Total number of epochs; must be positive.
-        tracker: Recorder populated each epoch when ``debug`` is true.
+        tracker: Recorder populated when ``debug`` is true.
         target: Objective wrapper used to read the function-evaluation
             count (NFE).
-        debug: Record a history snapshot per epoch. Default ``False``.
+        debug: Record a snapshot after initialization and after each epoch.
+            Default ``False``.
         monitor: Watches each boundary and may stop the run. Default ``None``.
 
     Attributes:
         current: Index of the epoch most recently yielded.
         max: Total number of epochs.
         completed: Epoch bodies that ran to the end.
-        cpu_time: Wall-clock seconds spent in the most recent epoch body.
+        wall_time: Wall-clock seconds spent in the most recent epoch body.
     """
 
     def __init__(
@@ -51,7 +53,7 @@ class EpochIteration:
         self.__epochs: int = epochs
         self.__current_epoch: int = 0
         self.__completed: int = 0
-        self.__cpu_time: float = 0
+        self.__wall_time: float = 0
         self.__started: float | None = None
         self.__tracker: Tracker = tracker
         self.__target: TargetFunction = target
@@ -62,6 +64,9 @@ class EpochIteration:
         """Yield each epoch index, tracking wall time, history and stops."""
         monitor = self.__monitor
 
+        if self.__debug:
+            self.__tracker.track(-1, 0.0, self.__target.nfe)
+
         if monitor is not None and monitor.observe(-1, 0.0):
             return
 
@@ -70,14 +75,14 @@ class EpochIteration:
 
             self.__started = start = time.perf_counter()
             yield e
-            self.__cpu_time = time.perf_counter() - start
+            self.__wall_time = time.perf_counter() - start
             self.__started = None
             self.__completed = e + 1
 
             if self.__debug:
-                self.__tracker.track(e, self.cpu_time, self.__target.nfe)
+                self.__tracker.track(e, self.wall_time, self.__target.nfe)
 
-            if monitor is not None and monitor.observe(e, self.__cpu_time):
+            if monitor is not None and monitor.observe(e, self.__wall_time):
                 return
 
     @property
@@ -107,6 +112,17 @@ class EpochIteration:
         return self.__current_epoch, time.perf_counter() - self.__started
 
     @property
-    def cpu_time(self) -> float:
+    def wall_time(self) -> float:
         """Wall-clock seconds spent in the most recent epoch body."""
-        return self.__cpu_time
+        return self.__wall_time
+
+    @property
+    def cpu_time(self) -> float:
+        """Deprecated alias of `wall_time`; this is wall-clock time, not CPU time."""
+        warnings.warn(
+            "EpochIteration.cpu_time is deprecated; use wall_time instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+
+        return self.__wall_time

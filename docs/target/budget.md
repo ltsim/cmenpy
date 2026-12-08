@@ -75,7 +75,7 @@ try:
     best = model.solve(budgeted, bounds, epochs, pop_size, debug=True)
 except MaxNumberOfCalls as e:
     history = model.tracker
-    print(f"spent {history[-1].nfe} evaluations over {len(history)} epochs")
+    print(f"spent {history[-1].nfe} evaluations in {len(history)} snapshots")
     raise
 ```
 

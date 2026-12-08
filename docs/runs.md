@@ -114,5 +114,59 @@ early. Otherwise it is the `repr` of the terminator that stopped the run, such
 as `MaxEvaluation(nfe=5000)`. A terminator that fires on the last epoch gives
 its own reason, not `"epochs"`.
 
-A run without a terminator or callback costs nothing extra: no record is built
-and no hook is called.
+A run without a terminator, callback or history costs nothing extra: no record
+is built and no hook is called.
+
+## Record the history
+
+`solve(..., history=True)` keeps one `EpochRecord` per boundary, taken after
+initialization (`epoch == -1`) and after each epoch. The records are kept in
+RAM and read back with `model.history`. Nothing is recorded or written by
+default.
+
+```python
+model.solve(sphere, bounds, epochs=100, pop_size=20, history=True)
+model.history[-1].best   # best fitness at the last boundary
+```
+
+Pass a path to also write the records. The suffix chooses the format:
+
+- `.jsonl` writes a header line, then one JSON object per record. It is
+  streamed, so a run that fails midway still leaves a readable file.
+- `.csv` writes the header as a `# ` JSON line, then the columns. It is also
+  streamed.
+- `.npz` is written when the run ends. It is the only format that can hold
+  snapshots.
+
+```python
+model.solve(sphere, bounds, epochs=100, pop_size=20, history="runs/sphere.jsonl")
+
+run = cm.history.load("runs/sphere.jsonl")
+run.records             # list of EpochRecord
+run.meta                # seed, sense, bounds, pop_range, cmenpy version, ...
+run.column("best")     # one field as a NumPy array
+run.to_pandas()         # needs pandas, which is optional
+```
+
+`load` rejects a file whose schema is not 1. Times are wall-clock seconds.
+
+To keep less, pass a `cm.history.History`, or `cm.history.NPZ` for an `.npz`
+path:
+
+```python
+keeper = cm.history.NPZ(
+    "runs/sphere.npz", every=10, keep_last=100, snapshots=True
+)
+model.solve(sphere, bounds, epochs=1_000, pop_size=20, history=keeper)
+```
+
+- `every` keeps every `every`-th boundary. The record after initialization is
+  the first. A budget stop always keeps its final record.
+- `keep_last` keeps only the last records in RAM and in the `.npz` file. A
+  streamed file keeps every kept record.
+- `snapshots` also keeps the solutions and fitness of the active rows at each
+  kept boundary. They are in `run.X` and `run.F` after `load`, and in
+  `keeper.run` for a RAM history.
+
+`debug=True` is separate: it fills `model.tracker` with full population
+snapshots, and does not fill `model.history`.

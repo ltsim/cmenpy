@@ -34,9 +34,6 @@ class Tracker:
             timeit: Wall-clock seconds spent in the epoch.
             nfe: Function evaluations spent up to the end of the epoch.
         """
-        # REVIEW(cmenlab): copies all max_pop rows every epoch and nothing records the
-        # initial population -> make full snapshots opt-in, record best/nfe by default,
-        # and add a record after initialization (roadmap #35).
         self.___history.append(
             EpochHistory(
                 epoch=e,

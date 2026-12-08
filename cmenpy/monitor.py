@@ -7,6 +7,7 @@ import typing
 import numpy as np
 
 from cmenpy.hints.option import SenseType
+from cmenpy.history import History
 from cmenpy.kernel import KernelBuffer
 from cmenpy.target import TargetFunction
 from cmenpy.terminator import BaseTerminator, EpochRecord
@@ -19,8 +20,8 @@ class RunMonitor:
     """Watches one run at each epoch boundary and decides whether it stops.
 
     Built once per run by `MainContextManager`, which passes it to the epoch
-    iterator only when a terminator or callback is given, so an unmonitored
-    run never reaches this code.
+    iterator only when a terminator, callback or history is given, so an
+    unmonitored run never reaches this code.
 
     Args:
         terminator: The stopping criterion, or ``None``.
@@ -28,6 +29,7 @@ class RunMonitor:
         target: The run's objective wrapper (source of the best fitness).
         buff: The population buffer (source of the population statistics).
         sense: ``"min"`` or ``"max"``.
+        history: Keeps the records of the run, or ``None``.
 
     Attributes:
         reason: Why the run stopped at a boundary, or ``None`` if it has not.
@@ -41,6 +43,7 @@ class RunMonitor:
         target: TargetFunction,
         buff: KernelBuffer,
         sense: SenseType,
+        history: History | None = None,
     ) -> None:
         """Store the hooks and the resources the records are read from."""
         self.__terminator = terminator
@@ -48,6 +51,7 @@ class RunMonitor:
         self.__target = target
         self.__buff = buff
         self.__sense = sense
+        self.__history = history
         self.__started = time.perf_counter()
         self.__improved = self.__started
         self.__best = math.nan
@@ -94,6 +98,7 @@ class RunMonitor:
             ``True`` when the run must stop; the reason is then in `reason`.
         """
         record = self.__record(epoch, wall_time)
+        self.__keep(record, final=False)
 
         if self.__callback is not None and self.__callback(record):
             self.__reason = "callback"
@@ -115,8 +120,21 @@ class RunMonitor:
 
         The run is already stopping, so the return value is ignored.
         """
+        record = self.__record(epoch, wall_time)
+        self.__keep(record, final=True)
+
         if self.__callback is not None:
-            self.__callback(self.__record(epoch, wall_time))
+            self.__callback(record)
+
+    def __keep(self, record: EpochRecord, final: bool) -> None:
+        """Hand the record, and the active rows if snapshots are wanted, to the history."""
+        history = self.__history
+
+        if history is None:
+            return
+
+        rows = self.__buff.raw[self.__buff.mask[:]] if history.snapshots else None
+        history.add(record, rows, final=final)
 
     def __record(self, epoch: int, wall_time: float) -> EpochRecord:
         """Build the `EpochRecord` for the current state of the run."""

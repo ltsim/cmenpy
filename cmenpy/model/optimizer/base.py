@@ -9,10 +9,11 @@ from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
+from cmenpy.history import HistorySpec, resolve
 from cmenpy.kernel import KernelSize
 from cmenpy.monitor import RunCallback
 from cmenpy.target import BudgetExhausted, Target
-from cmenpy.terminator import BaseTerminator, RunReport
+from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -37,6 +38,7 @@ class BaseOptimizer(abc.ABC):
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
+        history: HistorySpec = False,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
@@ -57,6 +59,11 @@ class BaseOptimizer(abc.ABC):
     @abc.abstractmethod
     def tracker(self) -> list[EpochHistory]:
         """Per-epoch history (empty before the first ``solve``)."""
+
+    @property
+    @abc.abstractmethod
+    def history(self) -> list[EpochRecord]:
+        """Records of the last ``solve`` kept in RAM (empty without ``history=``)."""
 
     @property
     @abc.abstractmethod
@@ -143,6 +150,9 @@ def build_context_manager(
     space: BaseDecoder | None = None,
     terminator: BaseTerminator | None = None,
     callback: RunCallback | None = None,
+    *,
+    alias: str = "",
+    history: HistorySpec = False,
 ) -> MainContextManager:
     """Validate the arguments of ``solve`` and build a `MainContextManager`.
 
@@ -158,6 +168,8 @@ def build_context_manager(
         space: Decoder of a combinatorial space, instead of ``bounds``.
         terminator: Stopping criterion of the run.
         callback: Called with each epoch record; a truthy return stops the run.
+        alias: Model name, written to the history header.
+        history: Where the epoch records of the run go; see `solve`.
 
     Returns:
         The wired per-run resource holder.
@@ -204,4 +216,6 @@ def build_context_manager(
         space,
         terminator,
         callback,
+        alias=alias,
+        history=resolve(history),
     )

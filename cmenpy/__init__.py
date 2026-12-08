@@ -4,6 +4,7 @@ __version__ = "2026b2"
 
 import typing
 
+from cmenpy import history
 from cmenpy.bounds import Bounds
 from cmenpy.casting import cast
 from cmenpy.compile import (
@@ -86,6 +87,7 @@ __all__ = [
     "binaries",
     "cast",
     "declare",
+    "history",
     "integers",
     "is_best",
     "is_worst",

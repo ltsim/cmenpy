@@ -81,6 +81,18 @@ Terminators decide when a run stops; `RunReport` says how it ended. See
    :members:
 ```
 
+Run history is written to and read from files; see [Record the history](../runs.md#record-the-history).
+
+```{eval-rst}
+.. autoclass:: cmenpy.history.History
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.history.Run
+   :members:
+```
+
 ## Field markers
 
 ```{eval-rst}

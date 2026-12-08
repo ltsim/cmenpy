@@ -254,5 +254,5 @@ def test_run_history_counts_each_individual_once(block: bool) -> None:
 
     model.solve(target, BOUNDS, epochs=2, pop_size=3, debug=True)
 
-    assert [history.nfe for history in model.tracker] == [7, 11]
+    assert [history.nfe for history in model.tracker] == [3, 7, 11]
     assert counter.scored == 11

@@ -101,23 +101,15 @@ function style builds a single one before your function runs. In both,
 | `epochs` | total epochs (iterated as `0 .. epochs-1`) |
 | `pop_size` | initial population size |
 | `pop_range` | `(min, max)` allowed sizes for dynamic populations |
-| `debug` | record per-epoch history in `model.tracker` |
+| `debug` | record a snapshot after initialization and after each epoch in `model.tracker` |
 | `sense` | `"min"` (default) or `"max"` |
 | `prepare` | *(template only)* compile the class's kernels before running |
+| `terminator` | stop the run early, e.g. `cm.MaxEvaluation(nfe=...)`; see [Stopping a run](../runs.md) |
+| `callback` | called with each `EpochRecord`; a truthy return stops the run |
+| `history` | keep the `EpochRecord`s in `model.history`, and optionally write them; see [Record the history](../runs.md#record-the-history) |
 
 Returns `(best_fitness, best_x)` — the best solution scored at any point of
 the run, respecting `sense`, even if the population no longer holds it.
-
-:::{admonition} Planned for 2026b2
-:class: info
-
-`solve` will accept two opt-in run-control arguments alongside these:
-`terminator=` for composable stopping criteria
-([#33](https://github.com/ltsim/cmenpy/issues/33)) and `history=` for
-in-memory / on-disk run records
-([#35](https://github.com/ltsim/cmenpy/issues/35)). Today the equivalents
-are the fixed `epochs` cap and `debug=True` with `model.tracker`.
-:::
 
 ## The `ctx` object
 

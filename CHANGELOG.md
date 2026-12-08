@@ -55,6 +55,13 @@ Targeted at **2026b2** (tracked in the
   work per dimension, so unequal intervals are respected. The examples and
   docs use them instead of `rng.uniform(bounds.low, bounds.up, ...)`; issue
   [#37](https://github.com/ltsim/cmenpy/issues/37).
+- Run history: `solve(..., history=True)` keeps one `EpochRecord` per boundary
+  in `model.history`, and a path (`.jsonl`, `.csv` or `.npz`) also writes
+  them. `cm.history.load(path)` reads a file back as a `Run`, and
+  `cm.history.History` and `cm.history.NPZ` control retention (`every`,
+  `keep_last`) and snapshots of the active rows. Both model styles. Issue
+  [#35](https://github.com/ltsim/cmenpy/issues/35); see
+  [Record the history](https://ltsim.github.io/cmenpy/runs/).
 
 ### Changed
 
@@ -77,8 +84,15 @@ Targeted at **2026b2** (tracked in the
 - Vectorized scoring has less overhead: writing a block, tracking the best
   point scored and reading `pop.best` do less work, with the same results and
   evaluation counts. Issue [#47](https://github.com/ltsim/cmenpy/issues/47).
+- `debug=True` also records the initial state, after initialization and before
+  the first epoch, so `model.tracker` has one more entry (`epoch == -1`). The
+  full population snapshots are unchanged.
 
 ### Deprecated
+
+- `EpochIteration.cpu_time` (`epoch.cpu_time` in a `@cm.declare` function)
+  emits a `DeprecationWarning`; use `wall_time`. The value was always
+  wall-clock time, never CPU time.
 
 - Passing the random seed positionally, as in `Model(7)`, emits a
   `DeprecationWarning`. It is still accepted for one release; use `seed=7`.

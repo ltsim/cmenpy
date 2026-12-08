@@ -1,6 +1,7 @@
 """Per-epoch run context (`Context`) and its owner (`MainContextManager`)."""
 
 import math
+import typing
 
 import numpy as np
 
@@ -10,10 +11,11 @@ from cmenpy.epoch import EpochIteration
 from cmenpy.generator import DefaultGenerator
 from cmenpy.hints import NDArrayType
 from cmenpy.hints.option import SenseType
+from cmenpy.history import History, header
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.monitor import RunCallback, RunMonitor
 from cmenpy.target import BudgetExhausted, Target, TargetFunction
-from cmenpy.terminator import BaseTerminator, RunReport, hard_cap
+from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport, hard_cap
 from cmenpy.tracker import Tracker
 
 
@@ -116,6 +118,8 @@ class MainContextManager:
             the objective's evaluations. Default ``None``.
         callback: Called with each `EpochRecord`; a truthy return stops the
             run. Default ``None``.
+        alias: Model name, written to the history header.
+        history: Keeps the `EpochRecord` s of the run. Default ``None``.
 
     Attributes:
         epoch_it: The epoch iterator driving the run.
@@ -136,6 +140,8 @@ class MainContextManager:
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
+        alias: str = "",
+        history: History | None = None,
     ):
         """Wire the objective, buffer, generator, tracker and epoch iterator."""
         cap = None if terminator is None else hard_cap(terminator)
@@ -152,10 +158,13 @@ class MainContextManager:
         self.__k_buff = KernelBuffer(size, bounds, self.__target, sense)
         self.__generator = DefaultGenerator(seed=seed)
         self.__tracker = Tracker(self.__k_buff)
+        self.__history = history
         self.__monitor = RunMonitor(
-            terminator, callback, self.__target, self.__k_buff, sense
+            terminator, callback, self.__target, self.__k_buff, sense, history
         )
-        monitored = terminator is not None or callback is not None
+        monitored = (
+            terminator is not None or callback is not None or history is not None
+        )
         self.__epoch_it = EpochIteration(
             epochs,
             self.__tracker,
@@ -166,6 +175,19 @@ class MainContextManager:
         self.__bounds = bounds
         self.__sense = sense
         self.__report: RunReport | None = None
+        self.__meta: dict[str, typing.Any] = (
+            {}
+            if history is None
+            else header(
+                alias=alias,
+                seed=seed,
+                sense=sense,
+                lows=bounds.lows,
+                ups=bounds.ups,
+                epochs=epochs,
+                size=size,
+            )
+        )
 
     def context(self) -> Context:
         """Build the per-epoch `Context` view over the run's resources."""
@@ -180,8 +202,12 @@ class MainContextManager:
         )
 
     def start(self) -> None:
-        """Begin a run: clear the previous report and start the monitor."""
+        """Begin a run: clear the previous report, open the history and start the monitor."""
         self.__report = None
+
+        if self.__history is not None:
+            self.__history.start(self.__meta)
+
         self.__monitor.start()
 
     def stop(self, reason: str | None = None) -> None:
@@ -212,7 +238,11 @@ class MainContextManager:
 
     def finish(self) -> None:
         """Release what the run acquired; called even when the objective raised."""
-        self.__monitor.finish()
+        try:
+            self.__monitor.finish()
+        finally:
+            if self.__history is not None:
+                self.__history.close()
 
     def stop_on_budget(self, exc: BudgetExhausted) -> bool:
         """Turn a budget stop of this run into a clean stop.
@@ -236,6 +266,11 @@ class MainContextManager:
     def report(self) -> RunReport | None:
         """How the last run ended, or ``None`` if it has not ended cleanly."""
         return self.__report
+
+    @property
+    def history(self) -> list[EpochRecord]:
+        """The records of this run kept in RAM; empty without a history."""
+        return [] if self.__history is None else self.__history.records
 
     def result(self) -> tuple[float, NDArrayType]:
         """Return the best ``(fitness, solution)`` scored during the run.

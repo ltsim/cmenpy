@@ -8,6 +8,7 @@ from cmenpy.context import MainContextManager
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
+from cmenpy.history import HistorySpec
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
     build_context_manager,
@@ -25,7 +26,7 @@ from cmenpy.model.optimizer.functions.protocols import (
 )
 from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
-from cmenpy.terminator import BaseTerminator, RunReport
+from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -82,6 +83,14 @@ class FunctionOptimizerModel(BaseOptimizer):
 
         return self.__resource.report
 
+    @property
+    def history(self) -> list[EpochRecord]:
+        """Records of the last ``solve`` kept in RAM (empty without ``history=``)."""
+        if self.__resource is None:
+            return []
+
+        return self.__resource.history
+
     def define(self, func: AlgorithmFunction) -> "FunctionOptimizerModel":
         """Bind ``func`` as the run driver, building the solve closure.
 
@@ -104,6 +113,7 @@ class FunctionOptimizerModel(BaseOptimizer):
             *,
             terminator: BaseTerminator | None = None,
             callback: RunCallback | None = None,
+            history: HistorySpec = False,
         ) -> tuple[float, NDArrayType]:
             self.__resource = build_context_manager(
                 f,
@@ -117,6 +127,8 @@ class FunctionOptimizerModel(BaseOptimizer):
                 space,
                 terminator,
                 callback,
+                alias=self.__alias,
+                history=history,
             )
             resource = self.__resource
 
@@ -151,6 +163,7 @@ class FunctionOptimizerModel(BaseOptimizer):
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
+        history: HistorySpec = False,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -167,6 +180,10 @@ class FunctionOptimizerModel(BaseOptimizer):
                 A budget in it caps the evaluations exactly.
             callback: Called with each `EpochRecord`; a truthy return stops
                 the run.
+            history: Where the `EpochRecord` s go. ``True`` keeps them in
+                `model.history`; a path also writes ``.jsonl``, ``.csv`` or
+                ``.npz``; a `cm.history.History` controls retention. Default
+                ``False``, which records nothing.
 
         Returns:
             The best fitness and the best solution found (decoded when
@@ -188,6 +205,7 @@ class FunctionOptimizerModel(BaseOptimizer):
                 space=space,
                 terminator=terminator,
                 callback=callback,
+                history=history,
             )
 
         raise NotImplementedError()
