@@ -13,14 +13,12 @@ import cmenpy as cm
 @cm.declare(x=cm.Argument[int, (0, 3), 2])
 def my_algorithm(args, epoch, ctx):
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                   (pop.size, ctx.bounds.ndim))
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     for _ in epoch:                       # one epoch per iteration
-        pop.compute << np.clip(
+        pop.compute << ctx.bounds.clip(
             ~pop.extract
             + ctx.rng.uniform(-1, 1, (pop.size, ctx.bounds.ndim)) * args.x,
-            ctx.bounds.low, ctx.bounds.up,
         )
 ```
 

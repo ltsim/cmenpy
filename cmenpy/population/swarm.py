@@ -24,8 +24,7 @@ class PopulationSwarm(
         ::
 
             pop = cm.PopulationSwarm(ctx.buff)
-            pop.compute << ctx.rng.uniform(bounds.low, bounds.up,
-                                           (pop.size, bounds.ndim))
+            pop.compute << bounds.sample(ctx.rng, pop.size)
             best_rows = pop.X[pop.sort][:3]
     """
 

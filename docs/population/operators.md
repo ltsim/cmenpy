@@ -40,8 +40,7 @@ The block you write must broadcast into the selected rows' `(k, ndim)` shape.
 
 ```python
 # Initialize / perturb the whole active population.
-pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                               (pop.size, ctx.bounds.ndim))
+pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
 # Per-row: re-score row i after an in-place tweak.
 pop.compute[pop.best] << new_solution

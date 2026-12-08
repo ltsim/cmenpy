@@ -9,7 +9,7 @@ def gwo(args, epoch, ctx):
     buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
 
     pop = cm.PopulationSwarm(buff)
-    pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+    pop.compute << bounds.sample(rng, pop.size)
 
     X = np.full((pop.size, bounds.ndim), np.nan)
 
@@ -27,11 +27,7 @@ def gwo(args, epoch, ctx):
 
             X[i] = np.sum(D, axis=0) / len(b_pop)
 
-        n_pop.compute << np.clip(
-            X,
-            bounds.low,
-            bounds.up,
-        )
+        n_pop.compute << bounds.clip(X)
 
         mask = cm.is_best((n_pop.F, pop.F), ctx.sense)
         pop.assign[mask] << n_pop.access[mask]

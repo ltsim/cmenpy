@@ -5,7 +5,7 @@ Generational operators are whole-population kernels, GWO style:
 * ``tournament`` -> vectorized tournament selection for the mating pool.
 * ``crossover``  -> BLX-α over every child at once (``@cm.reduce``).
 * ``mutate``     -> Gaussian mutation + clip (``@cm.reduce``).
-* ``clip``       -> row clipping (``@cm.reduce``).
+* ``bounds.clip`` -> clipping to each dimension's interval.
 * ``adapt_sigma``-> 1/5 success-rule update of the mutation strength.
 
 Survival is an elitist ``(mu + lambda)`` step: the next generation keeps the best
@@ -38,7 +38,7 @@ class GeneticAlgorithm:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
         self.sigma = float(self.sigma0)
         self.window = int(self.window)
@@ -68,9 +68,9 @@ class GeneticAlgorithm:
         children = np.where((rng.random(n) < self.pc)[:, None], crossed, pick)
 
         z = rng.standard_normal((n, bounds.ndim))
-        mutated = self.mutate(children, z, self.sigma, bounds.low, bounds.up)
+        mutated = self.mutate(children, z, self.sigma, bounds.lows, bounds.ups)
         gene_mask = rng.random((n, bounds.ndim)) < self.pm
-        kept = np.where(gene_mask, mutated, self.clip(children, bounds.low, bounds.up))
+        kept = np.where(gene_mask, mutated, bounds.clip(children))
 
         n_pop.compute << kept
         F_off = n_pop.F[:n]
@@ -134,31 +134,16 @@ class GeneticAlgorithm:
         c: "Array[float, 'n']",
         z: "Array[float, 'n']",
         sigma: "Scalar[float]",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
+        low: "Array[float, 'n']",
+        up: "Array[float, 'n']",
         out: "Array[float, 'n']",
     ):
         for i in range(c.shape[0]):
             v = c[i] + sigma * z[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
-            out[i] = v
-
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            v = row[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
+            if v < low[i]:
+                v = low[i]
+            if v > up[i]:
+                v = up[i]
             out[i] = v
 
     @cm.vectorize

@@ -7,7 +7,7 @@ Success-history parameter adaptation plus Linear Population Size Reduction
 * ``pbest``           -> p-best donor index (``p`` shrinks linearly with time).
 * ``partners``        -> r1 in the population and r2 in population+archive.
 * ``mutate``          -> current-to-pbest/1 matrix (``@cm.precompile``).
-* ``crossover``/``clip`` -> binomial trial then row clipping.
+* ``crossover``       -> binomial trial, then ``bounds.clip`` per dimension.
 * ``lehmer_weighted`` -> weighted success-history mean for the memory.
 * ``archive_put``     -> vectorized archive append/replace.
 * ``shrink``          -> LPSR by deactivating the worst rows in bulk.
@@ -39,7 +39,7 @@ class LSHADE:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
         self.N_init = pop.size
         self.N_min = max(4, buff.size.min)
@@ -83,7 +83,7 @@ class LSHADE:
         # Evaluate the trials in a snapshot that shares the active mask.
         snap = buff.snapshot
         n_pop = cm.PopulationSwarm(snap)
-        n_pop.compute << self.clip(trials, bounds.low, bounds.up)
+        n_pop.compute << bounds.clip(trials)
 
         F_off = cm.cast(n_pop.F)[active]
         better = F_off < F_cur if ctx.sense == "min" else F_off > F_cur
@@ -186,21 +186,6 @@ class LSHADE:
         take = (randn < CR[:, None]) | (cols[None, :] == jrand[:, None])
 
         return np.where(take, v, x)
-
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            v = row[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
-            out[i] = v
 
     @cm.precompile
     def lehmer_weighted(

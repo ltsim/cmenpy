@@ -37,7 +37,7 @@ class SimulatedAnnealing:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
         self.window = int(self.window)
         self.T = np.full(pop.size, self.T0, dtype=float)
@@ -62,7 +62,7 @@ class SimulatedAnnealing:
         F_cur = pop.F[:n]
 
         Z = rng.standard_normal((n, bounds.ndim))
-        candidates = self.neighbor(X, Z, self.step, bounds.low, bounds.up)
+        candidates = self.neighbor(X, Z, self.step, bounds.lows, bounds.ups)
 
         n_pop.compute << candidates
         F_off = n_pop.F[:n]
@@ -100,16 +100,16 @@ class SimulatedAnnealing:
         row: "Array[float, 'n']",
         z: "Array[float, 'n']",
         step: "Scalar[float]",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
+        low: "Array[float, 'n']",
+        up: "Array[float, 'n']",
         out: "Array[float, 'n']",
     ):
         for i in range(row.shape[0]):
             v = row[i] + step * z[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
+            if v < low[i]:
+                v = low[i]
+            if v > up[i]:
+                v = up[i]
             out[i] = v
 
     @cm.precompile

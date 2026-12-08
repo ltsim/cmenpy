@@ -1,7 +1,8 @@
 # Reusing continuous optimizers
 
 An optimizer written for continuous problems, such as Particle Swarm (PSO) or
-Grey Wolf (GWO), can search discrete problems **without editing it**. It keeps
+Grey Wolf (GWO), can search discrete problems **without changing its search logic**; it only
+samples and clips with each variable's own limits. It keeps
 moving numbers between 0 and 1; the **space** turns them into solutions. You
 choose three things:
 
@@ -104,6 +105,5 @@ best tours, use the [iterated local search](travel.md).
 
 ## Limits
 
-- PSO and GWO take the limits of the **first** variable for all of them. With
-  `cm.integers`, give every variable the same limits and rescale inside the
-  objective if they differ.
+- PSO and GWO use the limits of each variable (`ctx.bounds.lows` and `ups`), so
+  `cm.integers` may give every variable its own limits.

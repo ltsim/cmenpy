@@ -90,7 +90,7 @@ def clip(x: "Scalar[float]", lo: "Scalar[float]", hi: "Scalar[float]") \
     return min(max(x, lo), hi)
 
 
-pop.compute << clip(~pop.extract, ctx.bounds.low, ctx.bounds.up)
+pop.compute << clip(~pop.extract, ctx.bounds.lows, ctx.bounds.ups)
 ```
 
 ### Affine scaling

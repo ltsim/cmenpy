@@ -18,15 +18,13 @@ class MyAlgorithm:
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
         self.w = np.zeros(ctx.bounds.ndim)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << np.clip(
+        pop.compute << ctx.bounds.clip(
             ~pop.extract + ctx.rng.uniform(-1, 1, (pop.size, ctx.bounds.ndim)),
-            ctx.bounds.low, ctx.bounds.up,
         )
 
 

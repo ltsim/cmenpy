@@ -22,7 +22,7 @@ class Context:
 
     Attributes:
         target: The wrapped objective (counts NFE, enforces any budget).
-        bounds: The search space (``low``, ``up``, ``ndim``).
+        bounds: The search space (``lows``, ``ups``, ``sample``, ``clip``).
         space: Decoder of a combinatorial space, or ``None``.
         buff: The buffer backing the population.
         rng: Seeded random generator.
@@ -57,7 +57,7 @@ class Context:
 
     @property
     def bounds(self) -> Bounds:
-        """The search space (``low``, ``up``, ``ndim``)."""
+        """The search space (``lows``, ``ups``, ``ndim``, ``sample``, ``clip``)."""
         return self.__bounds
 
     @property

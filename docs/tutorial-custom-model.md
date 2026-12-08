@@ -69,14 +69,13 @@ inserts **and scores** the solutions:
 ```python
 def initialize(self, ctx) -> None:
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(
-        ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-    )
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 ```
 
 - `ctx.buff` is the flat buffer backing the population.
-- `ctx.bounds.low` / `ctx.bounds.up` are the box bounds — convenient for
-  vectorized sampling.
+- `ctx.bounds.sample(ctx.rng, n)` draws `n` points, each dimension within its
+  own interval. `ctx.bounds.lows` and `ctx.bounds.ups` hold the per-dimension
+  limits (`low` / `up` are the first dimension only).
 - `pop.size` is the number of active individuals.
 
 After this line the whole parent population is randomly placed and evaluated.
@@ -99,11 +98,7 @@ def evolve(self, e, ctx) -> None:
     kids = parents[idx]                            # pick parents at random
 
     noise = ctx.rng.standard_normal(kids.shape)
-    mutated = np.clip(
-        kids + self.offspring * noise,
-        ctx.bounds.low,
-        ctx.bounds.up,
-    )
+    mutated = ctx.bounds.clip(kids + self.offspring * noise)
 ```
 
 We reuse the buffer's snapshot to score the offspring in isolation, without
@@ -157,14 +152,14 @@ class EvolutionStrategy:
         K: "Array[float, 2]",
         N: "Array[float, 2]",
         s: "Scalar[float]",
-        lo: "Scalar[float]",
-        hi: "Scalar[float]",
+        lo: "Array[float, 1]",
+        hi: "Array[float, 1]",
     ):
         out = np.empty_like(K)
         for i in range(K.shape[0]):
             for j in range(K.shape[1]):
                 v = K[i, j] + s * N[i, j]
-                out[i, j] = min(max(v, lo), hi)   # clip to bounds
+                out[i, j] = min(max(v, lo[j]), hi[j])   # clip to each bound
         return out
 ```
 
@@ -172,7 +167,7 @@ Then call it from `evolve` instead of the inline NumPy:
 
 ```python
     mutated = self.mutate(kids, noise, self.offspring,
-                          ctx.bounds.low, ctx.bounds.up)
+                          ctx.bounds.lows, ctx.bounds.ups)
 ```
 
 Because `mutate` is a method on a `@cm.template` class, it participates in the
@@ -223,21 +218,19 @@ class EvolutionStrategy:
         K: "Array[float, 2]",
         N: "Array[float, 2]",
         s: "Scalar[float]",
-        lo: "Scalar[float]",
-        hi: "Scalar[float]",
+        lo: "Array[float, 1]",
+        hi: "Array[float, 1]",
     ):
         out = np.empty_like(K)
         for i in range(K.shape[0]):
             for j in range(K.shape[1]):
                 v = K[i, j] + s * N[i, j]
-                out[i, j] = min(max(v, lo), hi)
+                out[i, j] = min(max(v, lo[j]), hi[j])
         return out
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(
-            ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-        )
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
@@ -250,7 +243,7 @@ class EvolutionStrategy:
         noise = ctx.rng.standard_normal(kids.shape)
 
         mutated = self.mutate(
-            kids, noise, self.offspring, ctx.bounds.low, ctx.bounds.up
+            kids, noise, self.offspring, ctx.bounds.lows, ctx.bounds.ups
         )
 
         n_pop = cm.PopulationSwarm(ctx.buff.snapshot)

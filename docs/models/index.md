@@ -46,11 +46,9 @@ The same algorithm in both styles:
 @cm.declare(x=cm.Argument[int, (0, 3), 2])
 def random_search(args, epoch, ctx):
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                   (pop.size, ctx.bounds.ndim))
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
     for _ in epoch:
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
 
 @cm.template
@@ -59,13 +57,11 @@ class RandomSearch:
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 ```
 
 ## Lifecycle
@@ -138,12 +134,11 @@ Every hook receives a read-only `Context`:
 
 :::{note} Per-dimension bounds
 
-`bounds.low` / `bounds.up` are the **first dimension's** scalars. For
-unequal per-dimension intervals pass the arrays straight to the sampler
-(e.g. an opfunu objective's `f.lb` / `f.ub` — see
-[Test functions](../benchmarks.md)). `Bounds.lows`, `ups`, `sample()` and
-`clip()` helpers land in 2026b2
-([#37](https://github.com/ltsim/cmenpy/issues/37)).
+`bounds.low` / `bounds.up` are the **first dimension's** scalars only. For
+unequal per-dimension intervals use `bounds.sample(rng, n)` to draw points and
+`bounds.clip(x)` to clip them, or `bounds.lows` / `bounds.ups` for the
+per-dimension arrays (see [Test functions](../benchmarks.md) for opfunu
+objectives' `f.lb` / `f.ub`).
 :::
 
 ## Where to go next

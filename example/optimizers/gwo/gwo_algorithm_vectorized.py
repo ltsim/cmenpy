@@ -26,7 +26,7 @@ class GreyWolfOptimizer:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
@@ -48,7 +48,7 @@ class GreyWolfOptimizer:
         # Position update, parallel over the whole population.
         X = self.hunt(X_pop, leaders, A, C)
 
-        n_pop.compute << self.clip(X, bounds.low, bounds.up)
+        n_pop.compute << bounds.clip(X)
 
         mask = cm.is_best((n_pop.F, pop.F), ctx.sense)
         pop.assign[mask] << n_pop.access[mask]
@@ -80,16 +80,6 @@ class GreyWolfOptimizer:
             out[i] = acc / leaders.shape[0]
 
         return out
-
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            out[i] = min(max(row[i], low), up)
 
 
 if __name__ == "__main__":

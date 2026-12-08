@@ -30,7 +30,8 @@ Targeted at **2026b2** (tracked in the
 - Documentation section "Problems": when a metaheuristic fits, and how to
   model travel, scheduling, assignment and subset problems.
 - `example/combinatorial/reuse_spaces.py` and `reuse_demo.py`: run the PSO
-  and GWO examples, unchanged, on discrete problems.
+  and GWO examples, which now sample and clip with per-dimension bounds, on
+  discrete problems.
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from
@@ -41,6 +42,10 @@ Targeted at **2026b2** (tracked in the
 - `example/engineering_demo.py`: a constrained engineering problem solved
   with `enoppy-core`.
 - Roadmap documentation page.
+- `Bounds.lows`, `Bounds.ups`, `Bounds.sample(rng, size)` and `Bounds.clip(x)`
+  work per dimension, so unequal intervals are respected. The examples and
+  docs use them instead of `rng.uniform(bounds.low, bounds.up, ...)`; issue
+  [#37](https://github.com/ltsim/cmenpy/issues/37).
 
 ### Changed
 

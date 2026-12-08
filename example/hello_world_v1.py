@@ -10,7 +10,7 @@ def my_algorithm(args, epoch, ctx):
 
     pop = cm.PopulationSwarm(buff)
 
-    pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+    pop.compute << bounds.sample(rng, pop.size)
     b_pop = pop.F[pop.best]
 
     for _ in epoch:

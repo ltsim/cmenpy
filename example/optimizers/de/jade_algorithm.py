@@ -8,7 +8,7 @@ The generation is decomposed into whole-population parts, GWO style:
 * ``partners``      -> r1 from the population and r2 from population+archive.
 * ``mutate``        -> current-to-pbest/1 donor matrix (``@cm.precompile``).
 * ``crossover``     -> binomial trial (``@cm.precompile``).
-* ``clip``          -> row clipping (``@cm.reduce``).
+* ``bounds.clip``   -> clipping to each dimension's interval.
 * ``archive_put``   -> vectorized archive append/replace.
 * ``lehmer``        -> success-history mean used to adapt ``mu_F``/``mu_CR``.
 
@@ -35,7 +35,7 @@ class JADE:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
         self.mu_F = 0.5
         self.mu_CR = 0.5
@@ -65,7 +65,7 @@ class JADE:
         randn = rng.random((n, bounds.ndim))
         trials = self.crossover(X, donors, CR_new, jrand, randn)
 
-        n_pop.compute << self.clip(trials, bounds.low, bounds.up)
+        n_pop.compute << bounds.clip(trials)
 
         improved = cm.is_best((n_pop.F, pop.F), ctx.sense)
         if len(improved):
@@ -151,21 +151,6 @@ class JADE:
         take = (randn < CR[:, None]) | (cols[None, :] == jrand[:, None])
 
         return np.where(take, v, x)
-
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            v = row[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
-            out[i] = v
 
     @cm.precompile
     def lehmer(sf: "Array[float, 1]"):

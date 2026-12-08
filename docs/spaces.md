@@ -65,8 +65,9 @@ Rows in the population are always floats. The `mode` decides what they hold.
   moves such as 2-opt or bit flips act on the solution directly. Invalid rows
   are repaired before they are scored, and the repaired row is stored.
 
-`ctx.bounds.low` and `up` describe the first variable only. If your integer
-variables have different limits, sample with `ctx.space.generate`.
+`ctx.bounds.lows` and `ups` hold the limits of every stored variable, and
+`ctx.bounds.sample` and `clip` respect them. `ctx.bounds.low` and `up` describe
+the first variable only.
 
 ## In the model
 
