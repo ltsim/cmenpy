@@ -11,6 +11,7 @@ from cmenpy.hints.option import SenseType
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
     build_context_manager,
+    run_monitored,
     split_seed,
 )
 from cmenpy.model.optimizer.functions.params import (
@@ -22,7 +23,9 @@ from cmenpy.model.optimizer.functions.protocols import (
     AlgorithmFunction,
     CallableFunction,
 )
+from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
+from cmenpy.terminator import BaseTerminator, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -71,6 +74,14 @@ class FunctionOptimizerModel(BaseOptimizer):
 
         return self.__resource.tracker.history
 
+    @property
+    def report(self) -> RunReport | None:
+        """How the last ``solve`` ended, or ``None`` before the first run."""
+        if self.__resource is None:
+            return None
+
+        return self.__resource.report
+
     def define(self, func: AlgorithmFunction) -> "FunctionOptimizerModel":
         """Bind ``func`` as the run driver, building the solve closure.
 
@@ -90,6 +101,9 @@ class FunctionOptimizerModel(BaseOptimizer):
             pop_range: tuple[int, int] | None = None,
             sense: SenseType = "min",
             space: BaseDecoder | None = None,
+            *,
+            terminator: BaseTerminator | None = None,
+            callback: RunCallback | None = None,
         ) -> tuple[float, NDArrayType]:
             self.__resource = build_context_manager(
                 f,
@@ -101,18 +115,22 @@ class FunctionOptimizerModel(BaseOptimizer):
                 self.__debug,
                 sense,
                 space,
+                terminator,
+                callback,
             )
+            resource = self.__resource
 
             # Each run reads fresh copies of the declared defaults.
             self.__arguments._defaults.clear()
 
-            func(
-                args=self.__arguments,
-                epoch=self.__resource.epoch_it,
-                ctx=self.__resource.context(),
-            )
+            def body() -> None:
+                func(
+                    args=self.__arguments,
+                    epoch=resource.epoch_it,
+                    ctx=resource.context(),
+                )
 
-            return self.__resource.result()
+            return run_monitored(resource, body)
 
         self.__func = func
         self.__alias = func.__name__
@@ -131,6 +149,8 @@ class FunctionOptimizerModel(BaseOptimizer):
         sense: SenseType = "min",
         *,
         space: BaseDecoder | None = None,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -143,6 +163,10 @@ class FunctionOptimizerModel(BaseOptimizer):
             debug: Record per-epoch history.
             sense: ``"min"`` (default) or ``"max"``.
             space: Decoder of a combinatorial space, instead of ``bounds``.
+            terminator: Stops the run early, e.g. ``cm.MaxEvaluation(nfe=...)``.
+                A budget in it caps the evaluations exactly.
+            callback: Called with each `EpochRecord`; a truthy return stops
+                the run.
 
         Returns:
             The best fitness and the best solution found (decoded when
@@ -162,6 +186,8 @@ class FunctionOptimizerModel(BaseOptimizer):
                 pop_range=pop_range,
                 sense=sense,
                 space=space,
+                terminator=terminator,
+                callback=callback,
             )
 
         raise NotImplementedError()

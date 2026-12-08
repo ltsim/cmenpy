@@ -51,15 +51,10 @@ except MaxNumberOfCalls:
     ...   # budget exhausted mid-run
 ```
 
-:::{admonition} Planned for 2026b2
-:class: info
-
-Composable terminators — issue
-[#33](https://github.com/ltsim/cmenpy/issues/33) — will add a first-class
-`solve(..., terminator=cm.MaxEvaluation(nfe=...))` alongside time-,
-patience- and target-based criteria. The pre-wrapped `TargetFunction`
-stays the low-level equivalent.
-:::
+To stop a run at a budget without an exception, pass
+`terminator=cm.MaxEvaluation(nfe=...)` to `solve` instead; see
+[Stopping a run](../runs.md). The pre-wrapped `TargetFunction` stays the
+low-level equivalent.
 
 ## When the exception fires
 

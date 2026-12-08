@@ -9,7 +9,9 @@ from cmenpy.epoch import EpochIteration
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.model.optimizer.functions import FunctionParamsArguments
+from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
+from cmenpy.terminator import BaseTerminator
 
 
 class AlgorithmFunction(typing.Protocol):
@@ -38,5 +40,8 @@ class CallableFunction(typing.Protocol):
         pop_range: tuple[int, int] | None = None,
         sense: SenseType = "min",
         space: BaseDecoder | None = None,
+        *,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``."""

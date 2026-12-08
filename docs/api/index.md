@@ -27,6 +27,8 @@ their annotations, and class initializers are merged into the class entry.
 | `precompile`, `vectorize`, `reduce` | decorators | [Functions](functions.md#kernel-decorators) |
 | `jit` | decorator (deprecated) | [Functions](functions.md#kernel-decorators) |
 | `kernels`, `prepare` | introspection | [Functions](functions.md#introspection) |
+| `BaseTerminator`, `MaxEvaluation`, `Terminator`, `MaxEpoch`, `MaxTime`, `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`, `UserInterrupt` | terminators | [Classes](classes.md#run-control) |
+| `EpochRecord`, `RunReport` | run records | [Classes](classes.md#run-control) |
 | `declare`, `template` | model decorators | [Functions](functions.md#declaration-decorators) |
 | `module` | Operator Module decorator | [Functions](functions.md#declaration-decorators) |
 | `vectorized_target` | decorator | [Functions](functions.md#declaration-decorators) |

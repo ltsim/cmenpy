@@ -1,5 +1,7 @@
 """Per-epoch run context (`Context`) and its owner (`MainContextManager`)."""
 
+import math
+
 import numpy as np
 
 from cmenpy.bounds import Bounds
@@ -9,7 +11,9 @@ from cmenpy.generator import DefaultGenerator
 from cmenpy.hints import NDArrayType
 from cmenpy.hints.option import SenseType
 from cmenpy.kernel import KernelBuffer, KernelSize
-from cmenpy.target import Target, TargetFunction
+from cmenpy.monitor import RunCallback, RunMonitor
+from cmenpy.target import BudgetExhausted, Target, TargetFunction
+from cmenpy.terminator import BaseTerminator, RunReport, hard_cap
 from cmenpy.tracker import Tracker
 
 
@@ -108,11 +112,16 @@ class MainContextManager:
         sense: ``"min"`` (default) or ``"max"``.
         space: Decoder of a combinatorial space; ``bounds`` are then its
             row limits.
+        terminator: Stopping criterion of the run. A budget it implies caps
+            the objective's evaluations. Default ``None``.
+        callback: Called with each `EpochRecord`; a truthy return stops the
+            run. Default ``None``.
 
     Attributes:
         epoch_it: The epoch iterator driving the run.
         buffer: The population buffer.
         tracker: The per-epoch history recorder.
+        target: The objective wrapper; spends the run's budget.
     """
 
     def __init__(
@@ -125,16 +134,38 @@ class MainContextManager:
         debug: bool = False,
         sense: SenseType = "min",
         space: BaseDecoder | None = None,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
     ):
         """Wire the objective, buffer, generator, tracker and epoch iterator."""
+        cap = None if terminator is None else hard_cap(terminator)
+
         self.__space = space
-        self.__target = TargetFunction(f, bounds, sense=sense, space=space)
+        self.__target = TargetFunction(
+            f,
+            bounds,
+            max_nfe=None if cap is None else cap[0],
+            sense=sense,
+            space=space,
+        )
+        self.__budget_reason = None if cap is None else repr(cap[1])
         self.__k_buff = KernelBuffer(size, bounds, self.__target, sense)
         self.__generator = DefaultGenerator(seed=seed)
         self.__tracker = Tracker(self.__k_buff)
-        self.__epoch_it = EpochIteration(epochs, self.__tracker, self.__target, debug)
+        self.__monitor = RunMonitor(
+            terminator, callback, self.__target, self.__k_buff, sense
+        )
+        monitored = terminator is not None or callback is not None
+        self.__epoch_it = EpochIteration(
+            epochs,
+            self.__tracker,
+            self.__target,
+            debug,
+            self.__monitor if monitored else None,
+        )
         self.__bounds = bounds
         self.__sense = sense
+        self.__report: RunReport | None = None
 
     def context(self) -> Context:
         """Build the per-epoch `Context` view over the run's resources."""
@@ -147,6 +178,64 @@ class MainContextManager:
             epoch_it=self.__epoch_it,
             space=self.__space,
         )
+
+    def start(self) -> None:
+        """Begin a run: clear the previous report and start the monitor."""
+        self.__report = None
+        self.__monitor.start()
+
+    def stop(self, reason: str | None = None) -> None:
+        """End the run and build its `RunReport`.
+
+        Args:
+            reason: Why the run ended, for a budget stop. ``None`` takes the
+                monitor's reason, or ``"epochs"``/``"returned"`` when the
+                epochs ran out or the loop was left early.
+        """
+        if reason is None:
+            reason = self.__monitor.reason
+
+        if reason is None:
+            done = self.__epoch_it.completed == self.__epoch_it.max
+            reason = "epochs" if done else "returned"
+
+        found = self.__target.best
+        best = math.nan if found is None else found[0]
+
+        self.__report = RunReport(
+            reason=reason,
+            epochs=self.__epoch_it.completed,
+            nfe=self.__target.nfe,
+            elapsed=self.__monitor.elapsed,
+            best=best,
+        )
+
+    def finish(self) -> None:
+        """Release what the run acquired; called even when the objective raised."""
+        self.__monitor.finish()
+
+    def stop_on_budget(self, exc: BudgetExhausted) -> bool:
+        """Turn a budget stop of this run into a clean stop.
+
+        Args:
+            exc: The budget exception raised during the run.
+
+        Returns:
+            ``True`` when the budget is this run's own and the run stopped
+            cleanly, ``False`` when the caller must re-raise ``exc``.
+        """
+        if exc.target is not self.__target:
+            return False
+
+        self.__monitor.last(*self.__epoch_it.unfinished())
+        self.stop(self.__budget_reason)
+
+        return True
+
+    @property
+    def report(self) -> RunReport | None:
+        """How the last run ended, or ``None`` if it has not ended cleanly."""
+        return self.__report
 
     def result(self) -> tuple[float, NDArrayType]:
         """Return the best ``(fitness, solution)`` scored during the run.

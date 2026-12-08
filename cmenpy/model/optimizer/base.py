@@ -10,7 +10,9 @@ from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import NDArrayType, ScalarType
 from cmenpy.hints.option import SenseType
 from cmenpy.kernel import KernelSize
-from cmenpy.target import Target
+from cmenpy.monitor import RunCallback
+from cmenpy.target import BudgetExhausted, Target
+from cmenpy.terminator import BaseTerminator, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -33,6 +35,8 @@ class BaseOptimizer(abc.ABC):
         sense: SenseType = "min",
         *,
         space: BaseDecoder | None = None,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
@@ -53,6 +57,43 @@ class BaseOptimizer(abc.ABC):
     @abc.abstractmethod
     def tracker(self) -> list[EpochHistory]:
         """Per-epoch history (empty before the first ``solve``)."""
+
+    @property
+    @abc.abstractmethod
+    def report(self) -> RunReport | None:
+        """How the last ``solve`` ended, or ``None`` before the first run."""
+
+
+def run_monitored(
+    resource: MainContextManager, body: typing.Callable[[], None]
+) -> tuple[float, NDArrayType]:
+    """Run ``body`` as one monitored run and return its best ``(fitness, solution)``.
+
+    ``body`` covers initialization and the epochs. A `BudgetExhausted` raised
+    by the run's own budget ends the run cleanly; one raised by a budget the
+    caller wrapped around the objective propagates. The terminator is finished
+    even when the objective raises.
+
+    Args:
+        resource: The run's `MainContextManager`.
+        body: Runs the model's initialization and epoch loop.
+
+    Returns:
+        The best fitness and the best solution found.
+    """
+    resource.start()
+
+    try:
+        body()
+    except BudgetExhausted as exc:
+        if not resource.stop_on_budget(exc):
+            raise
+    else:
+        resource.stop()
+    finally:
+        resource.finish()
+
+    return resource.result()
 
 
 def split_seed(
@@ -90,10 +131,6 @@ def split_seed(
     return args[0], args[1:]
 
 
-# REVIEW(cmenlab): no public way to drive or hook the loop. This helper plus
-# model_class() works but is internal -> add solve(..., callback=fn) called from
-# EpochIteration, which covers both styles, passing epoch, nfe and best; a true return
-# stops the run.
 def build_context_manager(
     f: Target,
     bounds: Bounds | SequenceStructure[ScalarType] | None,
@@ -104,6 +141,8 @@ def build_context_manager(
     debug: bool,
     sense: SenseType,
     space: BaseDecoder | None = None,
+    terminator: BaseTerminator | None = None,
+    callback: RunCallback | None = None,
 ) -> MainContextManager:
     """Validate the arguments of ``solve`` and build a `MainContextManager`.
 
@@ -117,6 +156,8 @@ def build_context_manager(
         debug: Record per-epoch history.
         sense: ``"min"`` (default) or ``"max"``.
         space: Decoder of a combinatorial space, instead of ``bounds``.
+        terminator: Stopping criterion of the run.
+        callback: Called with each epoch record; a truthy return stops the run.
 
     Returns:
         The wired per-run resource holder.
@@ -153,5 +194,14 @@ def build_context_manager(
     size = KernelSize(pop_size, min_size=min_pop, max_size=max_pop)
 
     return MainContextManager(
-        f, create_bounds(bounds), epochs, size, seed, debug, sense, space
+        f,
+        create_bounds(bounds),
+        epochs,
+        size,
+        seed,
+        debug,
+        sense,
+        space,
+        terminator,
+        callback,
     )

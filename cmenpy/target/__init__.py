@@ -17,6 +17,19 @@ class MaxNumberOfCalls(Exception):
     """Raised when a target's evaluation budget (``max_nfe``) is exceeded."""
 
 
+class BudgetExhausted(MaxNumberOfCalls):
+    """A budget ran out; ``target`` names the `TargetFunction` that spent it.
+
+    A run compares ``target`` with its own wrapper to tell its terminator's
+    budget apart from a budget the caller wrapped around the objective.
+    """
+
+    def __init__(self, target: "TargetFunction") -> None:
+        """Record the exhausted ``target`` and the usual message."""
+        super().__init__("Max number of function calls exceeded.")
+        self.target = target
+
+
 class VectorizedTarget:
     """A target that maps a whole ``(pop, ndim)`` matrix to a ``(pop,)`` vector.
 
@@ -146,13 +159,9 @@ class TargetFunction:
 
         self.__offer(rows[i], values[i])
 
-    # REVIEW(cmenlab): no max_fe/max_time/early stop is reachable from solve(), and
-    # MaxNumberOfCalls escapes it, so the run's result is lost. A vectorized block that
-    # overshoots is also rejected whole, leaving budget unused -> add terminators
-    # (roadmap #33) that score only the rows that fit, then stop cleanly.
     def __spend(self, calls: int) -> None:
         if self.__nfe + calls > self.__max_nfe:
-            raise MaxNumberOfCalls("Max number of function calls exceeded.")
+            raise BudgetExhausted(self)
 
         self.__nfe += calls
 
@@ -263,6 +272,11 @@ class TargetFunction:
     def max(self) -> float | int:
         """The budget (``inf`` when unlimited)."""
         return self.__max_nfe
+
+    @property
+    def remaining(self) -> float | int:
+        """Evaluations left in the budget (``inf`` when unlimited)."""
+        return self.__max_nfe - self.__nfe
 
     @property
     def bounds(self) -> Bounds:

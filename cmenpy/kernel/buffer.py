@@ -12,7 +12,7 @@ from cmenpy.kernel.index import BufferIndex
 from cmenpy.kernel.low import init_buffer
 from cmenpy.kernel.mask import KernelMask
 from cmenpy.kernel.size import KernelSize
-from cmenpy.target import TargetFunction
+from cmenpy.target import BudgetExhausted, TargetFunction
 
 #: Everything `KernelBuffer.apply` accepts as a row selector: one row
 #: (`int`/`np.intp`, as returned by ``pop.best``), several rows (slice, index
@@ -122,7 +122,10 @@ class KernelBuffer:
 
         Each row ends up either fully updated or untouched. If the objective
         raises, a vectorized block is left as it was, while a row-by-row
-        evaluation keeps the rows it had already scored.
+        evaluation keeps the rows it had already scored. When a budget runs
+        out part-way through a vectorized block, the rows that still fit are
+        scored and written, the rest are left untouched, and `BudgetExhausted`
+        is raised.
 
         In a combinatorial space the rows are repaired by the space's
         ``correct`` once, here, and the repaired rows are what gets stored and
@@ -160,9 +163,18 @@ class KernelBuffer:
         selected = self.__target.correct(selected)
 
         if self.__target.vectorized:
-            scores = self.__target.evaluate_matrix(selected.copy(), corrected=True)
-            self.__buffer[indices, 0] = scores
-            self.__buffer[indices, 1:] = selected
+            # Only the rows the remaining budget can pay for are scored; the rest
+            # are left untouched and the budget stop is raised after writing.
+            fits = min(len(selected), self.__target.remaining)
+
+            if fits:
+                head = selected[:fits]
+                scores = self.__target.evaluate_matrix(head.copy(), corrected=True)
+                self.__buffer[indices[:fits], 0] = scores
+                self.__buffer[indices[:fits], 1:] = head
+
+            if fits < len(selected):
+                raise BudgetExhausted(self.__target)
 
             return
 

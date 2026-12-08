@@ -17,6 +17,15 @@ Targeted at **2026b2** (tracked in the
 
 ### Added
 
+- Stopping runs: `solve(..., terminator=...)` takes composable terminators
+  (`cm.MaxEvaluation`, also as `cm.Terminator`, `MaxEpoch`, `MaxTime`,
+  `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`,
+  `UserInterrupt`) combined with `|` and `&`. A budget stops at exactly
+  `nfe` evaluations, scoring the rows that still fit. `solve(...,
+  callback=...)` receives an `EpochRecord` per epoch and can stop the run.
+  `model.report` returns a `RunReport`. Both model styles. Issue
+  [#33](https://github.com/ltsim/cmenpy/issues/33); see
+  [Stopping a run](https://ltsim.github.io/cmenpy/runs/).
 - Combinatorial search spaces: `cm.permutations`, `cm.binaries` and
   `cm.integers`, passed as `solve(space=...)` in both model styles and exposed
   as `ctx.space`. Each works on continuous rows (`mode="keys"`) or on the

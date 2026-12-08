@@ -21,6 +21,66 @@ themselves are described in [Modules](modules.md).
    :members:
 ```
 
+## Run control
+
+Terminators decide when a run stops; `RunReport` says how it ended. See
+[Stopping a run](../runs.md).
+
+```{eval-rst}
+.. autoclass:: cmenpy.BaseTerminator
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.MaxEvaluation
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.MaxEpoch
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.MaxTime
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.MaxPatience
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.EpochStagnation
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.TargetFitness
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.SpreadFitness
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.UserInterrupt
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.EpochRecord
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: cmenpy.RunReport
+   :members:
+```
+
 ## Field markers
 
 ```{eval-rst}

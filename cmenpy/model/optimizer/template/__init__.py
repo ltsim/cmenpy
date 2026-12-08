@@ -11,10 +11,13 @@ from cmenpy.hints.option import SenseType
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
     build_context_manager,
+    run_monitored,
     split_seed,
 )
 from cmenpy.model.optimizer.template.protocols import ModelProtocol
+from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
+from cmenpy.terminator import BaseTerminator, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -63,6 +66,14 @@ class TemplateOptimizerModel(BaseOptimizer):
         return self.__resource.tracker.history
 
     @property
+    def report(self) -> RunReport | None:
+        """How the last ``solve`` ended, or ``None`` before the first run."""
+        if self.__resource is None:
+            return None
+
+        return self.__resource.report
+
+    @property
     def compile_options(self) -> dict[str, bool]:
         """Compile options (``numba``/``parallel``/``fastmath``/``cache``)."""
         return dict(getattr(self.__model, "_compile_options", {}))
@@ -90,6 +101,8 @@ class TemplateOptimizerModel(BaseOptimizer):
         prepare: bool = False,
         *,
         space: BaseDecoder | None = None,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
     ) -> tuple[float, NDArrayType]:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -105,6 +118,10 @@ class TemplateOptimizerModel(BaseOptimizer):
             sense: ``"min"`` (default) or ``"max"``.
             prepare: Force compilation of the class's kernels before running.
             space: Decoder of a combinatorial space, instead of ``bounds``.
+            terminator: Stops the run early, e.g. ``cm.MaxEvaluation(nfe=...)``.
+                A budget in it caps the evaluations exactly.
+            callback: Called with each `EpochRecord`; a truthy return stops
+                the run.
 
         Returns:
             The best fitness and the best solution found (decoded when
@@ -119,17 +136,30 @@ class TemplateOptimizerModel(BaseOptimizer):
         if prepare:
             self.prepare()
 
-        self.__resource = build_context_manager(
-            f, bounds, epochs, pop_size, pop_range, self.__seed, debug, sense, space
+        resource = build_context_manager(
+            f,
+            bounds,
+            epochs,
+            pop_size,
+            pop_range,
+            self.__seed,
+            debug,
+            sense,
+            space,
+            terminator,
+            callback,
         )
+        self.__resource = resource
+        model = self.__model
 
-        if hasattr(self.__model, "initialize"):
-            self.__model.initialize(ctx=self.__resource.context())
+        def body() -> None:
+            if hasattr(model, "initialize"):
+                model.initialize(ctx=resource.context())
 
-        for e in self.__resource.epoch_it:
-            self.__model.evolve(e=e, ctx=self.__resource.context())
+            for e in resource.epoch_it:
+                model.evolve(e=e, ctx=resource.context())
 
-        return self.__resource.result()
+        return run_monitored(resource, body)
 
     def __call__(
         self, *args: typing.Any, seed: int | None = None, **kwargs: typing.Any
