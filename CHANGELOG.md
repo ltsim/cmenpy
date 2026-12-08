@@ -29,6 +29,8 @@ Targeted at **2026b2** (tracked in the
   [tsp-core](https://github.com/ltsim/tsp-core).
 - Documentation section "Problems": when a metaheuristic fits, and how to
   model travel, scheduling, assignment and subset problems.
+- `example/combinatorial/reuse_spaces.py` and `reuse_demo.py`: run the PSO
+  and GWO examples, unchanged, on discrete problems.
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from

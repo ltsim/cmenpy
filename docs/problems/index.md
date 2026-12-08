@@ -55,7 +55,8 @@ name of the algorithm.
 
 Use `mode="native"` when you write moves for the problem. Use `mode="keys"` to
 try an optimizer made for continuous problems; see
-[Combinatorial problems](../spaces.md) for how both work.
+[Combinatorial problems](../spaces.md) for how both work, and
+[Reusing continuous optimizers](reuse.md) for PSO and GWO.
 
 ## Compare fairly
 
@@ -73,4 +74,5 @@ try an optimizer made for continuous problems; see
 travel
 permutations
 combinations
+reuse
 :::

@@ -37,6 +37,8 @@ too.
 | `knapsack.py` | 0/1 knapsack with a repairing space, checked against the optimum |
 | `local_search.py` | parallel 2-opt + Or-opt inside an iterated local search |
 | `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
+| `reuse_spaces.py` | spaces that adapt [continuous optimizers](problems/reuse.md) to discrete problems |
+| `reuse_demo.py` | the PSO and GWO examples, unchanged, on five problem types (needs Numba and the benchmark extra) |
 
 ## Optimizers
 

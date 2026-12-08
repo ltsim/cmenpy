@@ -41,6 +41,9 @@ our runs, from 100 cities up this did far worse than a greedy rule.
 Equal keys are also ordered by city number. Optimizers that clip to the bounds
 produce many equal keys, so tours drift towards the order of the input file.
 
+To run an existing optimizer on tours anyway, see
+[Reusing continuous optimizers](reuse.md).
+
 ## Measured results
 
 Percent above the known optimum on TSPLIB instances (lower is better). Averages
