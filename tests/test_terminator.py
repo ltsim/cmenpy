@@ -607,5 +607,5 @@ def test_scoring_after_a_stopped_loop_adds_no_record() -> None:
     )
 
     assert [record.epoch for record in records] == [-1, 0]
-    assert [record.epoch for record in model.history] == [-1, 0]
+    assert model.history.data["epoch"].tolist() == [-1, 0]
     assert (model.report.reason, model.report.nfe) == ("MaxEpoch(limit=1)", 10)

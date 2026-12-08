@@ -283,6 +283,9 @@ class ParetoArchive:
         self._F: NDArray[np.float64] = np.empty((0, m), dtype=np.float64)
         self._X: NDArray[np.float64] = np.empty((0, ndim), dtype=np.float64)
         self._changes = 0
+        # Positions of the rows that entered in the last `offer` of two or more
+        # rows; only meaningful right after one that raised `changes`.
+        self._entered: NDArray[np.intp] = np.empty(0, dtype=np.intp)
 
     @property
     def F(self) -> NDArray[np.float64]:
@@ -350,7 +353,9 @@ class ParetoArchive:
         if self._capacity is not None:
             survivors = _thin(all_F * self._signs, survivors, self._capacity)
 
-        inserted = int(np.count_nonzero(survivors >= old))
+        entered = survivors[survivors >= old] - old
+        self._entered = np.flatnonzero(keep)[entered]
+        inserted = len(entered)
         self._F = all_F[survivors]
         self._X = all_X[survivors]
         self._changes += inserted

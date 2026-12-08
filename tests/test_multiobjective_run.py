@@ -268,6 +268,10 @@ def test_single_objective_ranking_raises(style, kind):
     assert len(checked) == 6
 
 
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @pytest.mark.parametrize("style", STYLES)
 def test_debug_tracker_records_no_best_row(style):
     model = build(style)
@@ -358,7 +362,7 @@ def test_stagnation_fires_when_the_archive_stands_still(style, kind):
     )
 
     assert (model.report.epochs, model.report.reason) == (3, repr(limit))
-    assert [r.stall for r in model.history] == [0, 1, 2, 3]
+    assert model.history.data["stall"].tolist() == [0, 1, 2, 3]
 
 
 def trade_off():
@@ -386,7 +390,7 @@ def test_stagnation_does_not_fire_while_the_archive_changes(style):
     )
 
     assert (model.report.epochs, model.report.reason) == (8, "epochs")
-    assert {r.stall for r in model.history} == {0}
+    assert set(model.history.data["stall"].tolist()) == {0}
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -447,31 +451,22 @@ def test_history_and_callback_records_have_no_fitness_statistics(style, kind):
         history=True,
     )
 
-    for records in (seen, model.history):
-        assert [r.epoch for r in records] == [-1, 0, 1, 2]
-        assert [r.nfe for r in records] == [6, 12, 18, 24]
-        assert all(np.isnan([r.best, r.mean, r.std]).all() for r in records)
-        assert {r.pop_size for r in records} == {POP}
+    assert [r.epoch for r in seen] == [-1, 0, 1, 2]
+    assert [r.nfe for r in seen] == [6, 12, 18, 24]
+    assert all(np.isnan([r.best, r.mean, r.std]).all() for r in seen)
+    assert {r.pop_size for r in seen} == {POP}
 
-
-@pytest.mark.parametrize("suffix", [".jsonl", ".npz"])
-def test_history_file_round_trip(tmp_path, suffix):
-    path = tmp_path / f"run{suffix}"
-
-    run(build("declare"), two, epochs=2, history=path)
-
-    saved = cm.history.load(path)
-    assert saved.meta["sense"] == ["min", "min"]
-    assert saved.column("nfe").tolist() == [6, 12, 18]
-    assert np.isnan(saved.column("best")).all()
+    data = model.history.data
+    assert data["epoch"].tolist() == [-1, 0, 1, 2]
+    assert data["nfe"].tolist() == [6, 12, 18, 24]
+    assert data["pop_size"].tolist() == [POP] * 4
 
 
 def test_history_snapshots_split_objectives_from_solutions():
-    history = cm.history.History(snapshots=True)
+    saved = cm.Tracker(snapshots=True)
 
-    run(build("declare"), two, epochs=2, history=history)
+    run(build("declare"), two, epochs=2, history=saved)
 
-    saved = history.run
     assert [F.shape for F in saved.F] == [(POP, 2)] * 3
     assert [X.shape for X in saved.X] == [(POP, NDIM)] * 3
     np.testing.assert_allclose(saved.F[-1], two(saved.X[-1]))
@@ -506,7 +501,7 @@ def test_scalar_run_is_unchanged(style, kind):
     assert isinstance(fitness, float) and x.shape == (NDIM,)
     assert fitness == min(sphere(row) for row in counted.rows)
     assert len(counted.rows) == model.report.nfe == POP * 5
-    assert model.history[-1].best == model.report.best == fitness
+    assert model.history.data["best"][-1] == model.report.best == fitness
 
 
 @pytest.mark.parametrize("kind", KINDS)

@@ -295,7 +295,7 @@ def bind_fields(
     args: tuple[typing.Any, ...],
     kwargs: dict[str, typing.Any],
     skip: typing.Container[str],
-) -> None:
+) -> dict[str, typing.Any]:
     """Validate constructor arguments against ``cls`` annotations and store them.
 
     Every annotated field of ``cls`` that is not in ``skip`` is taken from
@@ -310,6 +310,9 @@ def bind_fields(
         args: Positional constructor arguments.
         kwargs: Keyword constructor arguments.
         skip: Names that are not fields (for example the model's methods).
+
+    Returns:
+        The stored fields that have a value.
 
     Raises:
         TypeError: If a required field is missing, a value has the wrong type,
@@ -327,6 +330,7 @@ def bind_fields(
 
     pos_arguments = dict(zip(field_names, args))
     all_arguments = {**pos_arguments, **kwargs}
+    bound: dict[str, typing.Any] = {}
 
     for field_name, field_type in hints.items():
         if field_name in skip:
@@ -376,3 +380,8 @@ def bind_fields(
                     raise ValueError(f"Value {value} out of range for '{field_name}'")
 
         setattr(instance, field_name, value)
+
+        if value is not None:
+            bound[field_name] = value
+
+    return bound

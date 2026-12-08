@@ -155,17 +155,14 @@ def test_ideal_is_none_with_one_objective(style, block, sense) -> None:
     assert all(np.isfinite(r.best) for r in records)
 
 
-@pytest.mark.parametrize("suffix", [None, ".jsonl", ".csv", ".npz"])
-def test_history_keeps_working_with_ideal(tmp_path, suffix) -> None:
-    history = True if suffix is None else tmp_path / f"run{suffix}"
+def test_history_keeps_working_with_ideal() -> None:
     model = build("declare", writes(*STEPS))
 
-    solve(model, epochs=2, history=history)
+    solve(model, epochs=2, history=True)
 
-    assert [r.ideal for r in model.history] == [(9.0, 1.0), (5.0, 2.0), (1.0, 3.0)]
-
-    if suffix is not None:
-        assert [r.nfe for r in cm.history.load(history).records] == [2, 4, 6]
+    data = model.history.data
+    assert data["best"].tolist() == [[9.0, 1.0], [5.0, 2.0], [1.0, 3.0]]
+    assert data["nfe"].tolist() == [2, 4, 6]
 
 
 # --- stopping ------------------------------------------------------------------

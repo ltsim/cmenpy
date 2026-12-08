@@ -37,6 +37,10 @@ def smallest_population(model, ndim, epochs, max_pop):
 
 
 # The settings below are those of each example's `__main__` block.
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @pytest.mark.parametrize("seed", SEEDS)
 def test_hello_world_v1_population_does_not_collapse(seed) -> None:
     model = my_algorithm(x=1, seed=seed)
@@ -44,6 +48,10 @@ def test_hello_world_v1_population_does_not_collapse(seed) -> None:
     assert smallest_population(model, 3, 150, 25) >= LOWEST
 
 
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @pytest.mark.parametrize("seed", SEEDS)
 def test_hello_world_v2_population_does_not_collapse(seed) -> None:
     model = MyAlgorithm(a=3, b=2, seed=seed)

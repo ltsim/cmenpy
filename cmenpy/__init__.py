@@ -39,6 +39,7 @@ from cmenpy.decoder.problems import Choose, Knapsack, Tours, choose, knapsack, t
 from cmenpy.decoder.space import Space
 from cmenpy.epoch import EpochIteration
 from cmenpy.functools import best_index, is_best, is_worst, worst_index
+from cmenpy.history import Tracker
 from cmenpy.kernel import KernelBuffer, KernelSize
 from cmenpy.mixin import module
 from cmenpy.model import declare, template
@@ -98,6 +99,7 @@ __all__ = [
     "TemplateOptimizerModel",
     "Terminator",
     "Tours",
+    "Tracker",
     "UserInterrupt",
     "Variable",
     "VectorizedTarget",

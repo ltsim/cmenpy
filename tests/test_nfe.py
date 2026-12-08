@@ -245,6 +245,10 @@ def nfe_counter(args, epoch, ctx):
         pop.compute[pop.best] << np.full(ctx.bounds.ndim, 0.25)
 
 
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @pytest.mark.parametrize("block", [False, True])
 def test_run_history_counts_each_individual_once(block: bool) -> None:
     """The tracked NFE grows by ``pop_size + 1`` per epoch, in both modes."""

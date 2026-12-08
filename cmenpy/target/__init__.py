@@ -48,6 +48,11 @@ class VectorizedTarget:
         """Score the whole block ``x`` with one call to the wrapped target."""
         return self.__target(x)
 
+    @property
+    def wrapped(self) -> Target:
+        """The objective this wrapper declares as vectorized."""
+        return self.__target
+
 
 def vectorized_target(target: Target) -> VectorizedTarget:
     """Declare ``target`` as able to evaluate a whole ``(pop, ndim)`` block.
@@ -270,6 +275,16 @@ class TargetFunction:
         self._offer_block(block, scores)
 
         return scores
+
+    @property
+    def wrapped(self) -> Target:
+        """The raw objective."""
+        return self.__raw
+
+    @property
+    def _held(self) -> tuple[float, NDArrayType] | None:
+        """The stored best, not copied; a new tuple at every improvement."""
+        return self.__best
 
     @property
     def best(self) -> tuple[float, NDArrayType] | None:

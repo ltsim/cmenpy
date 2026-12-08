@@ -6,14 +6,17 @@ import typing
 from cmenpy.bounds import Bounds, SequenceStructure
 from cmenpy.context import MainContextManager, RunResult
 from cmenpy.decoder import BaseDecoder
+from cmenpy.fields import field_default
 from cmenpy.hints import ScalarType
 from cmenpy.hints.option import SenseSpec
-from cmenpy.history import HistorySpec
+from cmenpy.history import Tracker
 from cmenpy.model.optimizer.base import (
     BaseOptimizer,
     build_context_manager,
     run_monitored,
     split_seed,
+    warn_debug,
+    warn_tracker,
 )
 from cmenpy.model.optimizer.functions.params import (
     ExceptionTypeParams,
@@ -26,7 +29,7 @@ from cmenpy.model.optimizer.functions.protocols import (
 )
 from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
-from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
+from cmenpy.terminator import BaseTerminator, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -43,7 +46,7 @@ class FunctionOptimizerModel(BaseOptimizer):
 
     Attributes:
         alias: The model name.
-        tracker: Per-epoch history (empty before the first ``solve``).
+        tracker: Deprecated; the snapshots of ``debug=True``.
     """
 
     def __init__(
@@ -69,7 +72,9 @@ class FunctionOptimizerModel(BaseOptimizer):
 
     @property
     def tracker(self) -> list[EpochHistory]:
-        """Per-epoch history (empty before the first ``solve``)."""
+        """Deprecated: the snapshots of ``debug=True``."""
+        warn_tracker()
+
         if self.__resource is None:
             return []
 
@@ -84,12 +89,22 @@ class FunctionOptimizerModel(BaseOptimizer):
         return self.__resource.report
 
     @property
-    def history(self) -> list[EpochRecord]:
-        """Records of the last ``solve`` kept in RAM (empty without ``history=``)."""
+    def history(self) -> Tracker | None:
+        """The `Tracker` of the last ``solve``, or ``None`` without ``history=``."""
         if self.__resource is None:
-            return []
+            return None
 
         return self.__resource.history
+
+    def __bound_arguments(self) -> dict[str, typing.Any]:
+        """The value each declared argument has in the next run."""
+        bound = vars(self.__arguments)
+        values = {
+            name: bound[name] if name in bound else field_default(field_type)
+            for name, field_type in self.__fields.items()
+        }
+
+        return {name: value for name, value in values.items() if value is not None}
 
     def define(self, func: AlgorithmFunction) -> "FunctionOptimizerModel":
         """Bind ``func`` as the run driver, building the solve closure.
@@ -113,7 +128,7 @@ class FunctionOptimizerModel(BaseOptimizer):
             *,
             terminator: BaseTerminator | None = None,
             callback: RunCallback | None = None,
-            history: HistorySpec = False,
+            history: Tracker | bool | None = False,
         ) -> RunResult:
             self.__resource = build_context_manager(
                 f,
@@ -129,6 +144,7 @@ class FunctionOptimizerModel(BaseOptimizer):
                 callback,
                 alias=self.__alias,
                 history=history,
+                arguments=self.__bound_arguments,
             )
             resource = self.__resource
 
@@ -163,7 +179,7 @@ class FunctionOptimizerModel(BaseOptimizer):
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
-        history: HistorySpec = False,
+        history: Tracker | bool | None = False,
     ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``.
 
@@ -173,7 +189,7 @@ class FunctionOptimizerModel(BaseOptimizer):
             epochs: Total number of epochs.
             pop_size: Population size.
             pop_range: ``(min, max)`` allowed population sizes.
-            debug: Record per-epoch history.
+            debug: Deprecated; fills `model.tracker`.
             sense: ``"min"`` (default) or ``"max"``. A sequence with one of them
                 per objective makes the run multiobjective.
             space: Decoder of a combinatorial space, instead of ``bounds``.
@@ -181,10 +197,9 @@ class FunctionOptimizerModel(BaseOptimizer):
                 A budget in it caps the evaluations exactly.
             callback: Called with each `EpochRecord`; a truthy return stops
                 the run.
-            history: Where the `EpochRecord` s go. ``True`` keeps them in
-                `model.history`; a path also writes ``.jsonl``, ``.csv`` or
-                ``.npz``; a `cm.history.History` controls retention. Default
-                ``False``, which records nothing.
+            history: A `cm.Tracker` that records the run, or ``True`` for a
+                new one; read it from `model.history`. Default ``False``,
+                which records nothing.
 
         Returns:
             A `RunResult`: the best fitness and the best solution found, or in a
@@ -194,6 +209,9 @@ class FunctionOptimizerModel(BaseOptimizer):
         Raises:
             NotImplementedError: If no function was bound via ``define``.
         """
+        if debug:
+            warn_debug()
+
         self.__debug = debug
 
         if self.__inner is not None:

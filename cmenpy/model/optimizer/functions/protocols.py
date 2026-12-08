@@ -8,7 +8,7 @@ from cmenpy.decoder import BaseDecoder
 from cmenpy.epoch import EpochIteration
 from cmenpy.hints import ScalarType
 from cmenpy.hints.option import SenseSpec
-from cmenpy.history import HistorySpec
+from cmenpy.history import Tracker
 from cmenpy.model.optimizer.functions import FunctionParamsArguments
 from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
@@ -44,6 +44,6 @@ class CallableFunction(typing.Protocol):
         *,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
-        history: HistorySpec = False,
+        history: Tracker | bool | None = False,
     ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``."""

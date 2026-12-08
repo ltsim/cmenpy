@@ -29,7 +29,7 @@ their annotations, and class initializers are merged into the class entry.
 | `kernels`, `prepare` | introspection | [Functions](functions.md#introspection) |
 | `BaseTerminator`, `MaxEvaluation`, `Terminator`, `MaxEpoch`, `MaxTime`, `MaxPatience`, `EpochStagnation`, `TargetFitness`, `SpreadFitness`, `UserInterrupt` | terminators | [Classes](classes.md#run-control) |
 | `EpochRecord`, `RunReport` | run records | [Classes](classes.md#run-control) |
-| `history`, `History`, `Run`, `load`, `NPZ` | run history (files and retention) | [Classes](classes.md#run-control), [Functions](functions.md#run-history) |
+| `Tracker`, `history` | run history (data, trace and retention) | [Classes](classes.md#run-control) |
 | `declare`, `template` | model decorators | [Functions](functions.md#declaration-decorators) |
 | `module` | Operator Module decorator | [Functions](functions.md#declaration-decorators) |
 | `vectorized_target` | decorator | [Functions](functions.md#declaration-decorators) |

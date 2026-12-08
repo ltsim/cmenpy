@@ -174,19 +174,6 @@ factories for bounds and buffers.
 .. autofunction:: cmenpy.kernel.low.init_buffer
 ```
 
-## Run history
-
-Read back a history file written by `solve(history=...)`, or build a `History`
-that writes an `.npz` file. See [Record the history](../runs.md#record-the-history).
-
-```{eval-rst}
-.. autofunction:: cmenpy.history.load
-```
-
-```{eval-rst}
-.. autofunction:: cmenpy.history.NPZ
-```
-
 ## Introspection
 
 ```{eval-rst}

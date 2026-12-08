@@ -107,6 +107,10 @@ def test_binding_does_not_leak_into_the_declared_function_model() -> None:
     assert values != draws(2)
 
 
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @STYLES
 def test_each_bound_model_keeps_its_own_history(make) -> None:
     model = make([])

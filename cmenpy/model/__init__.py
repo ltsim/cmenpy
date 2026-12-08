@@ -121,7 +121,7 @@ def declare_from_class(cls: type[ModelProtocol]) -> TemplateOptimizerModel:
 
         self._compile_options = compile_options
 
-        bind_fields(cls, self, args, kwargs, methods_to_check)
+        self._bound_arguments = bind_fields(cls, self, args, kwargs, methods_to_check)
 
         if original_init is not object.__init__:
             original_init(self, *args, **kwargs)

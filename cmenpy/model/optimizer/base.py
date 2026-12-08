@@ -9,11 +9,11 @@ from cmenpy.context import MainContextManager, RunResult
 from cmenpy.decoder import BaseDecoder
 from cmenpy.hints import ScalarType
 from cmenpy.hints.option import RunSense, SenseSpec
-from cmenpy.history import HistorySpec, resolve
+from cmenpy.history import Tracker
 from cmenpy.kernel import KernelSize
 from cmenpy.monitor import RunCallback
 from cmenpy.target import BudgetExhausted, Target
-from cmenpy.terminator import BaseTerminator, EpochRecord, RunReport
+from cmenpy.terminator import BaseTerminator, RunReport
 from cmenpy.tracker import EpochHistory
 
 
@@ -21,7 +21,7 @@ class BaseOptimizer(abc.ABC):
     """Abstract base every optimizer model satisfies.
 
     Defines the `solve` contract, the ``__call__`` configuration
-    hook, the `alias` name, and the `tracker` history.
+    hook, the `alias` name, and the `history` of a run.
     """
 
     @abc.abstractmethod
@@ -38,7 +38,7 @@ class BaseOptimizer(abc.ABC):
         space: BaseDecoder | None = None,
         terminator: BaseTerminator | None = None,
         callback: RunCallback | None = None,
-        history: HistorySpec = False,
+        history: Tracker | bool | None = False,
     ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``."""
 
@@ -58,12 +58,12 @@ class BaseOptimizer(abc.ABC):
     @property
     @abc.abstractmethod
     def tracker(self) -> list[EpochHistory]:
-        """Per-epoch history (empty before the first ``solve``)."""
+        """Deprecated: the snapshots of ``debug=True``."""
 
     @property
     @abc.abstractmethod
-    def history(self) -> list[EpochRecord]:
-        """Records of the last ``solve`` kept in RAM (empty without ``history=``)."""
+    def history(self) -> Tracker | None:
+        """The `Tracker` of the last ``solve``, or ``None`` without ``history=``."""
 
     @property
     @abc.abstractmethod
@@ -137,6 +137,50 @@ def split_seed(
     return args[0], args[1:]
 
 
+def warn_debug() -> None:
+    """Warn the caller of ``solve`` that ``debug=True`` is deprecated."""
+    warnings.warn(
+        "`debug=True` is deprecated; use `history=cm.Tracker(snapshots='buffer')`.",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
+def warn_tracker() -> None:
+    """Warn the reader of ``model.tracker`` that it is deprecated."""
+    warnings.warn(
+        "`model.tracker` is deprecated; use `model.history` with "
+        "`history=cm.Tracker(snapshots='buffer')`.",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
+def resolve_history(history: Tracker | bool | None) -> Tracker | None:
+    """Turn the ``history`` argument of `solve` into a `Tracker`, or ``None``.
+
+    Args:
+        history: ``False``/``None`` for none, ``True`` for a new `Tracker`, or
+            the `Tracker` to use.
+
+    Returns:
+        The tracker of the run, or ``None``.
+
+    Raises:
+        TypeError: If ``history`` is anything else, such as a path.
+    """
+    if history is None or history is False:
+        return None
+
+    if history is True:
+        return Tracker()
+
+    if isinstance(history, Tracker):
+        return history
+
+    raise TypeError(f"`history` takes True or a cm.Tracker, not {history!r}.")
+
+
 def normalize_sense(sense: SenseSpec) -> RunSense:
     """Turn the ``sense`` argument of `solve` into the sense of the run.
 
@@ -177,7 +221,9 @@ def build_context_manager(
     callback: RunCallback | None = None,
     *,
     alias: str = "",
-    history: HistorySpec = False,
+    history: Tracker | bool | None = False,
+    arguments: typing.Callable[[], typing.Mapping[str, typing.Any]] | None = None,
+    compile_options: typing.Mapping[str, typing.Any] | None = None,
 ) -> MainContextManager:
     """Validate the arguments of ``solve`` and build a `MainContextManager`.
 
@@ -193,15 +239,18 @@ def build_context_manager(
         space: Decoder of a combinatorial space, instead of ``bounds``.
         terminator: Stopping criterion of the run.
         callback: Called with each epoch record; a truthy return stops the run.
-        alias: Model name, written to the history header.
-        history: Where the epoch records of the run go; see `solve`.
+        alias: Model name, stored in the run data.
+        history: What records the run; see `solve`.
+        arguments: Returns the bound model arguments, for the run data.
+        compile_options: Compile options of the model, for the run data.
 
     Returns:
         The wired per-run resource holder.
 
     Raises:
-        TypeError: If ``epochs`` or ``pop_size`` is missing, or not exactly
-            one of ``bounds`` and ``space`` is given.
+        TypeError: If ``epochs`` or ``pop_size`` is missing, not exactly one
+            of ``bounds`` and ``space`` is given, or ``history`` is not a
+            `Tracker`, ``bool`` or ``None``.
         IndexError: If ``pop_size`` falls outside ``pop_range``.
         ValueError: If ``sense`` is invalid, or ``terminator`` needs a single
             fitness in a multiobjective run.
@@ -244,5 +293,7 @@ def build_context_manager(
         terminator,
         callback,
         alias=alias,
-        history=resolve(history),
+        history=resolve_history(history),
+        arguments=arguments,
+        compile_options=compile_options,
     )

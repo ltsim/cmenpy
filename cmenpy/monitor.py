@@ -7,7 +7,7 @@ import typing
 import numpy as np
 
 from cmenpy.hints.option import RunSense, SenseType
-from cmenpy.history import History
+from cmenpy.history import Tracker
 from cmenpy.kernel import KernelBuffer
 from cmenpy.target import MultiObjectiveTargetFunction, TargetFunction
 from cmenpy.terminator import BaseTerminator, EpochRecord
@@ -31,7 +31,7 @@ class RunMonitor:
         sense: ``"min"`` or ``"max"``, or one per objective. With several,
             a record has NaN ``best``, ``mean`` and ``std``, and the stall
             counters restart whenever the Pareto archive changes.
-        history: Keeps the records of the run, or ``None``.
+        history: Records the run, or ``None``.
 
     Attributes:
         reason: Why the run stopped at a boundary, or ``None`` if it has not.
@@ -53,7 +53,7 @@ class RunMonitor:
         target: TargetFunction,
         buff: KernelBuffer,
         sense: RunSense,
-        history: History | None = None,
+        history: Tracker | None = None,
     ) -> None:
         """Store the hooks and the resources the records are read from."""
         self.__terminator = terminator
@@ -121,7 +121,7 @@ class RunMonitor:
 
         self.__reason = reason
 
-        # The stopping record is kept whatever the history's `every` says.
+        # The stopping record is kept whatever the tracker's `every` says.
         if not kept:
             self.__keep(record, final=True)
 
@@ -139,18 +139,10 @@ class RunMonitor:
             self.__callback(record)
 
     def __keep(self, record: EpochRecord, final: bool) -> bool:
-        """Hand the record, and the active rows if snapshots are wanted, to the history.
-
-        Returns ``True`` when the history kept it.
-        """
+        """Hand the record to the tracker; ``True`` when it kept it."""
         history = self.__history
 
-        if history is None:
-            return False
-
-        rows = self.__buff.raw[self.__buff.mask[:]] if history.snapshots else None
-
-        return history.add(record, rows, final=final)
+        return history is not None and history._add(record, final)
 
     def __record(self, epoch: int, wall_time: float) -> EpochRecord:
         """Build the `EpochRecord` for the current state of the run."""
