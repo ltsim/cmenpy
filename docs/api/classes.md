@@ -74,11 +74,6 @@ operators, matrix views and the roster/iteration bases.
 ```
 
 ```{eval-rst}
-.. autoclass:: cmenpy.population.operations.SwapOperation
-   :members:
-```
-
-```{eval-rst}
 .. autoclass:: cmenpy.population.operations.compute.ComputePipeline
    :members:
 ```

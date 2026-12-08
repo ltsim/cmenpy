@@ -86,6 +86,10 @@ Targeted at **2026b2** (tracked in the
 - Positional field values on `cm.declare`: it was accepted and ignored, so
   `@cm.declare(...)` is now written `@cm.declare()`. Declare fields with
   keyword arguments, as before.
+- `pop.swap` (`SwapOperation`). Assigning to it overwrote every row of the
+  population with the displaced row, so the new value was lost. No test or
+  example used it. Write rows with `pop.compute[i] << row` (scored) or
+  `pop.assign[i] << row` (unscored).
 
 ### Fixed
 

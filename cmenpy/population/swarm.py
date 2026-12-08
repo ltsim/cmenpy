@@ -13,7 +13,7 @@ class PopulationSwarm(
     """Main handle over a `KernelBuffer`.
 
     A swarm layers a readable/writable matrix view (``X``/``F``), stream
-    operators (``compute``/``assign``/``access``/``extract``/``swap``),
+    operators (``compute``/``assign``/``access``/``extract``),
     ranking (``best``/``worst``/``sort``) and roster management
     (``insert``/``remove``/``free_space``) on top of the flat buffer.
 

@@ -43,7 +43,7 @@ their annotations, and class initializers are merged into the class entry.
 | `ExceptionTypeParams`, `ExceptionValueParams` | exceptions | [Classes](classes.md#support-types-and-aliases) |
 | `PopulationSwarm` | population handle | [Classes](classes.md#population) |
 | `StreamOperations` | operator set | [Classes](classes.md#population) |
-| `ComputeOperator`, `AssignOperator`, `AccessOperator`, `ExtractOperation`, `SwapOperation` | operators | [Classes](classes.md#population) |
+| `ComputeOperator`, `AssignOperator`, `AccessOperator`, `ExtractOperation` | operators | [Classes](classes.md#population) |
 | `ComputePipeline`, `AssignPipeline` | per-row targets | [Classes](classes.md#population) |
 | `StreamOperator`, `ReaderOperator`, `WriterOperator`, `VectorizableOperator`, `PipelineOperator` | operator ABCs | [Classes](classes.md#population) |
 | `BufferMatrixOperations`, `BufferMatrixFitness`, `BufferMatrixSolutions` | matrix views | [Classes](classes.md#population) |
