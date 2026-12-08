@@ -23,6 +23,8 @@ Targeted at **2026b2** (tracked in the
   solutions themselves (`mode="native"`), and `correct` can be overridden to
   repair problem constraints. First part of issue
   [#34](https://github.com/ltsim/cmenpy/issues/34).
+- `example/combinatorial/`: travelling salesman and knapsack examples with
+  reusable `@cm.module` operators.
 - Benchmark companions: reference test functions from
   [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
   functions) and engineering problems from

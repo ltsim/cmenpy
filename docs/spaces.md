@@ -113,3 +113,6 @@ space = Knapsack(len(weights), mode="native")
   `ctx.space.decode`, not a cast.
 - A local search that scores a move by the distance it changes does not call
   the objective, so that work is missing from the evaluation count.
+
+Complete examples, with a genetic algorithm for tours and one for the
+knapsack problem, are in `example/combinatorial/`.

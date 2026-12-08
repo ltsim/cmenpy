@@ -24,6 +24,18 @@ level.
 | `reduce_demo.py` | `@cm.reduce` with annotation-inferred layout |
 | `engineering_demo.py` | constrained engineering problem via `enoppy-core` |
 
+## Combinatorial problems
+
+`example/combinatorial/` uses the [combinatorial spaces](spaces.md). `tsp.py`
+reuses the Differential Evolution example, so it needs the benchmark extra
+too.
+
+| File | Shows |
+| ---- | ----- |
+| `moves.py` | `@cm.module` operators: OX crossover, 2-opt, bit flip, selection |
+| `tsp.py` | travelling salesman with random-keys DE and with a native GA + 2-opt |
+| `knapsack.py` | 0/1 knapsack with a repairing space, checked against the optimum |
+
 ## Optimizers
 
 Each directory under `example/optimizers/` collects the implementations of one
