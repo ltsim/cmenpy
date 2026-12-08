@@ -14,7 +14,7 @@ libraries. Install them with `cmenpy`:
 ```bash
 pip install "cmenpy[benchmarks]"
 # or, in this repository:
-uv sync --extra benchmarks
+uv sync --extra dev --extra docs --extra benchmarks
 ```
 
 ## Numerical benchmarks (opfunu-core)

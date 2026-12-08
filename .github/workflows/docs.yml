@@ -7,23 +7,31 @@ on:
     paths:
       - "docs/**"
       - "cmenpy/**"
-      - "mkdocs.yml"
       - "README.md"
       - "CHANGELOG.md"
       - "ROADMAP.md"
+      - "pyproject.toml"
+      - "uv.lock"
       - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "cmenpy/**"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: docs-deploy
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    # A pull request only ever gets the linkcheck job; it must not publish.
+    if: github.event_name != 'pull_request'
+    name: Build and publish to gh-pages
     runs-on: ubuntu-latest
+
+    concurrency:
+      group: docs-deploy
+      cancel-in-progress: false
 
     steps:
       - uses: actions/checkout@v6
@@ -38,5 +46,53 @@ jobs:
           python -m pip install --upgrade pip
           pip install ".[docs]"
 
-      - name: Build and deploy MkDocs site
-        run: mkdocs gh-deploy --force
+      # dirhtml keeps the published URL shape the site already has (`/quickstart/`
+      # rather than `/quickstart.html`), and warnings are errors so a broken
+      # reference fails the deploy instead of silently shipping.
+      # `.nojekyll` is written by the sphinx.ext.githubpages extension in conf.py.
+      - name: Build the site
+        run: sphinx-build -b dirhtml -W --keep-going docs docs/_build/dirhtml
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs/_build/dirhtml
+          publish_branch: gh-pages
+          force_orphan: true
+
+  linkcheck:
+    # Reports dead links without gating anything: the guides point at GitHub
+    # issues and at opfunu/enoppy, whose endpoints are periodically unreachable.
+    name: Check links
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: docs-linkcheck-${{ github.ref }}
+      cancel-in-progress: true
+
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install docs dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[docs]"
+
+      - name: Check links
+        run: sphinx-build -b linkcheck docs docs/_build/linkcheck
+
+      - name: Upload link report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkcheck
+          path: docs/_build/linkcheck/output.json

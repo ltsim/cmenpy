@@ -67,10 +67,12 @@ pop.assign[i] << row    # write one raw row: fitness + solution
   tool for merging already-scored candidates (elitist selection) without
   paying for a re-evaluation.
 
-!!! warning "Stale fitness"
-    `assign` never validates the fitness against the solution. If you write
-    solutions through `assign`, column 0 no longer describes them — use
-    `compute` unless you are copying rows that were already scored.
+:::{warning} Stale fitness
+
+`assign` never validates the fitness against the solution. If you write
+solutions through `assign`, column 0 no longer describes them — use
+`compute` unless you are copying rows that were already scored.
+:::
 
 ## `pop.access` — whole-row reader
 

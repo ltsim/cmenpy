@@ -10,10 +10,13 @@ each symbol links to the page that documents it.
 | **[Functions](functions.md)** | Declaration decorators, kernel decorators, signature markers, builders, introspection, comparators |
 | **[Modules](modules.md)** | One entry per subpackage, with its docstring and links to its symbols |
 
-!!! note "How to read this reference"
-    Documentation is generated from the source via
-    [mkdocstrings](https://mkdocstrings.github.io/). Signatures are shown with
-    their annotations, and class initializers are merged into the class entry.
+:::{note} How to read this reference
+
+Documentation is generated from the source with
+[Sphinx autodoc](https://www.sphinx-doc.org/), reading the Google-style
+docstrings of the installed package. Signatures are shown with
+their annotations, and class initializers are merged into the class entry.
+:::
 
 ## Symbol index
 
@@ -59,3 +62,12 @@ each symbol links to the page that documents it.
 | `DefaultGenerator` | RNG | [Classes](classes.md#runtime) |
 | `NDArrayType`, `ArrayFloatType`, `ArrayIntegerType` | array aliases | [Classes](classes.md#support-types-and-aliases) |
 | `ScalarType`, `SenseType` | scalar/option aliases | [Classes](classes.md#support-types-and-aliases) |
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+classes
+functions
+modules
+:::

@@ -82,3 +82,12 @@ Full class reference:
 [Buffer](../api/classes.md#buffer), comparators under
 [Comparators](../api/functions.md#comparators), `Bounds` under
 [Search space](../api/classes.md#search-space).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+views
+operators
+ranking
+:::

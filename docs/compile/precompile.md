@@ -64,10 +64,12 @@ def scale_rows(A, factor):
     return out
 ```
 
-!!! warning "`parallel` needs `prange`"
-    `parallel=True` only parallelizes `numba.prange` loops. A kernel with no
-    `prange` compiles fine but runs serially — see
-    [Troubleshooting](troubleshooting.md#parallel-has-no-effect).
+:::{warning} parallel needs prange
+
+`parallel=True` only parallelizes `numba.prange` loops. A kernel with no
+`prange` compiles fine but runs serially — see
+[Troubleshooting](troubleshooting.md#parallel-has-no-effect).
+:::
 
 For a model method, `parallel` has a second gate: the kernel must opt in
 **and** the model must enable it (see

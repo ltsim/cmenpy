@@ -12,10 +12,9 @@ The top-level package. Re-exports the whole public surface (see
 
 [repo-init]: https://github.com/ltsim/cmenpy/blob/main/cmenpy/__init__.py
 
-::: cmenpy
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy
+```
 
 ## cmenpy.compile
 
@@ -27,10 +26,9 @@ Documented in [Functions → Kernel decorators](functions.md#kernel-decorators),
 [Functions → Signature markers](functions.md#signature-markers) and
 [Functions → Introspection](functions.md#introspection).
 
-::: cmenpy.compile
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.compile
+```
 
 ## cmenpy.model
 
@@ -43,10 +41,9 @@ Documented in [Classes → Optimizers](classes.md#optimizers),
 [Classes → Protocols](classes.md#protocols) and
 [Functions → Declaration decorators](functions.md#declaration-decorators).
 
-::: cmenpy.model
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.model
+```
 
 ## cmenpy.population
 
@@ -55,10 +52,9 @@ and pipelines, the matrix views and the roster/iteration bases.
 
 Documented in [Classes → Population](classes.md#population).
 
-::: cmenpy.population
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.population
+```
 
 ## cmenpy.kernel
 
@@ -68,10 +64,9 @@ support types.
 Documented in [Classes → Buffer](classes.md#buffer) and
 [Functions → Builders and factories](functions.md#builders-and-factories).
 
-::: cmenpy.kernel
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.kernel
+```
 
 ## cmenpy.target
 
@@ -81,10 +76,9 @@ Objective wrappers: the vectorized-target marker and the NFE-counting
 Documented in [Classes → Objectives](classes.md#objectives) and
 [Functions → Declaration decorators](functions.md#declaration-decorators).
 
-::: cmenpy.target
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.target
+```
 
 ## cmenpy.bounds
 
@@ -93,10 +87,9 @@ The search-space description handed to `solve`.
 Documented in [Classes → Search space](classes.md#search-space) and
 [Functions → Builders and factories](functions.md#builders-and-factories).
 
-::: cmenpy.bounds
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.bounds
+```
 
 ## cmenpy.context
 
@@ -104,10 +97,9 @@ The per-epoch run context handed to models, and its owner.
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
-::: cmenpy.context
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.context
+```
 
 ## cmenpy.epoch
 
@@ -115,10 +107,9 @@ The epoch iterator that drives a run.
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
-::: cmenpy.epoch
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.epoch
+```
 
 ## cmenpy.tracker
 
@@ -127,10 +118,9 @@ The per-epoch history recorder and its snapshots (enabled with
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
-::: cmenpy.tracker
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.tracker
+```
 
 ## cmenpy.generator
 
@@ -138,10 +128,9 @@ The seeded random generator handed to models as `ctx.rng`.
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
-::: cmenpy.generator
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.generator
+```
 
 ## cmenpy.functools
 
@@ -149,10 +138,9 @@ Sense-aware fitness comparators used by selection operators.
 
 Documented in [Functions → Comparators](functions.md#comparators).
 
-::: cmenpy.functools
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.functools
+```
 
 ## cmenpy.mixin
 
@@ -160,10 +148,9 @@ Reusable Operator Modules (`@cm.module`) for composing model behavior.
 
 Documented in [Functions → Declaration decorators](functions.md#declaration-decorators).
 
-::: cmenpy.mixin
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.mixin
+```
 
 ## cmenpy.hints
 
@@ -174,7 +161,6 @@ package.
 Documented in [Classes → Protocols](classes.md#protocols) and
 [Classes → Support types and aliases](classes.md#support-types-and-aliases).
 
-::: cmenpy.hints
-    options:
-      members: false
-      heading_level: 3
+```{eval-rst}
+.. automodule:: cmenpy.hints
+```

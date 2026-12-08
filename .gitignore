@@ -66,8 +66,10 @@ desktop.ini
 graphify-out/
 .graphify/
 
-# MkDocs build output
+# Docs build output (`site/` is the old MkDocs tree, kept ignored after the
+# move to Sphinx so a stale local copy never shows up as untracked work)
 site/
+docs/_build/
 
 # AI assistants: per-tool configuration, rules and skills
 .agents/

@@ -1,4 +1,4 @@
-# ![cmenpy](assets/cmenpy.png){ .cmenpy-hero } { #cmenpy }
+# cmenpy
 
 **C**ompute **M**etaheuristic **En**gine for **P**ython (_cmenpy_, pronounced
 /siːmɛnpaɪ/) is an extensible, vectorized Python framework for designing and
@@ -63,3 +63,39 @@ coming in 2026b2.
 
 *Licensed under [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0). Developed by
 [LTSIM](mailto:tsim@cucei.udg.mx).*
+
+:::{toctree}
+:hidden:
+:caption: Getting started
+:maxdepth: 2
+
+quickstart
+examples
+benchmarks
+:::
+
+:::{toctree}
+:hidden:
+:caption: Guides
+:maxdepth: 3
+
+models/index
+population/index
+target/index
+compile/index
+:::
+
+:::{toctree}
+:hidden:
+:caption: Reference
+:maxdepth: 2
+
+api/index
+:::
+
+:::{toctree}
+:hidden:
+
+roadmap
+changelog
+:::

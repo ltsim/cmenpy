@@ -10,119 +10,122 @@ The two ways to declare a model (`declare` function-style, `template`
 class-style), the Operator Module decorator, and the vectorized-objective
 decorator.
 
-::: cmenpy.declare
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.declare
+```
 
-::: cmenpy.template
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.template
+```
 
-::: cmenpy.module
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.module
+```
 
-::: cmenpy.vectorized_target
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.vectorized_target
+```
 
 ## Kernel decorators
 
 Numba kernel decorators, re-exported at the top level, so `cmenpy.precompile`
 and `cmenpy.compile.precompile` are the same object.
 
-::: cmenpy.precompile
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.precompile
+```
 
-::: cmenpy.vectorize
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.vectorize
+```
 
-::: cmenpy.reduce
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.reduce
+```
 
-::: cmenpy.jit
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.jit
+```
 
 ## Signature markers
 
 Typing markers that appear in kernel signatures: the `Array`/`Scalar` spec
 markers and the `Contract` signature marker for `reduce`.
 
-::: cmenpy.Array
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.Array
+   :no-value:
+```
 
-::: cmenpy.Scalar
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autodata:: cmenpy.Scalar
+   :no-value:
+```
 
-::: cmenpy.Contract
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autoclass:: cmenpy.Contract
+   :members:
+```
 
 ## Builders and factories
 
 The helpers that turn a declaration into a runnable model, and the small
 factories for bounds and buffers.
 
-::: cmenpy.model.declare_from_func
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.model.declare_from_func
+```
 
-::: cmenpy.model.declare_from_class
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.model.declare_from_class
+```
 
-::: cmenpy.model.optimizer.base.build_context_manager
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.model.optimizer.base.build_context_manager
+```
 
-::: cmenpy.bounds.create_bounds
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.bounds.create_bounds
+```
 
-::: cmenpy.kernel.low.init_buffer
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.kernel.low.init_buffer
+```
 
 ## Introspection
 
-::: cmenpy.compile.kernels
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.compile.kernels
+```
 
-::: cmenpy.prepare
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.prepare
+```
 
 ## Casting
 
 Explicit casting helper for population views and array-like values.
 
-::: cmenpy.cast
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.cast
+```
 
 ## Comparators
 
 Sense-aware fitness comparators used by selection operators.
 
-::: cmenpy.is_best
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.is_best
+```
 
-::: cmenpy.is_worst
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.is_worst
+```
 
-::: cmenpy.best_index
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.best_index
+```
 
-::: cmenpy.worst_index
-    options:
-      heading_level: 3
+```{eval-rst}
+.. autofunction:: cmenpy.worst_index
+```

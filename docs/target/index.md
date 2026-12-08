@@ -63,3 +63,12 @@ The `Target` protocol itself is structural: anything callable with
 
 Full reference: [API Reference → Classes](../api/classes.md) and runnable
 targets in [Examples](../examples.md).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+scoring
+vectorized
+budget
+:::

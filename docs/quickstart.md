@@ -71,7 +71,7 @@ Every algorithm solves a reference test function from
 benchmark companions first:
 
 ```bash
-uv sync --extra benchmarks
+uv sync --extra dev --extra docs --extra benchmarks
 .venv/bin/python example/hello_world_v1.py
 .venv/bin/python example/reduce_demo.py
 ```

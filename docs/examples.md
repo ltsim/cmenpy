@@ -7,7 +7,7 @@ built wheel. Every optimizer solves a reference test function from
 [`enoppy-core`](https://github.com/ltsim/enoppy-core) — install both with:
 
 ```bash
-uv sync --extra benchmarks
+uv sync --extra dev --extra docs --extra benchmarks
 ```
 
 Optimizer implementations are grouped by algorithm family under
