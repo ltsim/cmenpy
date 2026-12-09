@@ -13,7 +13,6 @@ No ``@cm.precompile``. Self-learning: successful ``(F_i, CR_i)`` are kept for th
 next generation; unsuccessful ones are redrawn around the jDE range.
 """
 import numpy as np
-from opfunu.name_based import Ackley01
 
 import cmenpy as cm
 
@@ -112,6 +111,8 @@ class DifferentialEvolution:
 
 
 if __name__ == "__main__":
+    from opfunu.name_based import Ackley01
+
     model = DifferentialEvolution(seed=5)
     f = Ackley01(ndim=5)
     best_f, best_x = model.solve(f.evaluate, f.bounds, epochs=400, pop_size=40, pop_range=(40, 40))
