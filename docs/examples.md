@@ -42,6 +42,18 @@ too.
 | `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
 | `reuse_demo.py` | the PSO and GWO examples on [discrete problems](problems/reuse.md): tours, flow shop, knapsack, choose k of n and integers (needs the benchmark extra) |
 
+## Images
+
+`example/images/` poses image problems as optimizations; NumPy only, with
+matplotlib optional for a figure. See [Image examples](images.md) for the
+measured results and their limits.
+
+| File | Shows |
+| ---- | ----- |
+| `images/otsu_thresholding.py` | multilevel Otsu thresholds with Differential Evolution and an NSGA-II front, checked against an exact dynamic program |
+| `images/circle_approximation.py` | an image redrawn with translucent circles, added greedily, one Differential Evolution run each |
+| `images/color_quantization.py` | a palette found by Differential Evolution with Lloyd steps, against k-means and plain DE |
+
 ## Optimizers
 
 Each directory under `example/optimizers/` collects the implementations of one

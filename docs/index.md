@@ -76,6 +76,7 @@ contains and what comes later.
 
 quickstart
 examples
+images
 benchmarks
 :::
 

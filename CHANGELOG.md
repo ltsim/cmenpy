@@ -159,6 +159,12 @@ Changes from the released 2026b1 that code may need to adapt to.
   [Functions → Multiobjective](https://ltsim.github.io/cmenpy/api/functions/#multiobjective).
 - Continuous integration builds the documentation as a PDF and keeps it as a
   workflow artifact. Issue [#48](https://github.com/ltsim/cmenpy/issues/48).
+- Image examples in `example/images/` (NumPy only, matplotlib optional for a
+  figure): `otsu_thresholding.py` (multilevel Otsu thresholds with Differential
+  Evolution and an NSGA-II front, checked against an exact dynamic program),
+  `circle_approximation.py` (a greedy approximation with translucent circles)
+  and `color_quantization.py` (Differential Evolution with Lloyd steps against
+  k-means). See [Image examples](https://ltsim.github.io/cmenpy/images/).
 
 ### Changed
 
