@@ -54,4 +54,4 @@ class KernelMask:
     @property
     def founds(self) -> list[bool]:
         """Copy of the mask as a plain list of booleans."""
-        return [*map(bool, self.__mask)]
+        return typing.cast(list[bool], self.__mask.tolist())

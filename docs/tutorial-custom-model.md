@@ -10,9 +10,12 @@ Along the way you will use every core piece of `cmenpy`: fields, the `ctx`
 object, the [Population](population/index.md) DSL, the [comparators](api/functions.md#comparators),
 and a compiled [numba kernel](compile/index.md).
 
-!!! info "Prerequisites"
-    Comfortable with NumPy. You should have skimmed the
-    [Quickstart](quickstart.md) and [Models](models/index.md) overview.
+:::{admonition} Prerequisites
+:class: info
+
+Comfortable with NumPy. You should have skimmed the
+[Quickstart](quickstart.md) and [Models](models/index.md) overview.
+:::
 
 ## What we are building
 
@@ -66,14 +69,13 @@ inserts **and scores** the solutions:
 ```python
 def initialize(self, ctx) -> None:
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(
-        ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-    )
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 ```
 
 - `ctx.buff` is the flat buffer backing the population.
-- `ctx.bounds.low` / `ctx.bounds.up` are the box bounds — convenient for
-  vectorized sampling.
+- `ctx.bounds.sample(ctx.rng, n)` draws `n` points, each dimension within its
+  own interval. `ctx.bounds.lows` and `ctx.bounds.ups` hold the per-dimension
+  limits (`low` / `up` are the first dimension only).
 - `pop.size` is the number of active individuals.
 
 After this line the whole parent population is randomly placed and evaluated.
@@ -96,11 +98,7 @@ def evolve(self, e, ctx) -> None:
     kids = parents[idx]                            # pick parents at random
 
     noise = ctx.rng.standard_normal(kids.shape)
-    mutated = np.clip(
-        kids + self.offspring * noise,
-        ctx.bounds.low,
-        ctx.bounds.up,
-    )
+    mutated = ctx.bounds.clip(kids + self.offspring * noise)
 ```
 
 We reuse the buffer's snapshot to score the offspring in isolation, without
@@ -111,10 +109,12 @@ clobbering the parents yet:
     n_pop.compute << mutated
 ```
 
-!!! note "`ctx.buff.snapshot`"
-    `snapshot` returns a fresh, empty buffer of the same shape wired to the same
-    objective and sense. It is the idiomatic place to evaluate a candidate
-    generation before merging it back.
+:::{note} ctx.buff.snapshot
+
+`snapshot` returns an empty buffer of the same shape wired to the same
+objective and sense, whose active rows match the current population's. It is
+the idiomatic place to evaluate a candidate generation before merging it back.
+:::
 
 ## Step 4 — Elitist selection with `cm.is_best`
 
@@ -152,14 +152,14 @@ class EvolutionStrategy:
         K: "Array[float, 2]",
         N: "Array[float, 2]",
         s: "Scalar[float]",
-        lo: "Scalar[float]",
-        hi: "Scalar[float]",
+        lo: "Array[float, 1]",
+        hi: "Array[float, 1]",
     ):
         out = np.empty_like(K)
         for i in range(K.shape[0]):
             for j in range(K.shape[1]):
                 v = K[i, j] + s * N[i, j]
-                out[i, j] = min(max(v, lo), hi)   # clip to bounds
+                out[i, j] = min(max(v, lo[j]), hi[j])   # clip to each bound
         return out
 ```
 
@@ -167,7 +167,7 @@ Then call it from `evolve` instead of the inline NumPy:
 
 ```python
     mutated = self.mutate(kids, noise, self.offspring,
-                          ctx.bounds.low, ctx.bounds.up)
+                          ctx.bounds.lows, ctx.bounds.ups)
 ```
 
 Because `mutate` is a method on a `@cm.template` class, it participates in the
@@ -194,9 +194,9 @@ if __name__ == "__main__":
     print("best solution:", best_x)
 ```
 
-`solve` returns `(best_fitness, best_x)`. Pass `debug=True` to populate
-`model.tracker` with per-epoch history (`EpochHistory` records), and
-`sense="max"` to switch to maximization.
+`solve` returns `(best_fitness, best_x)`. Pass `history=cm.Tracker()` to record
+the run's data, read from `model.history`, and `sense="max"` to switch to
+maximization. See [Record a run](history.md).
 
 ## Full example
 
@@ -218,21 +218,19 @@ class EvolutionStrategy:
         K: "Array[float, 2]",
         N: "Array[float, 2]",
         s: "Scalar[float]",
-        lo: "Scalar[float]",
-        hi: "Scalar[float]",
+        lo: "Array[float, 1]",
+        hi: "Array[float, 1]",
     ):
         out = np.empty_like(K)
         for i in range(K.shape[0]):
             for j in range(K.shape[1]):
                 v = K[i, j] + s * N[i, j]
-                out[i, j] = min(max(v, lo), hi)
+                out[i, j] = min(max(v, lo[j]), hi[j])
         return out
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(
-            ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-        )
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
@@ -245,7 +243,7 @@ class EvolutionStrategy:
         noise = ctx.rng.standard_normal(kids.shape)
 
         mutated = self.mutate(
-            kids, noise, self.offspring, ctx.bounds.low, ctx.bounds.up
+            kids, noise, self.offspring, ctx.bounds.lows, ctx.bounds.ups
         )
 
         n_pop = cm.PopulationSwarm(ctx.buff.snapshot)

@@ -10,9 +10,7 @@ import cmenpy as cm
 @cm.declare(x=cm.Argument[int, (0, 3), 2])
 def my_algorithm(args, epoch, ctx):
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(
-        ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-    )
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
     for _ in epoch:  # one epoch of your operator, per iteration
         ...
 
@@ -61,7 +59,12 @@ Full version: `example/hello_world_v2.py`.
 - `bounds` is a `cm.Bounds` (e.g. `cm.Bounds([(-1, 1)] * ndim)`) — a
   reference benchmark's `f.bounds` satisfies the same contract
   ([Test functions](benchmarks.md)).
-- `sense` is `"min"` (default) or `"max"`.
+- `sense` is `"min"` (default) or `"max"`, or one of them per objective for a
+  [multiobjective run](target/multiobjective.md).
+
+`solve` also takes `space=` instead of `bounds` for
+[combinatorial and mixed problems](spaces.md), and `terminator=`, `callback=`
+and `history=` to [control](runs.md) and [record](history.md) a run.
 
 ## Run the examples
 
@@ -71,7 +74,7 @@ Every algorithm solves a reference test function from
 benchmark companions first:
 
 ```bash
-uv sync --extra benchmarks
+uv sync --extra dev --extra docs --extra benchmarks
 .venv/bin/python example/hello_world_v1.py
 .venv/bin/python example/reduce_demo.py
 ```

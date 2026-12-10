@@ -5,11 +5,10 @@ from cmenpy.population.operations.access import AccessOperator
 from cmenpy.population.operations.assign import AssignOperator
 from cmenpy.population.operations.compute import ComputeOperator
 from cmenpy.population.operations.extract import ExtractOperation
-from cmenpy.population.operations.swap import SwapOperation
 
 
 class StreamOperations:
-    """The ``compute``/``assign``/``access``/``extract``/``swap`` operators.
+    """The ``compute``/``assign``/``access``/``extract`` operators.
 
     Each property returns a fresh operator bound to the buffer; they are
     the verbs of the population DSL (``pop.compute << values``).
@@ -18,7 +17,6 @@ class StreamOperations:
         buffer: The backing buffer.
 
     Attributes:
-        swap: Row swap writer.
         compute: Write-and-score operator.
         assign: Raw row writer (no scoring).
         extract: Solution-column reader.
@@ -28,11 +26,6 @@ class StreamOperations:
     def __init__(self, buffer: KernelBuffer):
         """Initialize the operators over ``buffer``."""
         self.__buffer = buffer
-
-    @property
-    def swap(self) -> SwapOperation:
-        """Row swap writer."""
-        return SwapOperation(self.__buffer)
 
     @property
     def compute(self) -> ComputeOperator:

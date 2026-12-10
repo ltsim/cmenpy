@@ -3,11 +3,16 @@
 import typing
 
 from cmenpy.bounds import Bounds, SequenceStructure
-from cmenpy.context import Context
+from cmenpy.context import Context, RunResult
+from cmenpy.decoder import BaseDecoder
 from cmenpy.epoch import EpochIteration
-from cmenpy.hints import NDArrayType, ScalarType
+from cmenpy.hints import ScalarType
+from cmenpy.hints.option import SenseSpec
+from cmenpy.history import Tracker
 from cmenpy.model.optimizer.functions import FunctionParamsArguments
+from cmenpy.monitor import RunCallback
 from cmenpy.target import Target
+from cmenpy.terminator import BaseTerminator
 
 
 class AlgorithmFunction(typing.Protocol):
@@ -30,9 +35,15 @@ class CallableFunction(typing.Protocol):
     def __call__(
         self,
         f: Target,
-        bounds: Bounds | SequenceStructure[ScalarType],
-        epochs: int,
-        pop_size: int,
+        bounds: Bounds | SequenceStructure[ScalarType] | None = None,
+        epochs: int | None = None,
+        pop_size: int | None = None,
         pop_range: tuple[int, int] | None = None,
-    ) -> tuple[float, NDArrayType]:
+        sense: SenseSpec = "min",
+        space: BaseDecoder | None = None,
+        *,
+        terminator: BaseTerminator | None = None,
+        callback: RunCallback | None = None,
+        history: Tracker | bool | None = False,
+    ) -> RunResult:
         """Run the optimization and return the best ``(fitness, solution)``."""

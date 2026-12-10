@@ -7,13 +7,12 @@ spirit as the GWO example (``hunt``/``sweep``/``clip``):
 * ``resample``  -> jDE per-individual F/CR draws (vectorized).
 * ``mutate``    -> DE/rand/1 donor matrix (``@cm.precompile``).
 * ``crossover`` -> binomial trial + forced gene (``@cm.precompile``).
-* ``clip``      -> row-wise clipping to the bounds (``@cm.reduce``).
+* ``bounds.clip`` -> clipping to each dimension's interval.
 
 No ``@cm.precompile``. Self-learning: successful ``(F_i, CR_i)`` are kept for the
 next generation; unsuccessful ones are redrawn around the jDE range.
 """
 import numpy as np
-from opfunu.name_based import Ackley01
 
 import cmenpy as cm
 
@@ -34,7 +33,7 @@ class DifferentialEvolution:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
         self.F = np.full(pop.size, self.F0, dtype=float)
         self.CR = np.full(pop.size, self.CR0, dtype=float)
@@ -59,7 +58,7 @@ class DifferentialEvolution:
         randn = rng.random((n, bounds.ndim))
         trials = self.crossover(X, donors, CR_new, jrand, randn)
 
-        n_pop.compute << self.clip(trials, bounds.low, bounds.up)
+        n_pop.compute << bounds.clip(trials)
 
         improved = cm.is_best((n_pop.F, pop.F), ctx.sense)
         if len(improved):
@@ -110,23 +109,10 @@ class DifferentialEvolution:
 
         return np.where(take, v, x)
 
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            v = row[i]
-            if v < low:
-                v = low
-            if v > up:
-                v = up
-            out[i] = v
-
 
 if __name__ == "__main__":
+    from opfunu.name_based import Ackley01
+
     model = DifferentialEvolution(seed=5)
     f = Ackley01(ndim=5)
     best_f, best_x = model.solve(f.evaluate, f.bounds, epochs=400, pop_size=40, pop_range=(40, 40))

@@ -3,7 +3,9 @@
 `cm.PopulationSwarm(buffer)` is the handle you write algorithm bodies with.
 Underneath it is a `KernelBuffer`: one flat `(pop_size, ndim + 1)` array where
 **column 0 is the fitness** and **columns `1:` are the solution vector** — one
-row per individual, laid out the way Numba kernels want it.
+row per individual, laid out the way Numba kernels want it. With `m`
+objectives the first `m` columns are the fitness; see
+[Pareto ranking](pareto.md).
 
 ```python
 pop = cm.PopulationSwarm(ctx.buff)   # pop.X = solutions, pop.F = fitness
@@ -36,8 +38,7 @@ pop = cm.PopulationSwarm(ctx.buff)   # pop.X = solutions, pop.F = fitness
 pop = cm.PopulationSwarm(ctx.buff)
 
 # Initialize: write a whole (pop_size, ndim) block and score it.
-pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                               (pop.size, ctx.bounds.ndim))
+pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
 best = pop.F[pop.best]                       # fitness of the best individual
 
@@ -46,15 +47,15 @@ for i in pop:                                # every row index
 
 for _ in epoch:
     # Score offspring: ~pop.X / ~extract are the active solution rows.
-    pop.compute << np.clip(~pop.X + ctx.rng.uniform(-1, 1,
-                                                    (pop.size, ctx.bounds.ndim)),
-                           ctx.bounds.low, ctx.bounds.up)
+    pop.compute << ctx.bounds.clip(~pop.X + ctx.rng.uniform(-1, 1,
+                                                            (pop.size, ctx.bounds.ndim)))
 
-    if pop.F[pop.best] < best:               # sense-aware comparison
-        pop.remove(pop.worst)                # shrink the roster
+    if pop.F[pop.best] < best:               # minimizing; see cm.is_best
+        best = pop.F[pop.best]               # remember the new best
+        if pop.size > 1:
+            pop.remove(pop.worst)            # shrink the roster
     elif pop.free_space:
-        pop.insert(ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                   ctx.bounds.ndim))   # grow it
+        pop.insert(ctx.bounds.sample(ctx.rng))   # grow it
 ```
 
 ## I want to…
@@ -76,9 +77,20 @@ for _ in epoch:
 - [Matrix views](views.md) — `X`, `F`, `idx`, `size`, live views and copies.
 - [Stream operators](operators.md) — the `<<` / `[]` / `~` DSL and recipes.
 - [Iteration and ranking](ranking.md) — ordering, comparators, dynamic sizing.
+- [Pareto ranking](pareto.md) — `front` and `crowding` with several objectives.
 
 Full class reference:
 [API Reference → Classes](../api/classes.md#population); buffer types under
 [Buffer](../api/classes.md#buffer), comparators under
 [Comparators](../api/functions.md#comparators), `Bounds` under
 [Search space](../api/classes.md#search-space).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+views
+operators
+ranking
+pareto
+:::

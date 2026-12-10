@@ -31,14 +31,20 @@ class Tracker:
 
         Args:
             e: Epoch index.
-            timeit: CPU time spent in the epoch.
+            timeit: Wall-clock seconds spent in the epoch.
             nfe: Function evaluations spent up to the end of the epoch.
         """
+        best = worst = -1  # No single best row with several objectives.
+
+        if self.__k_buff.m == 1:
+            idx = self.__k_buff.idx
+            best, worst = int(idx.best), int(idx.worst)
+
         self.___history.append(
             EpochHistory(
                 epoch=e,
-                best_idx=int(self.__k_buff.idx.best),
-                worst_idx=int(self.__k_buff.idx.worst),
+                best_idx=best,
+                worst_idx=worst,
                 all=self.__k_buff.raw.copy(),
                 timeit=timeit,
                 nfe=nfe,

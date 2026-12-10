@@ -13,14 +13,12 @@ import cmenpy as cm
 @cm.declare(x=cm.Argument[int, (0, 3), 2])
 def my_algorithm(args, epoch, ctx):
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                   (pop.size, ctx.bounds.ndim))
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     for _ in epoch:                       # one epoch per iteration
-        pop.compute << np.clip(
+        pop.compute << ctx.bounds.clip(
             ~pop.extract
             + ctx.rng.uniform(-1, 1, (pop.size, ctx.bounds.ndim)) * args.x,
-            ctx.bounds.low, ctx.bounds.up,
         )
 ```
 
@@ -47,17 +45,16 @@ for _ in epoch:            # yields 0, 1, ..., epochs-1
 
 epoch.max                  # total epochs
 epoch.current              # index of the epoch most recently yielded
-epoch.cpu_time             # wall CPU time spent so far
+epoch.wall_time            # wall-clock seconds of the last epoch
 ```
 
-The iterator tracks per-epoch CPU time, and with `debug=True` also records a
-history snapshot per epoch.
+The iterator times each epoch (wall clock). `epoch.cpu_time` is deprecated in
+favour of `wall_time`.
 
 ### `ctx`
 
 One `Context` is built **before** your function runs and lives for the whole
-run. `ctx.epoch` is therefore fixed at `0` in this style — read progress from
-the `epoch` iterator instead.
+run. `ctx.epoch` still follows the `epoch` iterator as you loop.
 
 ## Declaring and binding parameters
 
@@ -69,21 +66,40 @@ the `epoch` iterator instead.
 def my_algorithm(args, epoch, ctx): ...
 ```
 
-Declare fields **by keyword** — positional declarations passed to the
-decorator (or values passed positionally at binding) are ignored by the
-current implementation.
+Declare fields **by keyword**. Positional values passed when binding are
+ignored, except that a leading positional value is still taken as the seed,
+with a deprecation warning (see below).
 
 ```python
-model = my_algorithm(seed=7, x=1, lr=0.1)   # seed first, then fields
+model = my_algorithm(seed=7, x=1, lr=0.1)   # keyword seed and fields
 model.solve(f, bounds, epochs=100, pop_size=20)
 ```
 
-- `seed` is the first parameter of the binding call; it seeds the run's
-  `ctx.rng`.
-- Every field **with a range and no default** must be bound; a field that was
-  declared but never bound raises `AttributeError` when read through `args`.
+- `seed` is **keyword-only**. It seeds the run's `ctx.rng`. Passing it
+  positionally, as in `my_algorithm(7)`, still works for one release but emits
+  a `DeprecationWarning`. Giving it both ways raises `TypeError`.
+- A field declared with a default (`cm.Argument[type, default]` or the
+  range+default form) is **bound to that default** until you pass a value, so
+  `args` reads it on a model you have not called. Every other field must be
+  bound; a field that was declared but never bound raises `AttributeError`
+  when read through `args`.
 - Only `cm.Argument` is supported — see [Fields](fields.md). `cm.Constant`
   raises at declaration time (it is a class-style feature).
+
+### Binding returns a new model
+
+Calling a model returns a **new** `FunctionOptimizerModel` bound to the given
+values and seed. The model you called is left unchanged, so several
+configurations can exist side by side:
+
+```python
+small = my_algorithm(seed=1, x=1)
+large = my_algorithm(seed=2, x=3)     # `small` is still x=1, seed 1
+```
+
+The new model has its own arguments, seed and history. Argument values
+bound on the model you call carry over, so `small(seed=3)` is still `x=1`.
+The seed does not carry over.
 
 ### Errors at binding
 
@@ -106,15 +122,15 @@ best_fitness, best_x = model.solve(
 )
 
 model.alias                     # the function's __name__
-model.tracker                   # [] unless solve(debug=True)
+model.history                   # None unless solve(history=...)
 ```
 
-Each `solve` builds a fresh run (new buffer, new RNG, new tracker). Calling
-`solve` again on the same model rebinds the seed/fields only if you call the
-model again; the field values persist.
+Each `solve` builds a fresh run (new buffer, new RNG, and the tracker you pass). `solve`
+never changes the model's configuration, so one bound model can run against
+several objectives:
 
 ```python
-model = my_algorithm(x=1)                 # one configuration...
+model = my_algorithm(seed=1, x=1)         # one configuration...
 a = model.solve(f, bounds, 100, 20)       # ...run against many objectives
 b = model.solve(g, bounds, 200, 40)
 ```
@@ -132,8 +148,7 @@ decorator's own options — see
 
 - fields: `cm.Argument` only (no `Constant`, no `Variable`);
 - state: locals/closures, no per-instance attributes;
-- no `prepare()` / compile options;
-- `ctx.epoch` is fixed at 0.
+- no `prepare()` / compile options.
 
 If you need any of these, use the [class style](template.md).
 

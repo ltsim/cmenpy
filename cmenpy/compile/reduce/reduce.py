@@ -193,7 +193,10 @@ def reduce(
             )
             compiled_layout = layout
 
-        def make(resolved_options: dict[str, typing.Any]) -> typing.Any:
+        def make(
+            resolved_options: dict[str, typing.Any],
+            _config: dict[str, typing.Any] | None,
+        ) -> typing.Any:
             compiled = numba_module().guvectorize(
                 numba_types(), compiled_layout, **resolved_options
             )(target)

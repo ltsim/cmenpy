@@ -6,7 +6,7 @@ import typing
 import numpy as np
 
 from cmenpy.casting import cast
-from cmenpy.compile.kernel import _Kernel
+from cmenpy.compile.kernel import _Kernel, _link
 from cmenpy.compile.low.annotate import _annotation_specs, _uses_annotations
 from cmenpy.compile.low.cast import _autocast
 from cmenpy.hints.primitives import CasterType
@@ -59,16 +59,33 @@ def _resolve(
     return (lambda: ()), parameter_casters
 
 
+def _writeable(caster: CasterType) -> CasterType:
+    """Make ``caster`` copy an array that is still read-only after casting."""
+
+    def convert(value: typing.Any) -> typing.Any:
+        array = caster(value)
+
+        return array if array.flags.writeable else array.copy()
+
+    return convert
+
+
 def _python_flavor(
     func: typing.Callable[..., typing.Any],
     casters: typing.Sequence[CasterType | None],
     vectorize_mode: bool,
 ) -> typing.Callable[[], typing.Any]:
     """Build the factory of the uncompiled (pure-Python) kernel."""
-    if vectorize_mode:
-        return lambda: _autocast(np.vectorize(func), casters, func)
 
-    return lambda: _autocast(func, casters, func)
+    def make_python() -> typing.Any:
+        linked = _link(func, lambda callee: callee._python_for_caller(), compiled=False)
+
+        if vectorize_mode:
+            return _autocast(np.vectorize(linked), casters, func)
+
+        return _autocast(linked, casters, func)
+
+    return make_python
 
 
 def _apply(
@@ -97,8 +114,26 @@ def _apply(
 
     numba_args, casters = _resolve(resolved)
 
-    def make(resolved_options: dict[str, typing.Any]) -> typing.Any:
-        compiled = compiler(*numba_args(), *options, **resolved_options)(func)
+    # A fully typed `precompile` kernel is compiled for writable arrays only, so
+    # a read-only one (the views of a metric or hook) is passed as a copy.
+    # A `_Signature` has no ``typed`` and takes no arrays.
+    if parallel_mode == "njit" and all(getattr(s, "typed", False) for s in resolved):
+        casters = [
+            _writeable(caster) if caster and isinstance(spec, _ArraySpec) else caster
+            for spec, caster in zip(resolved, casters)
+        ]
+
+    caller = getattr(func, "__name__", "kernel")
+
+    def make(
+        resolved_options: dict[str, typing.Any], config: dict[str, typing.Any] | None
+    ) -> typing.Any:
+        linked = _link(
+            func,
+            lambda callee: callee._for_caller(caller, config),
+            compiled=True,
+        )
+        compiled = compiler(*numba_args(), *options, **resolved_options)(linked)
 
         return _autocast(compiled, casters, func)
 

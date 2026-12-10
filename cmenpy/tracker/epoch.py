@@ -11,10 +11,12 @@ class EpochHistory:
 
     Attributes:
         epoch: Epoch index.
-        best_idx: Row index of the best individual at the end of the epoch.
-        worst_idx: Row index of the worst individual at the end of the epoch.
-        all: Copy of the full population buffer (fitness in column 0).
-        timeit: CPU time spent in the epoch.
+        best_idx: Row index of the best individual at the end of the epoch;
+            ``-1`` in a multiobjective run.
+        worst_idx: Row index of the worst individual at the end of the epoch;
+            ``-1`` in a multiobjective run.
+        all: Copy of the full population buffer (fitness first).
+        timeit: Wall-clock seconds spent in the epoch.
         nfe: Function evaluations spent up to the end of the epoch.
     """
 

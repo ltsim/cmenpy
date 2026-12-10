@@ -40,7 +40,9 @@ An unsupported subscript raises `TypeError` listing the four valid forms.
 Validation is **stricter for range-declared fields**: those get the type
 check, the range check and the default fallback. A field declared as
 `cm.Argument[type]` (or `cm.Variable[type]`) is stored as given — its
-annotation documents intent but is not enforced at construction.
+annotation documents intent but is not enforced at construction. A field
+declared as `cm.Argument[type, default]` (no range) falls back to its default
+when unbound, but its value is not type-checked.
 
 In the function style, binding validates **every** declared field's type, and
 its range when one is declared; errors surface as `TypeError` / `ValueError`
@@ -98,4 +100,9 @@ cm.declare; ...`.
 - **Positional binding** follows declaration order (constants skipped) —
   prefer keywords ([template](template.md#instantiation)).
 - **Numeric widening** applies to constants (`int` → `float`); the
-  range-declared field checks use strict `isinstance`.
+  range-declared field checks use strict `isinstance`. So `5.0` is not an
+  `int`, `np.bool_` is not an `int`, and `5` is not a `float`.
+- **NumPy scalars** are accepted: a NumPy integer for an `int` field and a
+  NumPy floating scalar for a `float` field. They are stored as Python `int`
+  / `float`, so `np.int64(5)` reads back as `5`. A NumPy array is still
+  rejected, and so is a NumPy scalar of the wrong kind.

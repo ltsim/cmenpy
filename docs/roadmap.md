@@ -1,1 +1,2 @@
---8<-- "ROADMAP.md"
+:::{include} ../ROADMAP.md
+:::

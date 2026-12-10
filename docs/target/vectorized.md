@@ -3,7 +3,7 @@
 Wrapping an objective with `cm.vectorized_target` declares that it can score
 a whole `(pop, ndim)` block in one call. `KernelBuffer.apply` then dispatches
 the entire active block through a single `evaluate_matrix` instead of one
-`apply_along_axis` call per individual.
+call per individual.
 
 ```python
 import numpy as np

@@ -48,18 +48,21 @@ def affine(r: "Array", a: "Scalar"):
     return a * r + 1.0
 ```
 
-!!! failure "Partially typed *and* precompiling raises"
-    A kernel that has some typed specs but no typed return cannot be eagerly
-    compiled:
+:::{admonition} Partially typed and precompiling raises
+:class: failure
 
-    ```python
-    @cm.vectorize
-    def bad(x: "Scalar[float]"):     # TypeError: needs a typed return
-        return x
-    ```
+A kernel that has some typed specs but no typed return cannot be eagerly
+compiled:
 
-    Either annotate the return (`-> "Scalar[float]"`), give the full
-    positional signature, or drop the annotations and let it stay lazy.
+```python
+@cm.vectorize
+def bad(x: "Scalar[float]"):     # TypeError: needs a typed return
+    return x
+```
+
+Either annotate the return (`-> "Scalar[float]"`), give the full
+positional signature, or drop the annotations and let it stay lazy.
+:::
 
 A raw numba signature string wins over any annotation.
 
@@ -87,7 +90,7 @@ def clip(x: "Scalar[float]", lo: "Scalar[float]", hi: "Scalar[float]") \
     return min(max(x, lo), hi)
 
 
-pop.compute << clip(~pop.extract, ctx.bounds.low, ctx.bounds.up)
+pop.compute << clip(~pop.extract, ctx.bounds.lows, ctx.bounds.ups)
 ```
 
 ### Affine scaling

@@ -19,12 +19,12 @@ Every solution enters the population through the buffer, and the buffer owns
 the scoring:
 
 ```
-new solutions  →  KernelBuffer.apply  →  write column 1:  →  score  →  column 0
+new solutions  →  KernelBuffer.apply  →  score  →  write column 0 and columns 1:
                                                   │
                     ┌─────────────────────────────┼──────────────────────────┐
                     │                             │                          │
             single row (idx int)           vectorized block            plain callable
-            one target( ) call             evaluate( ) once            apply_along_axis
+            one target( ) call             evaluate( ) once            evaluate( ) per row
             nfe += 1                       nfe += len(block)           nfe += 1 per row
 ```
 
@@ -52,7 +52,7 @@ The `Target` protocol itself is structural: anything callable with
 | a quick prototype, a cheap objective | plain callable, row-by-row | [Scoring modes](scoring.md) |
 | a NumPy-level `(pop, ndim) -> (pop,)` objective | vectorized | [Vectorized targets](vectorized.md) |
 | a Numba-compiled block kernel | vectorized + `@cm.precompile` | [Vectorized targets](vectorized.md) |
-| several objectives at once | multiobjective | planned for 2026b2 ([#36](https://github.com/ltsim/cmenpy/issues/36)) |
+| several objectives at once | multiobjective | [Multiobjective runs](multiobjective.md) |
 | a hard cap on evaluations | budget | [NFE budget](budget.md) |
 
 ## Where to go next
@@ -63,3 +63,13 @@ The `Target` protocol itself is structural: anything callable with
 
 Full reference: [API Reference → Classes](../api/classes.md) and runnable
 targets in [Examples](../examples.md).
+
+:::{toctree}
+:hidden:
+:maxdepth: 2
+
+scoring
+vectorized
+budget
+multiobjective
+:::
