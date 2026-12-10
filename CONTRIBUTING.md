@@ -121,7 +121,7 @@ Once your contribution (code, data, modeling, or documentation) is integrated, p
 
 | Path         | Contents |
 | ------------ | -------- |
-| `cmenpy/`    | The package. Public subpackages: `compile` (numba kernels), `model` (declaration styles), `population` (population handling), `target` (objectives), `kernel` (buffers), `bounds` (search space), `decoder` (combinatorial spaces), `context` (the `ctx` object), `functools` (comparators). Internal support: `epoch`, `generator`, `hints`, `tracker`. |
+| `cmenpy/`    | The package. Public subpackages: `compile` (numba kernels), `model` (declaration styles), `population` (population handling), `target` (objectives), `kernel` (buffers), `bounds` (search space), `decoder` (combinatorial spaces), `context` (the `ctx` object), `functools` (comparators), `history` (run history). Public modules: `terminator`, `multiobjective`. Internal support: `epoch`, `fields`, `generator`, `hints`, `mixin`, `monitor`. `tracker` is the deprecated recorder of `debug=True`. |
 | `tests/`     | Test suite mirroring the package (`pytest`) |
 | `example/`   | Runnable algorithms and demos (not shipped in the wheel) |
 | `docs/`      | The documentation site (Sphinx + MyST, `alabaster` theme) |

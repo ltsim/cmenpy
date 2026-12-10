@@ -38,7 +38,8 @@ analysis features requested alongside it.
 The same release also carries the fixes and additions of
 [#41](https://github.com/ltsim/cmenpy/issues/41) to
 [#56](https://github.com/ltsim/cmenpy/issues/56), among them combinatorial
-spaces, kernels that call kernels and a PDF build of the documentation; see the
+spaces, kernels that call kernels and a PDF build of the documentation, and
+the image examples of [#58](https://github.com/ltsim/cmenpy/issues/58); see the
 changelog.
 
 | Issue | Deliverable | Status |
@@ -51,6 +52,7 @@ changelog.
 | [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | implemented |
 | [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | implemented |
 | [#39](https://github.com/ltsim/cmenpy/issues/39) | Test functions: examples, docs and tests use `opfunu-core` / `enoppy-core` | implemented |
+| [#58](https://github.com/ltsim/cmenpy/issues/58) | Image examples with metaheuristics | implemented |
 
 ### Terminators ([#33](https://github.com/ltsim/cmenpy/issues/33))
 

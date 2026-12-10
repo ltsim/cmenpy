@@ -23,6 +23,9 @@ Requires Python `>=3.11`. Numba is **optional**: kernels compile when it is
 installed (`pip install "cmenpy[numba]"`), and run as pure NumPy/Python when
 it is not — or whenever a model asks with `numba=False`.
 
+Writing a run history to HDF5 (`cm.HDF5`) needs the optional `hdf5` extra:
+`pip install "cmenpy[hdf5]"`.
+
 To work on cmenpy itself, see [Development setup](#development-setup).
 
 ## Quick example
@@ -67,9 +70,11 @@ Full guides and the API reference are published at **[ltsim.github.io/cmenpy](ht
 | [Population](https://ltsim.github.io/cmenpy/population/) | `PopulationSwarm`, buffers, selection, ranking |
 | [Target functions](https://ltsim.github.io/cmenpy/target/) | Objectives, NFE budget, vectorized targets |
 | [Combinatorial problems](https://ltsim.github.io/cmenpy/spaces/) | Permutations, bit vectors, integers and mixed spaces: tours, knapsacks, schedules |
-| [Stopping a run](https://ltsim.github.io/cmenpy/runs/) | Terminators, callbacks and run history |
+| [Stopping a run](https://ltsim.github.io/cmenpy/runs/) | Terminators and callbacks |
+| [Record a run](https://ltsim.github.io/cmenpy/history/) | `cm.Tracker`: run data, custom metrics, hooks and files |
 | [Multiobjective runs](https://ltsim.github.io/cmenpy/target/multiobjective/) | Several objectives and the Pareto front |
 | [Examples](https://ltsim.github.io/cmenpy/examples/) | Runnable algorithms in `example/` |
+| [Image examples](https://ltsim.github.io/cmenpy/images/) | Thresholding, circle approximation and colour quantization |
 | [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) | Benchmarks with `opfunu-core` and `enoppy-core` |
 | [API reference](https://ltsim.github.io/cmenpy/api/) | Full reference for every public symbol, by category |
 | [Roadmap](https://ltsim.github.io/cmenpy/roadmap/) | Planned and scheduled work |
