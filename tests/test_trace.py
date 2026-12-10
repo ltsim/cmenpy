@@ -131,28 +131,35 @@ def improvements(scores, sense="min"):
 
 
 def entries(calls, capacity, sense=("min", "min")):
-    """``(nfe, F)`` of every row no earlier point matches or dominates.
+    """``(nfe, F)`` of every row that enters the archive and is still in it after
+    its call, one call at a time.
 
-    Row by row against the archive as it was before the call and the earlier
-    rows of the call; a NaN row is never traced.
+    A call is one block for a vectorized target and one row for a plain one.
+    The rows that entered are found by looking for them among the members
+    after the offer, so a row dominated by a later row of the call, dropped by
+    the thinning or equal to an earlier point is not traced.
     """
-    signs = np.array([1.0 if word == "min" else -1.0 for word in sense])
     archive = ParetoArchive(len(sense), calls[0][0].shape[1], capacity, sense)
     found, spent = [], 0
 
     for X, F in calls:
-        seen = (archive.F * signs).tolist()
-
-        for i, row in enumerate(F.tolist()):
-            point = (np.array(row) * signs).tolist()
-            covered = any(all(a <= b for a, b in zip(old, point)) for old in seen)
-
-            if not covered and not any(map(math.isnan, row)):
-                found.append((spent + i + 1, row))
-
-            seen.append(point)
-
+        before = {
+            tuple(x) + tuple(f) for x, f in zip(archive.X.tolist(), archive.F.tolist())
+        }
         archive.offer(F, X)
+        after = {
+            tuple(x) + tuple(f) for x, f in zip(archive.X.tolist(), archive.F.tolist())
+        }
+        taken = set()
+
+        for i, (x, f) in enumerate(zip(X.tolist(), F.tolist())):
+            key = tuple(x) + tuple(f)
+
+            if key in after and key not in before and key not in taken:
+                found.append((spent + i + 1, f))
+
+            taken.add(key)
+
         spent += len(F)
 
     return found
@@ -376,8 +383,8 @@ def test_scripted_front_with_infinities(style, vectorized) -> None:
 
 @both_styles
 @both_targets
-def test_a_row_dominated_later_in_its_block_is_traced(style, vectorized) -> None:
-    """A vectorized block is traced row by row, as a plain target is."""
+def test_a_row_dominated_later_in_its_block_is_not_traced(style, vectorized) -> None:
+    """A vectorized block is offered whole; a plain target offers row by row."""
     written = [[(3, 3), (1, 1)]]
     tracker = cm.Tracker()
 
@@ -393,7 +400,10 @@ def test_a_row_dominated_later_in_its_block_is_traced(style, vectorized) -> None
         history=tracker,
     )
 
-    assert trace_of(tracker) == [(1, [3, 3]), (2, [1, 1])]
+    if vectorized:
+        assert trace_of(tracker) == [(2, [1, 1])]
+    else:
+        assert trace_of(tracker) == [(1, [3, 3]), (2, [1, 1])]
 
 
 @both_styles

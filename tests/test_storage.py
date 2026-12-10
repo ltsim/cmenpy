@@ -160,7 +160,8 @@ def rich(tracker, style="template", m=1, seed=3, **kwargs):
         if e == 1:
             cm.PopulationSwarm(ctx.buff).remove(1)
         else:
-            ctx.record(mu_f=e + 0.5)
+            if getattr(tracker, "metrics", None) is not None:
+                ctx.record(mu_f=e + 0.5)
 
         write(ctx)
 

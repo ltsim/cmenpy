@@ -283,6 +283,7 @@ class ParetoArchive:
         self._F: NDArray[np.float64] = np.empty((0, m), dtype=np.float64)
         self._X: NDArray[np.float64] = np.empty((0, ndim), dtype=np.float64)
         self._changes = 0
+        self._admitted: NDArray[np.bool_] = np.zeros(0, dtype=np.bool_)
 
     @property
     def F(self) -> NDArray[np.float64]:
@@ -298,6 +299,17 @@ class ParetoArchive:
     def size(self) -> int:
         """Number of members currently in the archive."""
         return int(self._F.shape[0])
+
+    @property
+    def admitted(self) -> NDArray[np.bool_]:
+        """Which rows of the last `offer` entered and survived, shape ``(k,)``.
+
+        A row counts when it was inserted and was not dropped by the capacity
+        thinning of that same offer. A row dominated by, or equal to, a member
+        or an earlier row of the offer, or holding NaN, does not count. A row
+        that a later row of the same offer dominates does not count either.
+        """
+        return self._admitted.copy()
 
     @property
     def changes(self) -> int:
@@ -317,7 +329,8 @@ class ParetoArchive:
             X: Candidate solution rows, shape ``(k, ndim)``, aligned with ``F``.
 
         Returns:
-            ``True`` if at least one candidate entered the archive.
+            ``True`` if at least one candidate entered the archive. `admitted`
+            tells which ones.
 
         Raises:
             ValueError: If the shapes of ``F`` or ``X`` do not match the archive.
@@ -332,6 +345,7 @@ class ParetoArchive:
                 f"X must have shape ({values.shape[0]}, {self._ndim}), "
                 f"not {solutions.shape}"
             )
+        self._admitted = np.zeros(values.shape[0], dtype=np.bool_)
         if values.shape[0] == 1:
             return self._offer_one(values, solutions)
         keep = ~np.isnan(values).any(axis=1)
@@ -350,7 +364,9 @@ class ParetoArchive:
         if self._capacity is not None:
             survivors = _thin(all_F * self._signs, survivors, self._capacity)
 
-        inserted = int(np.count_nonzero(survivors >= old))
+        entered = survivors[survivors >= old] - old
+        self._admitted[np.flatnonzero(keep)[entered]] = True
+        inserted = int(entered.size)
         self._F = all_F[survivors]
         self._X = all_X[survivors]
         self._changes += inserted
@@ -381,6 +397,7 @@ class ParetoArchive:
 
         # The candidate is the last row; thinning keeps the order.
         inserted = int(survivors[-1] == all_F.shape[0] - 1)
+        self._admitted[0] = bool(inserted)
         self._F = all_F[survivors]
         self._X = all_X[survivors]
         self._changes += inserted

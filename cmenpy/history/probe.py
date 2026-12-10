@@ -97,11 +97,12 @@ class TraceTarget(TargetFunction):
 
 
 class TraceMultiTarget(MultiObjectiveTargetFunction):
-    """Notes ``(nfe, F)`` of every row that adds to the front, row by row.
+    """Notes ``(nfe, F)`` of every row that the Pareto archive admits.
 
-    A row is noted when no archive member from before its block, and no earlier
-    row of the block, is at least as good in every objective. The archive's
-    capacity is not taken into account.
+    A row is noted when the archive inserted it and it survived the capacity
+    thinning of its offer. A vectorized block is offered as a whole, so a row
+    that a later row of the same block dominates is not noted; a row-wise
+    objective offers each row on its own.
 
     Args:
         target: The raw objective callable.
@@ -127,36 +128,27 @@ class TraceMultiTarget(MultiObjectiveTargetFunction):
         """Wrap ``target`` with an empty trace."""
         super().__init__(target, bounds, max_nfe, sense, space, capacity)
         self.entries: list[tuple[int, tuple[float, ...]]] = []
-        self.__signs = np.array([1.0 if word == "min" else -1.0 for word in sense])
 
     def _offer(self, solution: NDArrayType, score: typing.Any) -> None:
-        """Offer one row and note it if it adds to the front."""
-        # The archive replaces its arrays and never edits them.
-        members = self.archive._F
+        """Offer one row and note it if the archive admits it."""
         super()._offer(solution, score)
 
         if np.shape(solution) == (self.bounds.ndim,):
-            self.__note(members, [score], 1)
+            self.__note(score, 1)
 
     def _offer_block(self, rows: NDArrayType, scores: typing.Any) -> None:
-        """Offer a block and note the rows that add to the front."""
-        members = self.archive._F
+        """Offer a block and note the rows that the archive admits."""
         super()._offer_block(rows, scores)
-        self.__note(members, scores, len(rows))
+        self.__note(scores, len(rows))
 
-    def __note(self, members: NDArrayType, scores: typing.Any, count: int) -> None:
-        """Append the new rows of the last ``count`` evaluations."""
-        values = np.asarray(scores, dtype=float).reshape(count, len(self.__signs))
-        # The members, then the block, all turned into minimization.
-        seen = np.concatenate((members, values)) * self.__signs
+    def __note(self, scores: typing.Any, count: int) -> None:
+        """Append the admitted rows of the last ``count`` evaluations."""
+        admitted = self.archive.admitted
+        values = np.asarray(scores, dtype=float).reshape(count, -1)
         before = self.nfe - count
 
-        for i in np.flatnonzero(~np.isnan(values).any(axis=1)).tolist():
-            at = len(members) + i
-
-            # A NaN row compares as false, so it never hides a later one.
-            if not (seen[:at] <= seen[at]).all(axis=1).any():
-                self.entries.append((before + i + 1, tuple(values[i].tolist())))
+        for i in np.flatnonzero(admitted).tolist():
+            self.entries.append((before + i + 1, tuple(values[i].tolist())))
 
 
 class HookRunner:

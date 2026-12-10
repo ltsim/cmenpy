@@ -138,8 +138,10 @@ def test_on_improve_needs_a_changed_archive(vectorized):
     fired = tracker.events["nfe"].tolist()
     traced = tracker.trace["nfe"].tolist()
     inside = [[n for n in traced if start < n <= end] for start, end, _ in blocks]
-    # The run must hold blocks that were traced but left the archive alone.
-    assert any(rows and not changed for rows, (*_, changed) in zip(inside, blocks))
+    # The trace holds the admitted rows, so a block is traced iff it changed the archive.
+    assert any(not changed for *_, changed in blocks)
+    assert any(changed for *_, changed in blocks)
+    assert all(bool(rows) == changed for rows, (*_, changed) in zip(inside, blocks))
     assert fired == [rows[-1] for rows, (*_, changed) in zip(inside, blocks) if changed]
 
 

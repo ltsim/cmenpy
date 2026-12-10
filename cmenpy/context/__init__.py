@@ -148,13 +148,15 @@ class Context:
     def record(self, **values: float) -> None:
         """Fill ``cm.Record`` fields in the row of the next boundary.
 
-        Does nothing without a tracker, or with one that has no metrics.
+        Does nothing without a tracker. Guard with ``ctx.recording`` to skip
+        building the values.
 
         Args:
             **values: Value of each ``cm.Record`` field.
 
         Raises:
-            ValueError: If a name is not a ``cm.Record`` field of the metrics.
+            ValueError: If a tracker is attached and a name is not a ``cm.Record``
+                field of its metrics (any name, when it has none).
         """
         if self.__history is not None:
             self.__history._record(values)

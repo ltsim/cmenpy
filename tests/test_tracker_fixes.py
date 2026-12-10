@@ -216,10 +216,11 @@ def run_front(vectorized, rows, sense=MIN2):
         (("max", "max"), [(0.4, 0.4), (0.5, 0.5), (0.5, 0.5), (np.nan, 1.0)]),
     ],
 )
-def test_the_trace_is_row_by_row(vectorized, sense, rows) -> None:
+def test_the_trace_lists_the_rows_the_archive_admits(vectorized, sense, rows) -> None:
     tracker = run_front(vectorized, rows, sense)
 
-    assert tracker.trace["nfe"].tolist() == [1, 2]
+    # A block is offered whole: its first row is dominated by the second.
+    assert tracker.trace["nfe"].tolist() == ([2] if vectorized else [1, 2])
     assert tracker.events["nfe"].tolist() == [2]
 
 

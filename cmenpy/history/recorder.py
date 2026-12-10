@@ -210,9 +210,10 @@ class Tracker:
     def trace(self) -> NDArrayType:
         """One ``(nfe, best)`` row per improvement of the last run.
 
-        With several objectives, one ``(nfe, F)`` row per point that no earlier
-        one matched or dominated: the rows are compared one by one with the
-        Pareto archive and each other, ignoring the archive's capacity.
+        With several objectives, one ``(nfe, F)`` row per point that the Pareto
+        archive admitted and kept through its capacity thinning. A vectorized
+        block is offered whole, so a row that a later row of the same block
+        dominates is not listed; a row-wise objective offers each row alone.
         """
         return np.array(self.__trace, dtype=trace_dtype(self.__m))
 
@@ -341,7 +342,7 @@ class Tracker:
     def _record(self, values: dict[str, typing.Any]) -> None:
         """Store the values of ``ctx.record`` for the row of the next boundary.
 
-        Without metrics there is nowhere to keep them, so they are ignored.
+        Without metrics every name is undeclared, so any name raises.
 
         Args:
             values: Value of each ``cm.Record`` field.
@@ -349,9 +350,6 @@ class Tracker:
         Raises:
             ValueError: If a name is not a ``cm.Record`` field of the metrics.
         """
-        if self.metrics is None:
-            return
-
         unknown = [name for name in values if name not in self.__declared.records]
 
         if unknown:

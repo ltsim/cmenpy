@@ -32,7 +32,8 @@ class RandomSearch:
         sigma = 5.0 * 0.8**e
         pop = cm.PopulationSwarm(ctx.buff)
         pop.compute << ctx.rng.uniform(-sigma, sigma, (pop.size, ctx.bounds.ndim))
-        ctx.record(sigma=sigma)
+        if ctx.recording:
+            ctx.record(sigma=sigma)
 
 
 @cm.module

@@ -265,8 +265,10 @@ combinatorial space it is measured on the decoded solutions, so rows that
 decode to the same solution count as equal. It is NaN when no row has been
 written.
 
-`ctx.record` does nothing without a tracker, and does nothing with a tracker
-that has no metrics class. Only with metrics does an undeclared name raise.
+`ctx.record` does nothing without a tracker. With a tracker, a name that is not
+a `cm.Record` field raises `ValueError`, also when the tracker has no metrics
+class (`history=True`, `cm.Tracker()`), where every name is undeclared. Guard
+with `ctx.recording` in an algorithm that may run with or without a tracker.
 
 ```python
 @cm.metrics
@@ -284,7 +286,8 @@ class RandomSearch:
         sigma = 5.0 * 0.8**e
         pop = cm.PopulationSwarm(ctx.buff)
         pop.compute << ctx.rng.uniform(-sigma, sigma, (pop.size, ctx.bounds.ndim))
-        ctx.record(sigma=sigma)
+        if ctx.recording:
+            ctx.record(sigma=sigma)
 
 
 tracker = cm.Tracker(metrics=SigmaMetrics())
@@ -341,9 +344,11 @@ run is multiobjective:
   objective. `best` is the ideal point, the best value of each objective so far.
 - `data["best_index"]` is `-1`, and `meta.best` is NaN.
 - `data["front_size"]` is the size of the Pareto archive.
-- `tracker.trace` holds `(nfe, F)`: one row for each point that enters the
-  Pareto archive. When the archive is at capacity, the trace also lists
-  non-dominated candidates that crowding then drops.
+- `tracker.trace` holds `(nfe, F)`: one row for each point that the
+  Pareto archive admits and keeps through its capacity thinning. A vectorized
+  block is offered to the archive as a whole, so a row dominated by a later row
+  of the same block never enters; with a row-wise objective every row is offered
+  separately. The two traces of the same search may therefore differ.
 - `tracker.front` holds `F` and `X` of the final front. `X` holds the stored rows,
   which are not decoded for a combinatorial space.
 - A metric declared with `per_objective=True` has one field per objective, and

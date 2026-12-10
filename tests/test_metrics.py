@@ -651,11 +651,12 @@ def test_record_rejects_an_undeclared_name(style, name):
 
 
 @both_styles
-def test_record_does_nothing_on_a_tracker_without_metrics(style):
+def test_record_raises_on_a_tracker_without_metrics(style):
     def after(i, ctx):
         ctx.record(mu=1.0)
 
-    assert extra(run(style=style, after=after)) == set()
+    with pytest.raises(ValueError):
+        run(style=style, after=after)
 
 
 @both_styles
