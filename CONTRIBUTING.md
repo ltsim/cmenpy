@@ -62,6 +62,64 @@ Priority and Effort are issue fields, not labels, and only members of the organi
 
 ---
 
+## Development setup
+
+You need Git, Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/ltsim/cmenpy.git
+cd cmenpy
+# One call: `uv sync` removes the extras you leave out.
+# dev: tests, type checks, linters; docs: Sphinx; benchmarks: opfunu/enoppy
+uv sync --extra dev --extra docs --extra benchmarks
+```
+
+Check that everything works:
+
+```bash
+uv run --no-sync pytest          # tests
+uv run --no-sync mypy            # type check (strict)
+uv run --no-sync ruff check .    # lint
+uv run --no-sync black .         # format
+```
+
+## Documentation locally
+
+The site is built with [Sphinx](https://www.sphinx-doc.org/) from the Markdown
+files in `docs/`. After the [development setup](#development-setup), run these
+from the repository root:
+
+| Command | What it does |
+| ------- | ------------ |
+| `make -C docs live` | Serve on <http://127.0.0.1:8000> and rebuild on every save |
+| `make -C docs serve` | Build once, then serve on the same address |
+| `make -C docs dirhtml` | Build only, into `docs/_build/dirhtml/` |
+| `make -C docs latexpdf` | Build the PDF, `docs/_build/latex/cmenpy.pdf` |
+| `make -C docs linkcheck` | Report broken links |
+| `make -C docs clean` | Delete the build output |
+
+Use another port with `make -C docs live SERVEPORT=9000`. The PDF also needs a
+system TeX installation with `xelatex`, `latexmk` and the DejaVu fonts.
+
+Without `make` (for example on Windows):
+
+```bash
+uv run --no-sync sphinx-autobuild -b dirhtml docs docs/_build/dirhtml
+```
+
+When you edit the documentation:
+
+- Guides are Markdown pages under `docs/`. Add a new page to a `toctree` in
+  `docs/index.md`, or the build warns that it is not included.
+- The API reference is generated from docstrings (Google style). A new public
+  symbol needs an entry under `docs/api/`.
+- The changelog and roadmap pages come from `CHANGELOG.md` and `ROADMAP.md`;
+  edit those files.
+- Before pushing, build with warnings as errors, as the deployment does:
+  `make -C docs dirhtml SPHINXOPTS="-W --keep-going"`.
+
+---
+
 ## Submitting a pull request
 
 1. **Fork** the repository on GitHub, then clone your fork:
@@ -72,7 +130,7 @@ Priority and Effort are issue fields, not labels, and only members of the organi
    git remote add upstream https://github.com/ltsim/cmenpy.git
    ```
 
-2. **Set up** the environment as described in [Development setup](README.md#development-setup).
+2. **Set up** the environment as described in [Development setup](#development-setup).
 3. **Branch** from an up-to-date `main`. Work scheduled for a release starts from that release's branch instead, such as `upstream/release/v2026b2`:
 
    ```bash
@@ -126,4 +184,4 @@ Once your contribution (code, data, modeling, or documentation) is integrated, p
 | `example/`   | Runnable algorithms and demos (not shipped in the wheel) |
 | `docs/`      | The documentation site (Sphinx + MyST, `alabaster` theme) |
 
-To build and preview the documentation, see [Documentation locally](README.md#documentation-locally).
+To build and preview the documentation, see [Documentation locally](#documentation-locally).
