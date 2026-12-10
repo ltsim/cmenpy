@@ -61,11 +61,6 @@ def gufunc(
 
         for arg, dims in zip(args, input_atoms):
             rank = len(dims)
-
-            if rank == 0:
-                prepared.append((arg, (), ()))
-                continue
-
             array = np.asarray(arg)
 
             if array.ndim < rank:
@@ -74,8 +69,10 @@ def gufunc(
                     f"{rank} core dimensions."
                 )
 
-            core = array.shape[-rank:]
-            loop = array.shape[:-rank]
+            # Not shape[-rank:], which is the whole shape for a scalar atom.
+            split = array.ndim - rank
+            core = array.shape[split:]
+            loop = array.shape[:split]
 
             for dim, size in zip(dims, core):
                 if dim_sizes.setdefault(dim, size) != size:
@@ -108,25 +105,21 @@ def gufunc(
             out = np.asarray(out)
 
         for index in np.ndindex(loop_shape):
-            output_index: typing.Any = (
-                index + (slice(None),) * len(out_core) if loop_shape else ...
+            # numba hands a "->()" kernel a length-1 array to write into.
+            output_index: typing.Any = index + (
+                (slice(None),) * len(out_core) if out_core else (np.newaxis,)
             )
             core_args = []
 
-            for (arg, core, loop), dims in zip(prepared, input_atoms):
-                if len(dims) == 0:
-                    core_args.append(arg)
-                    continue
-
-                array = arg
-
+            for array, core, loop in prepared:
                 if loop != loop_shape:
                     array = np.broadcast_to(array, loop_shape + core)
 
-                core_args.append(array[index] if loop_shape else array)
+                # A scalar atom indexes down to a scalar, as in numba.
+                core_args.append(array[index] if loop_shape or not core else array)
 
             func(*core_args, out[output_index])
 
-        return out
+        return out if out.ndim else out[()]
 
     return call

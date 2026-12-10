@@ -6,18 +6,20 @@ heavy matrix math to numba through the compile decorators:
 
 * ``@cm.vectorize``  -> elementwise ufunc with automatic casting.
 * ``@cm.precompile(parallel=True)`` -> ``numba.njit(parallel=True)`` over
-  ``nb.prange``; the model enables it with ``GreyWolfOptimizer(parallel=True)``.
+  ``prange``; the model enables it with ``GreyWolfOptimizer(parallel=True)``.
 * ``@cm.precompile`` -> ``numba.njit`` for plain matrix algebra.
 
 The ``Array``/``Scalar`` annotations tell the decorators how to cast and type
 each argument (``numpy.asarray`` / ``float``) before calling the compiled kernel.
 """
 
-import numba as nb
 import numpy as np
 from opfunu.name_based import Ackley01
 
 import cmenpy as cm
+
+# Plain Python without Numba; compiled kernels get numba.prange instead.
+prange = range
 
 
 @cm.template
@@ -26,7 +28,7 @@ class GreyWolfOptimizer:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        pop.compute << bounds.sample(rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
@@ -48,7 +50,7 @@ class GreyWolfOptimizer:
         # Position update, parallel over the whole population.
         X = self.hunt(X_pop, leaders, A, C)
 
-        n_pop.compute << self.clip(X, bounds.low, bounds.up)
+        n_pop.compute << bounds.clip(X)
 
         mask = cm.is_best((n_pop.F, pop.F), ctx.sense)
         pop.assign[mask] << n_pop.access[mask]
@@ -70,7 +72,7 @@ class GreyWolfOptimizer:
     ):
         out = np.empty_like(X)
 
-        for i in nb.prange(X.shape[0]):
+        for i in prange(X.shape[0]):
             acc = np.zeros(X.shape[1])
 
             for j in range(leaders.shape[0]):
@@ -80,16 +82,6 @@ class GreyWolfOptimizer:
             out[i] = acc / leaders.shape[0]
 
         return out
-
-    @cm.reduce
-    def clip(
-        row: "Array[float, 'n']",
-        low: "Scalar[float]",
-        up: "Scalar[float]",
-        out: "Array[float, 'n']",
-    ):
-        for i in range(row.shape[0]):
-            out[i] = min(max(row[i], low), up)
 
 
 if __name__ == "__main__":

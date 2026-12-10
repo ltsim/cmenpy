@@ -18,12 +18,12 @@ class ExtractOperation(ReaderOperator):
         self.__buffer = buffer
 
     def __getitem__(self, item: int | slice) -> NDArrayType:
-        """Return the solution row(s) (columns ``1:``) at ``item``."""
-        return self.__buffer.raw[item, 1:]
+        """Return the solution row(s), without fitness, at ``item``."""
+        return self.__buffer.raw[item, self.__buffer.m :]
 
     def __invert__(self) -> NDArrayType:
         """Return the solution rows of the active individuals only."""
-        return self.__buffer.raw[self.__buffer.mask.founds, 1:]
+        return self.__buffer.raw[self.__buffer.mask.founds, self.__buffer.m :]
 
     def __rshift__(self, other: NDArrayType) -> NDArrayType:
         """Pass ``other`` through (identity, for pipeline symmetry)."""

@@ -73,7 +73,7 @@ Priority and Effort are issue fields, not labels, and only members of the organi
    ```
 
 2. **Set up** the environment as described in [Development setup](README.md#development-setup).
-3. **Branch** from an up-to-date `main`:
+3. **Branch** from an up-to-date `main`. Work scheduled for a release starts from that release's branch instead, such as `upstream/release/v2026b2`:
 
    ```bash
    git fetch upstream
@@ -98,14 +98,14 @@ Priority and Effort are issue fields, not labels, and only members of the organi
    ```
 
 6. **Commit** with the same types as issue titles, for example `fix: count one evaluation per scored individual`. Mark a breaking change with `!`, as in `refactor!:`.
-7. **Push** your branch and open a pull request against `ltsim/cmenpy:main`:
+7. **Push** your branch and open a pull request against `ltsim/cmenpy:main`. For release work, target the release branch instead:
 
    ```bash
    git push -u origin feature/short-description
    ```
 
-8. **Describe it** by filling in the pull request template: what changed, why, the type of change and the checklist. Title it like a commit, and write `Closes #<number>` so the issue closes on merge.
-9. **Review.** The tests (with and without Numba) and the type check run on every pull request to `main`. Linting and formatting are not checked there, so run them yourself. Answer review comments by pushing more commits to the same branch.
+8. **Describe it** by filling in the pull request template: what changed, why, the type of change and the checklist. Title it like a commit, and write `Closes #<number>` so the issue closes when it merges into `main`. A merge into a release branch does not close it.
+9. **Review.** The tests (with and without Numba) and the type check run on every pull request to `main` or a `release/**` branch. Linting and formatting are not checked there, so run them yourself. Answer review comments by pushing more commits to the same branch.
 
 ---
 
@@ -121,7 +121,7 @@ Once your contribution (code, data, modeling, or documentation) is integrated, p
 
 | Path         | Contents |
 | ------------ | -------- |
-| `cmenpy/`    | The package. Public subpackages: `compile` (numba kernels), `model` (declaration styles), `population` (population handling), `target` (objectives), `kernel` (buffers), `bounds` (search space), `decoder` (combinatorial spaces), `context` (the `ctx` object), `functools` (comparators). Internal support: `epoch`, `generator`, `hints`, `tracker`. |
+| `cmenpy/`    | The package. Public subpackages: `compile` (numba kernels), `model` (declaration styles), `population` (population handling), `target` (objectives), `kernel` (buffers), `bounds` (search space), `decoder` (combinatorial spaces), `context` (the `ctx` object), `functools` (comparators), `history` (run history). Public modules: `terminator`, `multiobjective`. Internal support: `epoch`, `fields`, `generator`, `hints`, `mixin`, `monitor`. `tracker` is the deprecated recorder of `debug=True`. |
 | `tests/`     | Test suite mirroring the package (`pytest`) |
 | `example/`   | Runnable algorithms and demos (not shipped in the wheel) |
 | `docs/`      | The documentation site (Sphinx + MyST, `alabaster` theme) |

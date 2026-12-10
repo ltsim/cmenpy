@@ -4,6 +4,8 @@ import typing
 
 import numpy as np
 
+from cmenpy.model.optimizer.variables import convert_scalar, field_default
+
 ANNOTATED_KIND = typing.get_origin(typing.Annotated[int, int])
 
 
@@ -17,14 +19,20 @@ class ExceptionTypeParams(Exception):
 
 def _validate_range_and_type(
     value: typing.Any, field_type: typing.Any, field_name: str
-) -> None:
+) -> typing.Any:
     """Check ``value`` against the declared type and range of ``field_name``.
+
+    NumPy scalars are converted to Python ``int`` / ``float`` first, see
+    `cmenpy.model.optimizer.variables.convert_scalar`.
 
     Args:
         value: The value being assigned.
         field_type: The declared type; ``Annotated`` metadata may carry
             ``min``/``max``.
         field_name: The field name, used in error messages.
+
+    Returns:
+        The value to store: ``value`` itself, or its Python scalar form.
 
     Raises:
         ExceptionTypeParams: If the type does not match the declaration.
@@ -37,6 +45,7 @@ def _validate_range_and_type(
         base_type, metadata = field_type, {}
 
     actual_origin = typing.get_origin(base_type) or base_type
+    value = convert_scalar(value, actual_origin)
     if not isinstance(value, actual_origin):
         raise ExceptionTypeParams(
             f"Invalid type for '{field_name}'. "
@@ -52,7 +61,7 @@ def _validate_range_and_type(
                 raise ExceptionValueParams(
                     f"Array elements in '{field_name}' out of range [{min_val}, {max_val}]."
                 )
-            return
+            return value
 
         if isinstance(value, (list, tuple, set)):
             for item in value:
@@ -60,12 +69,14 @@ def _validate_range_and_type(
                     raise ExceptionValueParams(
                         f"Element {item} in collection '{field_name}' out of range [{min_val}, {max_val}]."
                     )
-            return
+            return value
 
         if not (min_val <= value <= max_val):
             raise ExceptionValueParams(
                 f"Value {value} for '{field_name}' out of range [{min_val}, {max_val}]."
             )
+
+    return value
 
 
 class FunctionParamsArguments:
@@ -85,6 +96,7 @@ class FunctionParamsArguments:
     def __init__(self, type_dict: dict[str, type[typing.Any]]) -> None:
         """Store the declared field names and types."""
         self._fields = dict(type_dict)
+        self._defaults: dict[str, typing.Any] = {}
 
     def load(self, values_dict: dict[str, typing.Any]) -> None:
         """Bind ``values_dict`` into the declared fields.
@@ -107,13 +119,34 @@ class FunctionParamsArguments:
         field_type = getattr(self, "_fields", {}).get(name)
 
         if field_type is not None:
-            _validate_range_and_type(value, field_type, name)
+            value = _validate_range_and_type(value, field_type, name)
 
         super().__setattr__(name, value)
 
     def __getattr__(self, name: str) -> typing.Any:
-        """Read a declared field, or raise for unknown/uninitialized names."""
+        """Read an unbound field's default, or raise for unknown/unset names.
+
+        The default is checked here, on first use, so a bad one never rejects
+        a model that binds its own value.
+        """
         if name in self.__dict__.get("_fields", {}):
+            if name in self._defaults:
+                return self._defaults[name]
+
+            field_type = self._fields[name]
+            default = field_default(field_type)
+
+            if default is not None:
+                try:
+                    value = _validate_range_and_type(default, field_type, name)
+                except ExceptionValueParams as e:
+                    raise ValueError(f"Invalid default in arguments: {e!s}")
+                except ExceptionTypeParams as e:
+                    raise TypeError(f"Invalid default in arguments: {e!s}")
+
+                self._defaults[name] = value
+                return value
+
             raise AttributeError(
                 f"Attribute '{name}' has been declared but not initialized yet."
             )

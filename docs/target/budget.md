@@ -40,9 +40,10 @@ budgeted.bounds       # the search space
 build it with `TargetFunction(..., sense="max")`. It is also how you recover
 the best point of a run that ended with `MaxNumberOfCalls`.
 
-`solve` builds its own internal wrapper **without** a budget, so to cap a run
-pass a pre-wrapped target as the objective — the run's scoring routes through
-it:
+`solve` builds its own internal wrapper, which has a budget only when the
+`terminator` implies one (a `cm.MaxEvaluation`, alone or joined with `|`). To
+have a run raise at the cap instead, pass a pre-wrapped target as the
+objective — the run's scoring routes through it:
 
 ```python
 try:
@@ -51,15 +52,10 @@ except MaxNumberOfCalls:
     ...   # budget exhausted mid-run
 ```
 
-:::{admonition} Planned for 2026b2
-:class: info
-
-Composable terminators — issue
-[#33](https://github.com/ltsim/cmenpy/issues/33) — will add a first-class
-`solve(..., terminator=cm.MaxEvaluation(nfe=...))` alongside time-,
-patience- and target-based criteria. The pre-wrapped `TargetFunction`
-stays the low-level equivalent.
-:::
+To stop a run at a budget without an exception, pass
+`terminator=cm.MaxEvaluation(nfe=...)` to `solve` instead; see
+[Stopping a run](../runs.md). The pre-wrapped `TargetFunction` stays the
+low-level equivalent.
 
 ## When the exception fires
 
@@ -68,26 +64,26 @@ stays the low-level equivalent.
 
 - every buffer row is consistent: a vectorized block is left untouched, while
   row-by-row scoring keeps the rows it had already scored;
-- with `debug=True`, `model.tracker.history` contains every epoch recorded up
-  to the failure, and each `EpochHistory` carries its `nfe`;
+- a `cm.Tracker` passed as `history=` keeps the rows of the boundaries before
+  the failure, and its `meta.reason` is `None`, since the run raised;
 - the exception itself is a plain `Exception` with the message
   `Max number of function calls exceeded.`
 
 ```python
 from cmenpy.target import MaxNumberOfCalls
 
+tracker = cm.Tracker()
 try:
-    best = model.solve(budgeted, bounds, epochs, pop_size, debug=True)
+    best = model.solve(budgeted, bounds, epochs, pop_size, history=tracker)
 except MaxNumberOfCalls as e:
-    history = model.tracker.history
-    print(f"spent {history[-1].nfe} evaluations over {len(history)} epochs")
+    print(f"kept {len(tracker.data)} boundaries, last nfe {tracker.data['nfe'][-1]}")
     raise
 ```
 
 ## Reading the NFE of a run
 
-- **`EpochHistory.nfe`** (`debug=True`) — the authoritative cumulative count
-  at the end of each epoch.
+- **`tracker.data["nfe"]`** (`history=cm.Tracker()`) — the evaluation count at
+  each kept boundary, and `tracker.trace["nfe"]` at each improvement.
 - **`ctx.target.nfe`** — the same run counter, live while the run is going.
 
 ## Sizing a budget
@@ -96,4 +92,5 @@ A run scores roughly `pop_size` solutions per epoch (plus whatever your
 operators score per epoch), so a first estimate is
 `epochs × pop_size` evaluations. Dynamic populations (`pop_range`,
 `insert`/`remove`) and multi-evaluation operators add to it — measure once
-with `debug=True`, then set the cap with headroom.
+with `history=cm.Tracker()` (see [Record a run](../history.md)), then set the
+cap with headroom.

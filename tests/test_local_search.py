@@ -7,9 +7,12 @@ from itertools import permutations
 import numpy as np
 import pytest
 
+from cmenpy.decoder.tour import improve_tours
+
+# solve_tsp is example code; the local search it runs is in the package.
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "example/combinatorial"))
 
-from local_search import improve, solve_tsp
+from local_search import solve_tsp
 
 
 def cities(n, seed=0, symmetric=True):
@@ -44,7 +47,7 @@ def test_improve_keeps_valid_tours_and_never_lengthens(n, symmetric):
     dist = cities(n, symmetric=symmetric)
     tours = random_tours(n, 6)
 
-    better = improve(tours, dist)
+    better = improve_tours(tours, dist)
 
     for before, after in zip(tours, better):
         assert sorted(after) == list(range(n))

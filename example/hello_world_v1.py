@@ -10,7 +10,7 @@ def my_algorithm(args, epoch, ctx):
 
     pop = cm.PopulationSwarm(buff)
 
-    pop.compute << rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+    pop.compute << bounds.sample(rng, pop.size)
     b_pop = pop.F[pop.best]
 
     for _ in epoch:
@@ -18,11 +18,12 @@ def my_algorithm(args, epoch, ctx):
             ~pop.X + rng.uniform(-1, 1, (pop.size, bounds.ndim)), -1, 1
         )
 
-        if pop.F[pop.best] < b_pop and pop.size > 1:
-            pop.remove(pop.worst)
-        else:
-            if pop.free_space:
-                pop.insert(rng.uniform(-1, 1, bounds.ndim))
+        if pop.F[pop.best] < b_pop:
+            b_pop = pop.F[pop.best]
+            if pop.size > 1:
+                pop.remove(pop.worst)
+        elif pop.free_space:
+            pop.insert(rng.uniform(-1, 1, bounds.ndim))
 
 
 if __name__ == "__main__":
@@ -30,5 +31,5 @@ if __name__ == "__main__":
 
     f = Ackley01(ndim=3)
 
-    best_pop = my_algorithm.solve(f.evaluate, f.bounds, 150, 15, (1, 25))
+    best_pop = model.solve(f.evaluate, f.bounds, 150, 15, (1, 25))
     print("Best population:", best_pop)

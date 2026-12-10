@@ -23,6 +23,7 @@ level.
 | `operator_module.py` | `@cm.module` Operator Modules + `cm.Constant`, reused across two models |
 | `reduce_demo.py` | `@cm.reduce` with annotation-inferred layout |
 | `engineering_demo.py` | constrained engineering problem via `enoppy-core` |
+| `tracker_metrics.py` | `cm.Tracker` with custom metrics, a hook, a Pareto front and an npz file ([Record a run](history.md)); numpy only |
 
 ## Combinatorial problems
 
@@ -35,10 +36,23 @@ too.
 | `moves.py` | `@cm.module` operators: OX crossover, 2-opt, bit flip, selection |
 | `tsp.py` | travelling salesman with random-keys DE and with a native GA + 2-opt |
 | `knapsack.py` | 0/1 knapsack with a repairing space, checked against the optimum |
-| `local_search.py` | parallel 2-opt + Or-opt inside an iterated local search |
+| `cvrp.py` | capacitated vehicle routing: a giant tour split into routes by its decoder, with a GA and DE |
+| `jobshop.py` | job shop scheduling: an operation-based permutation decoded into feasible schedules, with a GA and DE |
+| `local_search.py` | an iterated local search over native `cm.permutations`, which runs the package's parallel 2-opt + Or-opt (`improve_tours`) |
 | `tsplib_demo.py` | solves a TSPLIB file read with [tsp-core](problems/travel.md), which no extra installs |
-| `reuse_spaces.py` | spaces that adapt [continuous optimizers](problems/reuse.md) to discrete problems |
-| `reuse_demo.py` | the PSO and GWO examples, unchanged, on five problem types (needs Numba and the benchmark extra) |
+| `reuse_demo.py` | the PSO and GWO examples on [discrete problems](problems/reuse.md): tours, flow shop, knapsack, choose k of n and integers (needs the benchmark extra) |
+
+## Images
+
+`example/images/` poses image problems as optimizations; NumPy only, with
+matplotlib optional for a figure. See [Image examples](images.md) for the
+measured results and their limits.
+
+| File | Shows |
+| ---- | ----- |
+| `images/otsu_thresholding.py` | multilevel Otsu thresholds with Differential Evolution and an NSGA-II front, checked against an exact dynamic program |
+| `images/circle_approximation.py` | an image redrawn with translucent circles, added greedily, one Differential Evolution run each |
+| `images/color_quantization.py` | a palette found by Differential Evolution with Lloyd steps, against k-means and plain DE |
 
 ## Optimizers
 
@@ -68,8 +82,9 @@ well-known optimizer.
 | `ga/` | `ga/ga_algorithm.py` | Real-coded Genetic Algorithm (self-adaptive, elitist) |
 | `sa/` | `sa/sa_algorithm.py` | Simulated Annealing as a population of chains |
 | `rs/` | `rs/random_search.py` | Adaptive Random Search (Luus–Jaakola style) |
+| `nsga2/` | `nsga2/nsga2_algorithm.py` | NSGA-II for [multiobjective runs](target/multiobjective.md), on ZDT1 (NumPy only) |
 
-Every one of them solves an [`opfunu-core`](https://github.com/ltsim/opfunu-core)
+Every single-objective one solves an [`opfunu-core`](https://github.com/ltsim/opfunu-core)
 function through the `f.evaluate` / `f.bounds` pattern described in
 [Test functions](benchmarks.md).
 

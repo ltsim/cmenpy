@@ -6,15 +6,17 @@ numba and use ``Array``/``Scalar`` annotations for casting and typing:
 
 * ``@cm.precompile`` -> matrix algebra for the velocity update.
 * ``@cm.vectorize``  -> elementwise position update (clip).
-* ``@cm.precompile(parallel=True)`` -> ``nb.prange`` velocity clamp; the model
+* ``@cm.precompile(parallel=True)`` -> ``prange`` velocity clamp; the model
   enables it with ``ParticleSwarmOptimization(parallel=True)``.
 """
 
-import numba as nb
 import numpy as np
 from opfunu.name_based import Ackley01
 
 import cmenpy as cm
+
+# Plain Python without Numba; compiled kernels get numba.prange instead.
+prange = range
 
 
 @cm.template
@@ -32,8 +34,8 @@ class ParticleSwarmOptimization:
         buff, bounds, rng = ctx.buff, ctx.bounds, ctx.rng
         pop = cm.PopulationSwarm(buff)
 
-        span = bounds.up - bounds.low
-        X = rng.uniform(bounds.low, bounds.up, (pop.size, bounds.ndim))
+        span = bounds.ups - bounds.lows
+        X = bounds.sample(rng, pop.size)
 
         self.v = 0.1 * rng.uniform(-span, span, (pop.size, bounds.ndim))
         self.pbest = X.copy()
@@ -56,9 +58,9 @@ class ParticleSwarmOptimization:
                 X, self.v, self.pbest, self.gbest, r1, r2,
                 self.w, self.c1, self.c2,
             ),
-            0.5 * (bounds.up - bounds.low),
+            0.5 * (bounds.ups - bounds.lows),
         )
-        X = self.position(X, self.v, bounds.low, bounds.up)
+        X = self.position(X, self.v, bounds.lows, bounds.ups)
 
         pop.compute << X
         F = cm.cast(pop.F)[: pop.size].copy()
@@ -95,12 +97,12 @@ class ParticleSwarmOptimization:
         return min(max(x + v, low), up)
 
     @cm.precompile(parallel=True)
-    def limit(v: "Array[float, 2]", vmax: "Scalar[float]"):
+    def limit(v: "Array[float, 2]", vmax: "Array[float, 1]"):
         out = np.empty_like(v)
 
-        for i in nb.prange(v.shape[0]):
+        for i in prange(v.shape[0]):
             for j in range(v.shape[1]):
-                out[i, j] = min(max(v[i, j], -vmax), vmax)
+                out[i, j] = min(max(v[i, j], -vmax[j]), vmax[j])
 
         return out
 

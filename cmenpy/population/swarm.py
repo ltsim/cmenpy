@@ -13,8 +13,9 @@ class PopulationSwarm(
     """Main handle over a `KernelBuffer`.
 
     A swarm layers a readable/writable matrix view (``X``/``F``), stream
-    operators (``compute``/``assign``/``access``/``extract``/``swap``),
-    ranking (``best``/``worst``/``sort``) and roster management
+    operators (``compute``/``assign``/``access``/``extract``),
+    ranking (``best``/``worst``/``sort``, or ``front``/``crowding`` with several
+    objectives) and roster management
     (``insert``/``remove``/``free_space``) on top of the flat buffer.
 
     Args:
@@ -24,8 +25,7 @@ class PopulationSwarm(
         ::
 
             pop = cm.PopulationSwarm(ctx.buff)
-            pop.compute << ctx.rng.uniform(bounds.low, bounds.up,
-                                           (pop.size, bounds.ndim))
+            pop.compute << bounds.sample(ctx.rng, pop.size)
             best_rows = pop.X[pop.sort][:3]
     """
 

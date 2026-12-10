@@ -5,7 +5,7 @@ Here the question is *which* and *how many*, not *in what order*.
 | Problem | Space | Handling the rule |
 | ------- | ----- | ----------------- |
 | Knapsack: take the most value within a weight limit | `cm.binaries` | repair: drop items until it fits |
-| Choose exactly k of n (sites, features) | `cm.binaries` | repair to k ones |
+| Choose exactly k of n (sites, features) | `cm.choose` | built in: every row has k ones |
 | Set cover: the cheapest sets that cover everything | `cm.binaries` | add sets until covered, or add a penalty |
 | Integer allocation: how many of each resource | `cm.integers` | repair or penalty for the budget |
 
@@ -19,13 +19,14 @@ Here the question is *which* and *how many*, not *in what order*.
   how much it breaks the rule. Easier to write, but check that the final answer
   is valid.
 
-The knapsack repair is shown in [Combinatorial problems](../spaces.md), and
-`example/combinatorial/knapsack.py` is a complete solver checked against the
-exact optimum.
+The knapsack repair is shown in [Combinatorial problems](../spaces.md).
+`cm.knapsack` is the ready-made space, and `example/combinatorial/knapsack.py`
+is a complete solver built on it, checked against the exact optimum.
 
 ## Choose k of n
 
 Open `k` sites so that customers are as close as possible to one of them.
+`cm.choose(n, k)` is the space of these choices, so no repair is needed.
 
 ```python
 from itertools import combinations
@@ -41,24 +42,6 @@ K = 4
 
 def total_distance(bits):
     return dist[:, bits == 1].min(1).sum()
-
-
-class ExactlyK(cm.Binaries):
-    """Bit vectors with exactly K ones."""
-
-    def __init__(self, n):
-        super().__init__(n, mode="native")
-        # A fixed random order decides what to add or drop.
-        self.priority = np.random.default_rng(1).random(n)
-
-    def correct(self, x):
-        bits = super().correct(x)
-        rows = np.atleast_2d(bits)
-        keep = np.argsort(rows + 0.5 * self.priority, axis=1)[:, -K:]
-        fixed = np.zeros_like(rows)
-        np.put_along_axis(fixed, keep, 1, axis=1)
-
-        return fixed.reshape(bits.shape)
 
 
 @cm.template
@@ -84,7 +67,7 @@ class SwapSearch:
 
 
 best, bits = SwapSearch(seed=1).solve(
-    total_distance, space=ExactlyK(len(sites)), epochs=100, pop_size=10
+    total_distance, space=cm.choose(len(sites), K, mode="native"), epochs=100, pop_size=10
 )
 
 # 4845 subsets: small enough to check every one.

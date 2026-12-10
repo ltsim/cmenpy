@@ -16,7 +16,7 @@ contract — a callable exposing:
   `initialize`/`evolve` split, fields, and numba kernels that inherit
   compile options.
 
-Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.tracker`.
+Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.history`.
 
 ## Where and when to use which
 
@@ -28,7 +28,7 @@ Both produce a `BaseOptimizer` with `.solve(...)`, `.alias` and `.tracker`.
 | Numba kernels | module-level (decorator options only) | methods that receive the model's compile options |
 | Compile options | none | `parallel` / `fastmath` / `cache` at instantiation |
 | Reuse/composition | copy/paste or plain functions | inheritance and [`@cm.module`](modules.md) Operator Modules |
-| Introspection | `alias`, `tracker` | plus `model_class`, `compile_options`, `prepare()` |
+| Introspection | `alias`, `history` | plus `model_class`, `compile_options`, `prepare()` |
 | Best for | scripts, quick experiments, one-off algorithms | reusable optimizers, anything with state or kernels |
 
 **Choose `@cm.declare` when** the algorithm is a single function, you want
@@ -46,11 +46,9 @@ The same algorithm in both styles:
 @cm.declare(x=cm.Argument[int, (0, 3), 2])
 def random_search(args, epoch, ctx):
     pop = cm.PopulationSwarm(ctx.buff)
-    pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                   (pop.size, ctx.bounds.ndim))
+    pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
     for _ in epoch:
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
 
 @cm.template
@@ -59,13 +57,11 @@ class RandomSearch:
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 ```
 
 ## Lifecycle
@@ -74,7 +70,7 @@ class RandomSearch:
 
 ```
 @cm.declare → FunctionOptimizerModel
-model = algo(x=1)                       # bind fields (+ optional seed)
+model = algo(x=1, seed=1)               # new bound model (+ optional keyword seed)
 solve(...)  → build context
             → func(args=args, epoch=epoch_it, ctx=Context(...))   # once
             → you iterate `epoch`; ctx.epoch follows it
@@ -102,26 +98,21 @@ function style builds a single one before your function runs. In both,
 | --------- | ------- |
 | `f` | the objective; any callable, optionally wrapped with [`cm.vectorized_target`](../target/vectorized.md) |
 | `bounds` | a `Bounds` or a bounds sequence; defines `ndim` |
+| `space` | a [search space](../spaces.md), used instead of `bounds` |
 | `epochs` | total epochs (iterated as `0 .. epochs-1`) |
 | `pop_size` | initial population size |
 | `pop_range` | `(min, max)` allowed sizes for dynamic populations |
-| `debug` | record per-epoch history in `model.tracker` |
-| `sense` | `"min"` (default) or `"max"` |
+| `debug` | *deprecated*: record a snapshot of the buffer in `model.tracker`; use `history=cm.Tracker(snapshots="buffer")` |
+| `sense` | `"min"` (default) or `"max"`, or one per [objective](../target/multiobjective.md) |
 | `prepare` | *(template only)* compile the class's kernels before running |
+| `terminator` | stop the run early, e.g. `cm.MaxEvaluation(nfe=...)`; see [Stopping a run](../runs.md) |
+| `callback` | called with each `EpochRecord`; a truthy return stops the run |
+| `history` | a `cm.Tracker` that records the run, or `True` for a new one; read it from `model.history`; see [Record a run](../history.md) |
 
 Returns `(best_fitness, best_x)` — the best solution scored at any point of
-the run, respecting `sense`, even if the population no longer holds it.
-
-:::{admonition} Planned for 2026b2
-:class: info
-
-`solve` will accept two opt-in run-control arguments alongside these:
-`terminator=` for composable stopping criteria
-([#33](https://github.com/ltsim/cmenpy/issues/33)) and `history=` for
-in-memory / on-disk run records
-([#35](https://github.com/ltsim/cmenpy/issues/35)). Today the equivalents
-are the fixed `epochs` cap and `debug=True` with `model.tracker`.
-:::
+the run, respecting `sense`, even if the population no longer holds it. With
+several objectives it returns the [Pareto front](../target/multiobjective.md)
+instead. Afterwards `model.report` says [why the run ended](../runs.md).
 
 ## The `ctx` object
 
@@ -132,18 +123,18 @@ Every hook receives a read-only `Context`:
 | `ctx.bounds` | the search space (`low`, `up`, `ndim`) |
 | `ctx.buff` | the `KernelBuffer` backing the [population](../population/index.md) |
 | `ctx.rng` | seeded random generator |
-| `ctx.sense` | `"min"` or `"max"` |
+| `ctx.sense` | `"min"` or `"max"`, or a tuple with one per objective |
+| `ctx.space` | the run's [search space](../spaces.md), or `None` with `bounds` |
 | `ctx.epoch` / `ctx.epochs` | current epoch / total |
 | `ctx.target` | the run's wrapped objective, with its [NFE counter](../target/budget.md) |
 
 :::{note} Per-dimension bounds
 
-`bounds.low` / `bounds.up` are the **first dimension's** scalars. For
-unequal per-dimension intervals pass the arrays straight to the sampler
-(e.g. an opfunu objective's `f.lb` / `f.ub` — see
-[Test functions](../benchmarks.md)). `Bounds.lows`, `ups`, `sample()` and
-`clip()` helpers land in 2026b2
-([#37](https://github.com/ltsim/cmenpy/issues/37)).
+`bounds.low` / `bounds.up` are the **first dimension's** scalars only. For
+unequal per-dimension intervals use `bounds.sample(rng, n)` to draw points and
+`bounds.clip(x)` to clip them, or `bounds.lows` / `bounds.ups` for the
+per-dimension arrays (see [Test functions](../benchmarks.md) for opfunu
+objectives' `f.lb` / `f.ub`).
 :::
 
 ## Where to go next

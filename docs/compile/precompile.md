@@ -64,6 +64,25 @@ def scale_rows(A, factor):
     return out
 ```
 
+To keep a module importable without Numba, set `prange = range` at module
+level and loop with `prange`. A compiled kernel gets `numba.prange` in its
+place, and a pure-Python run uses `range`:
+
+```python
+prange = range
+
+
+@cm.precompile(parallel=True)
+def row_sums(X):
+    out = np.empty(len(X))
+    for i in prange(len(X)):
+        out[i] = X[i].sum()
+    return out
+```
+
+`cm.prange` is the same choice made on first access, and `cm.HAS_NUMBA` says
+whether Numba is installed. Reading either one imports Numba when it is there.
+
 :::{warning} parallel needs prange
 
 `parallel=True` only parallelizes `numba.prange` loops. A kernel with no
@@ -163,6 +182,38 @@ print(model.prepare())        # {"mutate": ["none(Array(float64, 2, C), ...)"]}
 See [Compilation options](options.md) for what the model contributes and
 [Troubleshooting](troubleshooting.md) when a kernel compiles with unexpected
 options.
+
+## Calling a kernel from a kernel
+
+A `cm.precompile` kernel can call another one by name. The callee compiles
+with the caller's model options, and it must be a module-level kernel or a
+closure variable:
+
+```python
+@cm.precompile
+def double(x):
+    return 2.0 * x
+
+
+@cm.precompile
+def quad(x):
+    return double(double(x))
+```
+
+Some limits apply:
+
+- A method kernel can call a module-level kernel, but not a sibling method
+  kernel: `@cm.template` replaces the class, and class attributes are not
+  globals. Import the callee by name; `module.kernel(...)` is not linked.
+- A callee declared with `numba=False` cannot be called from a compiled
+  caller; the error names both kernels.
+- Mutual recursion between kernels raises `TypeError` when compiled. The
+  pure-Python flavor runs it.
+- An eagerly typed callee (`cm.precompile(cm.Array[float, 1])`) needs
+  argument types and layouts that match exactly what the caller passes.
+
+`prange = range` at module level is turned into `numba.prange` when a kernel
+that uses it compiles, so the module still imports without numba.
 
 ## Performance notes
 

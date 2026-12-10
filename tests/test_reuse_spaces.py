@@ -1,16 +1,9 @@
 """The spaces that adapt continuous optimizers, in ``example/combinatorial``."""
 
-import pathlib
-import sys
-
 import numpy as np
 import pytest
 
 import cmenpy as cm
-
-sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "example/combinatorial"))
-
-from reuse_spaces import CapacitySpace, ChooseSpace, TourSpace
 
 RNG = np.random.default_rng(0)
 CITIES = RNG.random((25, 2))
@@ -35,9 +28,9 @@ class Drift:
 
 
 SPACES = {
-    "tour": TourSpace(DIST),
-    "capacity": CapacitySpace(WEIGHTS, VALUES, 60),
-    "choose": ChooseSpace(12, 4),
+    "tour": cm.tours(DIST),
+    "capacity": cm.knapsack(WEIGHTS, VALUES, 60),
+    "choose": cm.choose(12, 4),
 }
 
 
@@ -76,7 +69,7 @@ def test_an_unaware_optimizer_returns_a_valid_solution(name):
 
 
 def test_choose_space_breaks_ties_without_favouring_a_position():
-    space = ChooseSpace(100, 10)
+    space = cm.choose(100, 10)
 
     chosen = np.flatnonzero(space.decode(np.ones(100)))
 

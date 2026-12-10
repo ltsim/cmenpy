@@ -124,13 +124,43 @@ Documented in [Classes → Runtime](classes.md#runtime).
 
 ## cmenpy.tracker
 
-The per-epoch history recorder and its snapshots (enabled with
-`debug=True`).
+Deprecated: the per-epoch recorder and its snapshots, enabled with
+`debug=True`. `cm.Tracker` lives in `cmenpy.history`.
 
 Documented in [Classes → Runtime](classes.md#runtime).
 
 ```{eval-rst}
 .. automodule:: cmenpy.tracker
+```
+
+## cmenpy.terminator
+
+Stopping criteria, the record taken after each epoch and the run report.
+
+Documented in [Classes → Run control](classes.md#run-control).
+
+```{eval-rst}
+.. automodule:: cmenpy.terminator
+```
+
+## cmenpy.history
+
+Run history: recording a run, writing it out and reading it back.
+
+See [Record a run](../history.md).
+
+```{eval-rst}
+.. automodule:: cmenpy.history
+```
+
+## cmenpy.multiobjective
+
+Pareto dominance, sorting, crowding and the archive of a front.
+
+See [Multiobjective runs](../target/multiobjective.md).
+
+```{eval-rst}
+.. automodule:: cmenpy.multiobjective
 ```
 
 ## cmenpy.generator

@@ -23,19 +23,15 @@ class HillClimber:
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(
-            ctx.bounds.low, ctx.bounds.up, (pop.size, ctx.bounds.ndim)
-        )
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
         trial = cm.PopulationSwarm(ctx.buff.snapshot)
 
         step = 0.1 * (1.0 - e / ctx.epochs)
-        trial.compute << np.clip(
-            ~pop.extract + step * ctx.rng.standard_normal((pop.size, ctx.bounds.ndim)),
-            ctx.bounds.low,
-            ctx.bounds.up,
+        trial.compute << ctx.bounds.clip(
+            ~pop.extract + step * ctx.rng.standard_normal((pop.size, ctx.bounds.ndim))
         )
 
         mask = cm.is_best((trial.F, pop.F), ctx.sense)

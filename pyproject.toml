@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "cmenpy"
 dynamic = ["version"]
 description = "An extensible Python framework for designing and benchmarking metaheuristics"
 readme = "README.md"
-license = { text = "GPL-3.0-or-later" }
+license = "GPL-3.0-or-later"
 
 authors = [
     { name = "ltsim", email = "tsim@cucei.udg.mx" }
@@ -41,7 +41,6 @@ classifiers = [
     "Intended Audience :: Education",
     "Intended Audience :: Information Technology",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -73,8 +72,12 @@ dependencies = [
 numba = [
     "numba>=0.67.0",
 ]
+hdf5 = [
+    "h5py>=3.10",
+]
 dev = [
     "numba>=0.67.0",
+    "h5py>=3.10",
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "mypy>=1.9.0",
@@ -110,7 +113,7 @@ profile = "black"
 version = { attr = "cmenpy.__version__" }
 
 [tool.setuptools.packages.find]
-exclude = ["tests*", "example*"]
+include = ["cmenpy*"]
 
 [tool.setuptools]
 include-package-data = true

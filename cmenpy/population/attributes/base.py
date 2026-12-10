@@ -11,7 +11,7 @@ from cmenpy.population.attributes.matrix import (
 
 
 class BufferMatrixFitness(BufferMatrixAbstract, BufferMatrixAccess):
-    """Read view over the buffer's fitness column (column 0).
+    """Read view over the buffer's fitness: a column, or ``(pop, m)`` objectives.
 
     Supports ``pop.F[i]``, ``pop.F.to_numpy()`` (or ``cm.cast(pop.F)``) for the
     full column and ``~pop.F`` for the active rows only.
@@ -26,15 +26,15 @@ class BufferMatrixFitness(BufferMatrixAbstract, BufferMatrixAccess):
 
     def __getitem__(self, item: int | slice) -> NDArrayType:
         """Return the fitness value(s) at row ``item``."""
-        return self.__buffer.raw[:, 0].reshape(-1)[item]
+        return self.__buffer.fitness[item]
 
     def to_numpy(self) -> NDArrayType:
         """Return the full fitness column as an ndarray."""
-        return self.__buffer.raw[:, 0].reshape(-1)
+        return self.__buffer.fitness
 
     def __repr__(self) -> str:
         """Return a compact ``F [f0, f1, ...]`` representation."""
-        _F = ", ".join(map(str, self.__buffer.raw[:, 0].reshape(-1)))
+        _F = ", ".join(map(str, self.__buffer.fitness))
 
         return f"F [{_F}]"
 
@@ -42,13 +42,13 @@ class BufferMatrixFitness(BufferMatrixAbstract, BufferMatrixAccess):
 
     def __invert__(self) -> NDArrayType:
         """Return the fitness values of the active rows only."""
-        return self.__buffer.raw[:, 0].reshape(-1)[self.__buffer.mask.founds]
+        return self.__buffer.fitness[self.__buffer.mask.founds]
 
 
 class BufferMatrixSolutions(
     BufferMatrixAbstract, BufferMatrixAccess, BufferMatrixCompute
 ):
-    """Read/write view over the solution columns (columns ``1:``).
+    """Read/write view over the solution columns (after the fitness).
 
     Supports ``pop.X[i]``, ``pop.X.to_numpy()`` (or ``cm.cast(pop.X)``),
     ``~pop.X`` for the active rows, and the write-back ``pop.X << values``
@@ -64,15 +64,15 @@ class BufferMatrixSolutions(
 
     def __getitem__(self, item: int | slice) -> NDArrayType:
         """Return the solution row(s) at ``item``."""
-        return self.__buffer.raw[:, 1:][item]
+        return self.__buffer.solutions[item]
 
     def to_numpy(self) -> NDArrayType:
         """Return the full solution block as an ndarray."""
-        return self.__buffer.raw[:, 1:]
+        return self.__buffer.solutions
 
     def __repr__(self) -> str:
         """Return a compact ``X [row0, row1, ...]`` representation."""
-        _X = ", ".join(map(str, self.__buffer.raw[:, 1:]))
+        _X = ", ".join(map(str, self.__buffer.solutions))
 
         return f"X [{_X}]"
 
@@ -80,7 +80,7 @@ class BufferMatrixSolutions(
 
     def __invert__(self) -> NDArrayType:
         """Return the solution rows of the active individuals only."""
-        return self.__buffer.raw[:, 1:][self.__buffer.mask.founds]
+        return self.__buffer.solutions[self.__buffer.mask.founds]
 
     def __lshift__(self, other: NDArrayType) -> "BufferMatrixSolutions":
         """Score and insert ``other`` into the buffer (``pop.X << values``)."""

@@ -5,19 +5,48 @@ import typing
 
 from cmenpy.compile import backend
 from cmenpy.compile.prepare import kernels
+from cmenpy.fields import bind_fields, install_constants, is_constant
 from cmenpy.model.optimizer import (
     FunctionOptimizerModel,
     ModelProtocol,
     TemplateOptimizerModel,
 )
 from cmenpy.model.optimizer.functions import AlgorithmFunction
-from cmenpy.model.optimizer.variables import (
-    install_constants,
-    is_constant,
-)
 
 #: Compile options a model can set at instantiation; forwarded to its kernels.
 _COMPILE_OPTION_KEYS = ("parallel", "fastmath", "cache")
+
+
+def pop_compile_options(kwargs: dict[str, typing.Any]) -> tuple[dict[str, bool], bool]:
+    """Pop the compile options and ``prepare`` from constructor ``kwargs``.
+
+    Args:
+        kwargs: Keyword arguments of a model constructor; the options are removed.
+
+    Returns:
+        The compile options (``parallel``/``fastmath``/``cache``, plus ``numba``
+        when given) and the ``prepare`` flag.
+
+    Raises:
+        ImportError: If ``numba=True`` is requested without numba installed.
+    """
+    numba_option = kwargs.pop("numba", None)
+    prepare_option = bool(kwargs.pop("prepare", False))
+
+    if numba_option is not None:
+        numba_option = bool(numba_option)
+
+        if numba_option and not backend.HAS_NUMBA:
+            raise ImportError(backend._INSTALL_HINT)
+
+    compile_options = {
+        key: bool(kwargs.pop(key, False)) for key in _COMPILE_OPTION_KEYS
+    }
+
+    if numba_option is not None:
+        compile_options["numba"] = numba_option
+
+    return compile_options, prepare_option
 
 
 def declare_from_func(
@@ -88,77 +117,11 @@ def declare_from_class(cls: type[ModelProtocol]) -> TemplateOptimizerModel:
     install_constants(cls)
 
     def dynamic_init(self: typing.Any, *args: typing.Any, **kwargs: typing.Any) -> None:
-        numba_option = kwargs.pop("numba", None)
-        prepare_option = bool(kwargs.pop("prepare", False))
-
-        if numba_option is not None:
-            numba_option = bool(numba_option)
-
-            if numba_option and not backend.HAS_NUMBA:
-                raise ImportError(backend._INSTALL_HINT)
-
-        compile_options = {
-            key: bool(kwargs.pop(key, False)) for key in _COMPILE_OPTION_KEYS
-        }
-
-        if numba_option is not None:
-            compile_options["numba"] = numba_option
+        compile_options, prepare_option = pop_compile_options(kwargs)
 
         self._compile_options = compile_options
 
-        hints = typing.get_type_hints(cls, include_extras=True)
-        field_names = [
-            name
-            for name, field_type in hints.items()
-            if name not in methods_to_check and not is_constant(field_type)
-        ]
-
-        pos_arguments = dict(zip(field_names, args))
-        all_arguments = {**pos_arguments, **kwargs}
-
-        for field_name, field_type in hints.items():
-            if field_name in methods_to_check:
-                continue
-
-            if is_constant(field_type):
-                if field_name in all_arguments:
-                    raise TypeError(
-                        f"Constant field '{field_name}' cannot be passed to the "
-                        "constructor; it is fixed at declaration."
-                    )
-
-                continue
-
-            value = all_arguments.get(field_name)
-
-            if typing.get_origin(field_type) is typing.Annotated:
-                base_type, metadata = (
-                    typing.get_args(field_type)[0],
-                    typing.get_args(field_type)[1],
-                )
-
-                if (
-                    isinstance(metadata, dict)
-                    and "min" in metadata
-                    and "max" in metadata
-                ):
-                    if value is None and "default" in metadata:
-                        value = metadata["default"]
-
-                    if value is None:
-                        raise TypeError(f"Missing required argument: '{field_name}'")
-
-                    if not isinstance(value, base_type):
-                        raise TypeError(
-                            f"Field '{field_name}' must be of type {base_type.__name__}"
-                        )
-
-                    if not (metadata["min"] <= value <= metadata["max"]):
-                        raise ValueError(
-                            f"Value {value} out of range for '{field_name}'"
-                        )
-
-            setattr(self, field_name, value)
+        self._bound_arguments = bind_fields(cls, self, args, kwargs, methods_to_check)
 
         if original_init is not object.__init__:
             original_init(self, *args, **kwargs)

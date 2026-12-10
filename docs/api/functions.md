@@ -26,6 +26,36 @@ decorator.
 .. autofunction:: cmenpy.vectorized_target
 ```
 
+## Custom metrics
+
+What `cm.Tracker(metrics=...)` records beyond the built-in columns.
+
+```{eval-rst}
+.. autofunction:: cmenpy.metrics
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.metric
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_improve
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_nfe
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.on_target
+```
+
+## Run files
+
+```{eval-rst}
+.. autofunction:: cmenpy.history.load
+```
+
 ## Search spaces
 
 Combinatorial spaces for `solve(space=...)`; see
@@ -41,6 +71,63 @@ Combinatorial spaces for `solve(space=...)`; see
 
 ```{eval-rst}
 .. autofunction:: cmenpy.integers
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.floats
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.categories
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.strings
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.booleans
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.tours
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.knapsack
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.choose
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.decoder.tour.improve_tours
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.decoder.tour.neighbours
+```
+
+## Multiobjective
+
+Pareto dominance, sorting and crowding over `(n, m)` objective matrices,
+with `sense` per objective. Module: `cmenpy.multiobjective`.
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.dominates
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.non_dominated
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.non_dominated_sort
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.multiobjective.crowding_distance
 ```
 
 ## Kernel decorators
@@ -99,6 +186,14 @@ factories for bounds and buffers.
 
 ```{eval-rst}
 .. autofunction:: cmenpy.model.optimizer.base.build_context_manager
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.model.optimizer.base.normalize_sense
+```
+
+```{eval-rst}
+.. autofunction:: cmenpy.terminator.reject_fitness_terminators
 ```
 
 ```{eval-rst}

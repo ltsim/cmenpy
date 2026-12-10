@@ -145,6 +145,10 @@ def test_solve_finds_the_circle_tour(
     assert fitness == pytest.approx(OPTIMUM)
 
 
+@pytest.mark.filterwarnings(
+    "ignore:`debug=True`:DeprecationWarning",
+    "ignore:`model.tracker`:DeprecationWarning",
+)
 @pytest.mark.parametrize("model", MODELS)
 def test_repair_keeps_every_stored_row_feasible(model: typing.Any) -> None:
     seen = []

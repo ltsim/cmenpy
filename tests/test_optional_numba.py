@@ -4,6 +4,7 @@ These run in *both* environments: with numba installed (compilation is
 controlled by the ``numba`` option) and without it (pure-Python fallbacks).
 """
 
+import os
 import subprocess
 import sys
 import typing
@@ -273,7 +274,7 @@ def test_prange_is_numba_prange_with_numba() -> None:
     assert cm.prange is backend.numba_module().prange
 
 
-def test_import_and_run_without_numba() -> None:
+def test_import_and_run_without_numba(tmp_path: Path) -> None:
     """Run the package in a fresh interpreter where numba cannot be found."""
     script = (
         "import numpy as np\n"
@@ -299,16 +300,14 @@ def test_import_and_run_without_numba() -> None:
         "print('no-numba-ok')\n"
     )
 
-    blocker_dir = Path("/tmp/opencode/cmenpy-no-numba")
-    blocker_dir.mkdir(parents=True, exist_ok=True)
-    (blocker_dir / "sitecustomize.py").write_text(_BLOCKER, encoding="utf-8")
+    (tmp_path / "sitecustomize.py").write_text(_BLOCKER, encoding="utf-8")
 
     result = subprocess.run(
         [sys.executable, "-c", script],
         capture_output=True,
         text=True,
         cwd=REPO_ROOT,
-        env={"PYTHONPATH": str(blocker_dir), "PATH": "/usr/bin:/bin"},
+        env={**os.environ, "PYTHONPATH": str(tmp_path)},
         check=False,
     )
 

@@ -18,15 +18,13 @@ class MyAlgorithm:
 
     def initialize(self, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << ctx.rng.uniform(ctx.bounds.low, ctx.bounds.up,
-                                       (pop.size, ctx.bounds.ndim))
+        pop.compute << ctx.bounds.sample(ctx.rng, pop.size)
         self.w = np.zeros(ctx.bounds.ndim)
 
     def evolve(self, e, ctx) -> None:
         pop = cm.PopulationSwarm(ctx.buff)
-        pop.compute << np.clip(
+        pop.compute << ctx.bounds.clip(
             ~pop.extract + ctx.rng.uniform(-1, 1, (pop.size, ctx.bounds.ndim)),
-            ctx.bounds.low, ctx.bounds.up,
         )
 
 
@@ -53,13 +51,26 @@ model is **not** instantiated until you call it.
 model = MyAlgorithm(seed=1, a=3, parallel=True, cache=True)
 ```
 
-The binding call is `model(seed=None, *args, **kwargs)`:
+The binding call is `model(*args, seed=None, **kwargs)`:
 
-- **`seed` is the first positional**; keyword use is recommended.
-- Remaining keywords are field values (plus compile options).
-- Positional values after the seed bind to fields **in declaration order**
-  (`MyAlgorithm(1, 4)` → `seed=1`, first field `=4`); constants are skipped,
-  which makes positional binding fragile — prefer keywords.
+- **`seed` is keyword-only.** `MyAlgorithm(seed=1, a=3)`.
+- Keywords are field values (plus compile options).
+- Passing the seed positionally, as in `MyAlgorithm(1, 4)`, still works for
+  one release but emits a `DeprecationWarning`. The leading value is the seed
+  and the values after it bind to fields **in declaration order** (`a=4`);
+  constants are skipped. Giving the seed both ways raises `TypeError`.
+
+### Binding returns a new model
+
+Each call returns a **new** `TemplateOptimizerModel` wrapping a freshly built
+instance. The model you called is left unchanged, so configurations built up
+front stay independent, with their own fields, seed, history and compile
+options:
+
+```python
+a = MyAlgorithm(seed=1, a=3)
+b = MyAlgorithm(seed=2, a=7, fastmath=True)   # `a` is unchanged
+```
 
 The generated `__init__` then:
 
@@ -89,7 +100,7 @@ model.solve(f, bounds, epochs, pop_size,
 
 1. **`prepare=True`** → all kernels of the class compile up front with the
    model's options.
-2. A context is built: buffer, bounds, seeded RNG, tracker.
+2. A context is built: buffer, bounds, seeded RNG, and the run's `cm.Tracker` if `history=` was given.
 3. **`initialize(ctx)`** runs once — seed the population here.
 4. **`evolve(e, ctx)`** runs for `e` in `0 .. epochs-1`. A **fresh
    `Context`** is built for every epoch, so `ctx.epoch` tracks the current
@@ -97,9 +108,11 @@ model.solve(f, bounds, epochs, pop_size,
 5. The best solution scored during the run is returned as
    `(best_fitness, best_x)`.
 
-Because state lives on `self`, a second `solve` on the same model **reuses
-the instance**: `initialize` runs again, but stale `self` attributes persist
-unless you reset them there.
+Because state lives on `self`, a second `solve` on the same bound model
+**reuses its instance**: `initialize` runs again, but stale `self` attributes
+persist unless you reset them there. For a clean instance, call the
+`@cm.template` model again with the same arguments. Calling a bound template
+builds from the class defaults: its field values do not carry over.
 
 ## Kernels as methods
 
@@ -127,7 +140,7 @@ model.alias                     # "MyAlgorithm"
 model.model_class               # the wrapped class
 model.compile_options           # {"parallel": True, "fastmath": False, ...}
 model.prepare()                 # force compilation, {kernel: [signatures]}
-model.tracker                   # [] unless solve(debug=True)
+model.history                   # None unless solve(history=...)
 ```
 
 `solve(..., prepare=True)` compiles inside the run — the right default before

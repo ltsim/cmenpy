@@ -123,8 +123,8 @@ def test_positional_field_skips_constant() -> None:
         def evolve(self, e, ctx) -> None:
             pass
 
-    # The first positional is the seed; the next one must land on `a`, not `p`.
-    Model(1, 4).solve(sphere, cm.Bounds[(-1, 1)], 1, 2)
+    # Fields are keyword-bound; `p` is a Constant and must not be bound here.
+    Model(seed=1, a=4).solve(sphere, cm.Bounds[(-1, 1)], 1, 2)
 
     assert captured["a"] == 4
 

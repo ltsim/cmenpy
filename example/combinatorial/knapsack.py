@@ -1,7 +1,7 @@
 """0/1 knapsack with a genetic algorithm and a repairing space.
 
-``Knapsack.correct`` drops the least valuable items per unit of weight until
-the load fits, so every row that is scored or stored is feasible. The greedy
+``cm.knapsack`` drops the least valuable items per unit of weight until the
+load fits, so every row that is scored or stored is feasible. The greedy
 solution and the exact optimum (dynamic programming) are printed to compare.
 """
 
@@ -14,22 +14,6 @@ _rng = np.random.default_rng(0)
 WEIGHTS = _rng.integers(10, 100, 60)
 VALUES = WEIGHTS + _rng.integers(1, 30, 60)
 CAPACITY = int(WEIGHTS.sum()) // 3
-
-
-class Knapsack(cm.Binaries):
-    """Bit vectors whose total weight fits the capacity."""
-
-    def correct(self, x):
-        bits = super().correct(x)
-        rows = np.atleast_2d(bits)
-        order = np.argsort(-VALUES / WEIGHTS)  # best ratio first
-
-        # Keep items, best ratio first, for as long as they fit.
-        ranked = rows[:, order]
-        fits = np.cumsum(ranked * WEIGHTS[order], axis=1) <= CAPACITY
-        rows[:, order] = ranked * fits
-
-        return rows.reshape(bits.shape)
 
 
 @cm.vectorized_target
@@ -76,7 +60,7 @@ class BinaryGA(BitMoves, Selection):
 
 
 if __name__ == "__main__":
-    space = Knapsack(len(WEIGHTS), mode="native")
+    space = cm.knapsack(WEIGHTS, VALUES, CAPACITY, mode="native")
     value, bits = BinaryGA(seed=1).solve(
         total_value, space=space, epochs=400, pop_size=80, sense="max"
     )
