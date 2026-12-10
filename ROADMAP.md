@@ -27,15 +27,15 @@ Status legend:
   renames keep a deprecated alias for one release (see `cm.jit` →
   `cm.precompile`).
 
-## 2026b2 — the next release
+## 2026b2 — released 2026-12-10
 
-One active milestone that bundles the work of feature request
+This milestone bundled the work of feature request
 [#23](https://github.com/ltsim/cmenpy/issues/23) (split into
 [#33](https://github.com/ltsim/cmenpy/issues/33) and
 [#34](https://github.com/ltsim/cmenpy/issues/34)) with the run-control and
 analysis features requested alongside it.
 
-The same release also carries the fixes and additions of
+The release also carries the fixes and additions of
 [#41](https://github.com/ltsim/cmenpy/issues/41) to
 [#56](https://github.com/ltsim/cmenpy/issues/56), among them combinatorial
 spaces, kernels that call kernels and a PDF build of the documentation, and
@@ -44,15 +44,15 @@ changelog.
 
 | Issue | Deliverable | Status |
 | ----- | ----------- | ------ |
-| [#33](https://github.com/ltsim/cmenpy/issues/33) | Composable terminators (`cmenpy.terminator`) | implemented |
-| [#34](https://github.com/ltsim/cmenpy/issues/34) | Decoders and `cm.Space` (`cmenpy.decoder`) | implemented |
-| [#35](https://github.com/ltsim/cmenpy/issues/35) | Run history, RAM + disk (`cmenpy.history`) | implemented |
-| [#57](https://github.com/ltsim/cmenpy/issues/57) | Run tracker `cm.Tracker` with custom metrics and hooks; completes #35 | implemented |
-| [#36](https://github.com/ltsim/cmenpy/issues/36) | Multiobjective Pareto core | implemented |
-| [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | implemented |
-| [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | implemented |
-| [#39](https://github.com/ltsim/cmenpy/issues/39) | Test functions: examples, docs and tests use `opfunu-core` / `enoppy-core` | implemented |
-| [#58](https://github.com/ltsim/cmenpy/issues/58) | Image examples with metaheuristics | implemented |
+| [#33](https://github.com/ltsim/cmenpy/issues/33) | Composable terminators (`cmenpy.terminator`) | done |
+| [#34](https://github.com/ltsim/cmenpy/issues/34) | Decoders and `cm.Space` (`cmenpy.decoder`) | done |
+| [#35](https://github.com/ltsim/cmenpy/issues/35) | Run history, RAM + disk (`cmenpy.history`) | done |
+| [#57](https://github.com/ltsim/cmenpy/issues/57) | Run tracker `cm.Tracker` with custom metrics and hooks; completes #35 | done |
+| [#36](https://github.com/ltsim/cmenpy/issues/36) | Multiobjective Pareto core | done |
+| [#37](https://github.com/ltsim/cmenpy/issues/37) | Per-dimension bounds (`Bounds.lows/ups/sample/clip`) | done |
+| [#38](https://github.com/ltsim/cmenpy/issues/38) | Changelog restructure + this roadmap | done |
+| [#39](https://github.com/ltsim/cmenpy/issues/39) | Test functions: examples, docs and tests use `opfunu-core` / `enoppy-core` | done |
+| [#58](https://github.com/ltsim/cmenpy/issues/58) | Image examples with metaheuristics | done |
 
 ### Terminators ([#33](https://github.com/ltsim/cmenpy/issues/33))
 
@@ -162,5 +162,5 @@ Those belong in companion packages.
 
 Open an issue first — see
 [CONTRIBUTING.md](https://github.com/ltsim/cmenpy/blob/main/CONTRIBUTING.md). Ideas that are
-adopted land in the 2026b2 table above or in the backlog, and the changelog's
+adopted land in a release table above or in the backlog, and the changelog's
 `Unreleased` section is where they become visible.

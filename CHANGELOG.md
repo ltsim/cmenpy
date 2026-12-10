@@ -12,8 +12,7 @@ and ordering of that work.
 
 ## [Unreleased]
 
-Targeted at **2026b2** (tracked in the
-[roadmap](https://github.com/ltsim/cmenpy/blob/main/ROADMAP.md)).
+## [2026b2] - 2026-12-10
 
 ### Highlights
 
@@ -36,20 +35,14 @@ Changes from the released 2026b1 that code may need to adapt to.
   individual, so row-index selections cost less than before.
 - **Senses.** `sense="max"` now maximizes, and a misspelled `sense` raises
   `ValueError`. Re-check models that used `sense="max"` in 2026b1.
-- **Objectives.** A single-objective target that returns several values now
-  raises `ValueError`.
 - **Models.** Calling a model returns a new bound model and leaves the original
   unchanged: keep the returned model (`M(k=3)` no longer changes `M`).
   `@cm.declare(...)` takes no positional field values; write `@cm.declare()`.
 - **Seed and timing.** The positional seed (`Model(7)`) and
   `EpochIteration.cpu_time` are deprecated: use `seed=7` and `wall_time`.
   Epoch timings are wall-clock time.
-- **Removed.** The population agent types (`BaseAgent`, `ImmutableAgent`,
-  `MutableAgent`) and `AgentTemplate`: read rows with `pop.access[pop.best]`
-  or `pop.X` / `pop.F`, and re-score with `pop.compute[i] << solution`. Also
-  `pop.swap`, `TargetFunction.f` and `TargetFunction.apply_axis()`.
-- **Vectors.** `TargetFunction.evaluate_matrix` rejects a bare solution vector;
-  use `TargetFunction.evaluate` for one solution.
+- **Removed.** `pop.swap`: write rows with `pop.compute[i] << row` or
+  `pop.assign[i] << row`.
 - **Run history.** `debug=True`, `model.tracker` and `EpochHistory` are
   deprecated: use `history=cm.Tracker(snapshots="buffer")` and `model.history`
   (see Deprecated).
@@ -109,16 +102,6 @@ Changes from the released 2026b1 that code may need to adapt to.
   model travel, scheduling, assignment and subset problems.
 - `example/combinatorial/reuse_demo.py`: run the PSO and GWO examples, which
   now sample and clip with per-dimension bounds, on discrete problems.
-- Benchmark companions: reference test functions from
-  [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
-  functions) and engineering problems from
-  [`enoppy-core`](https://github.com/ltsim/enoppy-core) are now used across
-  the examples, the test suite and the new
-  [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) guide page;
-  install them with the new `benchmarks` extra — issue [#39](https://github.com/ltsim/cmenpy/issues/39).
-- `example/engineering_demo.py`: a constrained engineering problem solved
-  with `enoppy-core`.
-- Roadmap documentation page.
 - `Bounds.lows`, `Bounds.ups`, `Bounds.sample(rng, size)` and `Bounds.clip(x)`
   work per dimension, so unequal intervals are respected. The examples and
   docs use them instead of `rng.uniform(bounds.low, bounds.up, ...)`; issue
@@ -178,10 +161,6 @@ Changes from the released 2026b1 that code may need to adapt to.
 - The docs can be built as a PDF (`make -C docs latexpdf`, XeLaTeX), pages
   accept LaTeX math (`$...$`), and `make -C docs live` also rebuilds on
   docstring changes.
-- The changelog has a single source of truth (`CHANGELOG.md`); the docs site
-  includes it instead of keeping a second copy that can drift.
-- Every optimizer example solves an `opfunu-core` benchmark function instead
-  of an inline hand-rolled objective.
 - The test and type-check workflows also run on pull requests to `release/**`
   branches, not only to `main`.
 - Vectorized scoring has less overhead: writing a block, tracking the best
@@ -212,22 +191,6 @@ Changes from the released 2026b1 that code may need to adapt to.
 
 ### Removed
 
-- The population agent types (`BaseAgent`, `ImmutableAgent`, `MutableAgent`)
-  and the `AgentTemplate` protocol. Read an individual through the array-first
-  surface — `pop.access[pop.best]` (or `pop.X` / `pop.F`) for the solution and
-  fitness — and re-score a row with `pop.compute[pop.best] << solution`, which
-  writes the row and charges one evaluation, the same path the old
-  `MutableAgent.solution` setter took.
-- Unused surface around that array-first path: `TargetFunction.apply_axis()`
-  (the buffer already does the same row-wise scoring inline) and
-  `TargetFunction.f` (an alias of `evaluate`); `KernelMask.passive`;
-  `StreamOperator.rows` and `StreamOperator.columns`; `DefaultGenerator.seed`;
-  the `SpecType` typing alias (it was just `typing.Any`); and the
-  `__operator_module__` marker attribute, which nothing read — `@cm.module`
-  still keeps the class identity and installs its constants.
-- Positional field values on `cm.declare`: it was accepted and ignored, so
-  `@cm.declare(...)` is now written `@cm.declare()`. Declare fields with
-  keyword arguments, as before.
 - `pop.swap` (`SwapOperation`). Assigning to it overwrote every row of the
   population with the displaced row, so the new value was lost. No test or
   example used it. Write rows with `pop.compute[i] << row` (scored) or
@@ -280,22 +243,6 @@ Changes from the released 2026b1 that code may need to adapt to.
   repaired once, not twice (`correct` ran in the buffer and again before
   scoring). Direct calls to the target still repair (issue
   [#53](https://github.com/ltsim/cmenpy/issues/53)).
-- The NFE counter now charges **one evaluation per individual scored** for
-  every way `pop.compute` selects rows. A NumPy row index — what `pop.best`,
-  `pop.worst` and `pop.sort` return — used to be treated as a block: it spent
-  `ndim` evaluations and then called the objective with a single solution,
-  which raised for vectorized targets. `pop.insert`, `MutableAgent.solution`
-  writes and the documented `pop.compute[pop.best] << solution` recipe are
-  affected by the same dispatch and are fixed by it.
-- Row-wise scoring no longer raises when a mask selects nothing (an emptied
-  roster, or no row passing `cm.is_best`); such a selection now spends zero
-  evaluations instead of failing inside `np.apply_along_axis`.
-- `pop.compute` also accepts index iterators (`pop.compute[~pop]`) and the
-  buffer's `KernelMask` (`pop.compute[ctx.buff.mask]`) as selectors.
-- `TargetFunction.evaluate_matrix` rejects a bare solution vector with a clear
-  message instead of spending `ndim` evaluations on it; a single solution is
-  scored with `TargetFunction.evaluate`, which now dispatches a vectorized
-  target as a one-row block.
 - Release packages are built with Python 3.12 instead of 3.10, which is below
   the supported minimum.
 - The built package no longer installs a stray top-level `docs` folder; only
@@ -364,6 +311,61 @@ Changes from the released 2026b1 that code may need to adapt to.
   the model call raises `TypeError`. Constants flow into every implementing
   model via normal inheritance, so they work identically on a template and on
   an Operator Module.
+- Benchmark companions: reference test functions from
+  [`opfunu-core`](https://github.com/ltsim/opfunu-core) (500+ numerical
+  functions) and engineering problems from
+  [`enoppy-core`](https://github.com/ltsim/enoppy-core) are now used across
+  the examples, the test suite and the new
+  [Test functions](https://ltsim.github.io/cmenpy/benchmarks/) guide page;
+  install them with the new `benchmarks` extra — issue [#39](https://github.com/ltsim/cmenpy/issues/39).
+- `example/engineering_demo.py`: a constrained engineering problem solved
+  with `enoppy-core`.
+- Roadmap documentation page.
+
+### Changed
+
+- The changelog has a single source of truth (`CHANGELOG.md`); the docs site
+  includes it instead of keeping a second copy that can drift.
+- Every optimizer example solves an `opfunu-core` benchmark function instead
+  of an inline hand-rolled objective.
+
+### Removed
+
+- The population agent types (`BaseAgent`, `ImmutableAgent`, `MutableAgent`)
+  and the `AgentTemplate` protocol. Read an individual through the array-first
+  surface — `pop.access[pop.best]` (or `pop.X` / `pop.F`) for the solution and
+  fitness — and re-score a row with `pop.compute[pop.best] << solution`, which
+  writes the row and charges one evaluation, the same path the old
+  `MutableAgent.solution` setter took.
+- Unused surface around that array-first path: `TargetFunction.apply_axis()`
+  (the buffer already does the same row-wise scoring inline) and
+  `TargetFunction.f` (an alias of `evaluate`); `KernelMask.passive`;
+  `StreamOperator.rows` and `StreamOperator.columns`; `DefaultGenerator.seed`;
+  the `SpecType` typing alias (it was just `typing.Any`); and the
+  `__operator_module__` marker attribute, which nothing read — `@cm.module`
+  still keeps the class identity and installs its constants.
+- Positional field values on `cm.declare`: it was accepted and ignored, so
+  `@cm.declare(...)` is now written `@cm.declare()`. Declare fields with
+  keyword arguments, as before.
+
+### Fixed
+
+- The NFE counter now charges **one evaluation per individual scored** for
+  every way `pop.compute` selects rows. A NumPy row index — what `pop.best`,
+  `pop.worst` and `pop.sort` return — used to be treated as a block: it spent
+  `ndim` evaluations and then called the objective with a single solution,
+  which raised for vectorized targets. `pop.insert`, `MutableAgent.solution`
+  writes and the documented `pop.compute[pop.best] << solution` recipe are
+  affected by the same dispatch and are fixed by it.
+- Row-wise scoring no longer raises when a mask selects nothing (an emptied
+  roster, or no row passing `cm.is_best`); such a selection now spends zero
+  evaluations instead of failing inside `np.apply_along_axis`.
+- `pop.compute` also accepts index iterators (`pop.compute[~pop]`) and the
+  buffer's `KernelMask` (`pop.compute[ctx.buff.mask]`) as selectors.
+- `TargetFunction.evaluate_matrix` rejects a bare solution vector with a clear
+  message instead of spending `ndim` evaluations on it; a single solution is
+  scored with `TargetFunction.evaluate`, which now dispatches a vectorized
+  target as a one-row block.
 
 ### Documentation
 
