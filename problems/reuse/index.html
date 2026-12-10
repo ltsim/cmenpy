@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Reusing continuous optimizers &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/problems/reuse/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="API Reference" href="../../api/" />
+    <link rel="prev" title="Subsets and allocation" href="../combinations/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="reusing-continuous-optimizers">
+<h1>Reusing continuous optimizers<a class="headerlink" href="#reusing-continuous-optimizers" title="Link to this heading">¶</a></h1>
+<p>An optimizer written for continuous problems, such as Particle Swarm (PSO) or
+Grey Wolf (GWO), can search discrete problems <strong>without changing its search logic</strong>; it only
+samples and clips with each variable’s own limits. It keeps
+moving numbers between 0 and 1; the <strong>space</strong> turns them into solutions. You
+choose three things:</p>
+<ol class="arabic simple">
+<li><p>the space, passed as <code class="docutils literal notranslate"><span class="pre">solve(space=...)</span></code>;</p></li>
+<li><p>the algorithm’s own parameters;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">epochs</span></code> and <code class="docutils literal notranslate"><span class="pre">pop_size</span></code>.</p></li>
+</ol>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Run from the repository root. Needs the `benchmarks` extra.</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="p">[:</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"example/optimizers/pso"</span><span class="p">]</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pso_algorithm</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParticleSwarmOptimization</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">sites</span><span class="p">,</span> <span class="n">customers</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">((</span><span class="mi">100</span><span class="p">,</span> <span class="mi">2</span><span class="p">)),</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">((</span><span class="mi">300</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">customers</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">sites</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">total_distance</span><span class="p">(</span><span class="n">bits</span><span class="p">):</span>  <span class="c1"># open 8 of the 100 sites</span>
+    <span class="k">return</span> <span class="n">dist</span><span class="p">[:,</span> <span class="n">bits</span> <span class="o">==</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ParticleSwarmOptimization</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="mf">0.72</span><span class="p">,</span> <span class="n">c1</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">c2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="n">best</span><span class="p">,</span> <span class="n">bits</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="n">total_distance</span><span class="p">,</span> <span class="n">space</span><span class="o">=</span><span class="n">cm</span><span class="o">.</span><span class="n">choose</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">40</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">example/combinatorial/reuse_demo.py</span></code> runs both algorithms on one instance of
+each problem type.</p>
+<section id="which-space">
+<h2>Which space<a class="headerlink" href="#which-space" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Problem</p></th>
+<th class="head"><p>Space</p></th>
+<th class="head"><p>PSO parameters</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Schedules</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.permutations(n)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">c1=2.5,</span> <span class="pre">c2=0.5</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Assignments</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.permutations(n)</span></code></p></td>
+<td><p>default</p></td>
+</tr>
+<tr class="row-even"><td><p>Knapsack</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.knapsack(weights,</span> <span class="pre">values,</span> <span class="pre">capacity)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">c1=2.5,</span> <span class="pre">c2=0.5</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Choose k of n</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.choose(n,</span> <span class="pre">k)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">c1=2.5,</span> <span class="pre">c2=0.5</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Integers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.integers(low,</span> <span class="pre">up,</span> <span class="pre">n_vars)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">c1=2.5,</span> <span class="pre">c2=0.5</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tours</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cm.tours(dist)</span></code></p></td>
+<td><p>any, see below</p></td>
+</tr>
+</tbody>
+</table>
+<p>All of these are part of cmenpy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">c1</span></code> pulls a particle towards its own best solution and <code class="docutils literal notranslate"><span class="pre">c2</span></code> towards the best of
+the swarm. The default is <code class="docutils literal notranslate"><span class="pre">1.49</span></code> for both. On discrete problems, favouring <code class="docutils literal notranslate"><span class="pre">c1</span></code>
+usually helped, probably because the swarm collapses onto one solution later.
+GWO has no parameters of its own: only <code class="docutils literal notranslate"><span class="pre">epochs</span></code> and <code class="docutils literal notranslate"><span class="pre">pop_size</span></code>. In these runs it
+beat random solutions on every problem, often only slightly, and was behind
+tuned PSO on every one.</p>
+</section>
+<section id="is-it-any-good">
+<h2>Is it any good?<a class="headerlink" href="#is-it-any-good" title="Link to this heading">¶</a></h2>
+<p>Averages over 5 instances and 3 seeds. Random, PSO, GWO and the two simple
+searches score the same number of solutions; greedy and the integer case need
+far fewer. The permutation rows were measured before the tie-order change
+(issue <a class="reference external" href="https://github.com/ltsim/cmenpy/issues/52">#52</a>), when equal keys were
+ordered by item number.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Problem</p></th>
+<th class="head"><p>Random</p></th>
+<th class="head"><p>PSO default</p></th>
+<th class="head"><p>PSO <code class="docutils literal notranslate"><span class="pre">c1=2.5,</span> <span class="pre">c2=0.5</span></code></p></th>
+<th class="head"><p>GWO</p></th>
+<th class="head"><p>Simple method</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Flow shop, 20 jobs (lower is better)</p></td>
+<td><p>1320</p></td>
+<td><p>1285</p></td>
+<td><p>1270</p></td>
+<td><p>1292</p></td>
+<td><p>1268, insertion search</p></td>
+</tr>
+<tr class="row-odd"><td><p>Quadratic assignment, 20 facilities (lower is better)</p></td>
+<td><p>8499</p></td>
+<td><p>8282</p></td>
+<td><p>8409</p></td>
+<td><p>8442</p></td>
+<td><p>8097, swap search</p></td>
+</tr>
+<tr class="row-even"><td><p>Knapsack, 100 items (higher is better)</p></td>
+<td><p>3623</p></td>
+<td><p>3734</p></td>
+<td><p>3820</p></td>
+<td><p>3661</p></td>
+<td><p>3825, greedy</p></td>
+</tr>
+<tr class="row-odd"><td><p>Choose 8 of 100 (lower is better)</p></td>
+<td><p>43.1</p></td>
+<td><p>41.6</p></td>
+<td><p>40.7</p></td>
+<td><p>41.1</p></td>
+<td><p>42.2, greedy</p></td>
+</tr>
+<tr class="row-even"><td><p>30 integers, distance to a target (lower is better)</p></td>
+<td><p>61</p></td>
+<td><p>13.1</p></td>
+<td><p>1.5</p></td>
+<td><p>12.8</p></td>
+<td><p>0, solvable by hand</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>Tuned PSO beat random and its own default on the flow shop, knapsack, subset
+and integer problems. It roughly matched a simple method on the first two and
+beat greedy when choosing 8 of 100.</p></li>
+<li><p>On assignment the tuned setting was <strong>worse</strong> than the default, and a plain
+swap search beat both.</p></li>
+<li><p>The setting was picked on other instances of the flow shop, knapsack and
+integer problems. Check it on yours.</p></li>
+<li><p>Vehicle routing and order constraints were not measured.</p></li>
+</ul>
+</section>
+<section id="tours-are-different">
+<h2>Tours are different<a class="headerlink" href="#tours-are-different" title="Link to this heading">¶</a></h2>
+<p>With plain <code class="docutils literal notranslate"><span class="pre">cm.permutations</span></code>, PSO and GWO produce tours far longer than a greedy
+rule. <code class="docutils literal notranslate"><span class="pre">cm.tours</span></code> fixes the quality by running a local search on every candidate
+before it is scored. The catch is that <strong>the local search then does the work</strong>:
+replacing the algorithm with fresh random numbers does as well.</p>
+<p>Percent above the optimum, same time for every method, 5 seeds:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instance</p></th>
+<th class="head"><p>PSO</p></th>
+<th class="head"><p>GWO</p></th>
+<th class="head"><p>Random numbers</p></th>
+<th class="head"><p>Iterated local search</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>kroA100</p></td>
+<td><p>0.00</p></td>
+<td><p>0.00</p></td>
+<td><p>0.00</p></td>
+<td><p>0.00</p></td>
+</tr>
+<tr class="row-odd"><td><p>pcb442</p></td>
+<td><p>1.30</p></td>
+<td><p>1.52</p></td>
+<td><p>1.38</p></td>
+<td><p>0.29</p></td>
+</tr>
+<tr class="row-even"><td><p>pr1002</p></td>
+<td><p>3.25</p></td>
+<td><p>3.31</p></td>
+<td><p>3.16</p></td>
+<td><p>0.74</p></td>
+</tr>
+</tbody>
+</table>
+<p>Use <code class="docutils literal notranslate"><span class="pre">cm.tours</span></code> when you need an existing optimizer to run on tours. For the
+best tours, use the <a class="reference internal" href="../travel/"><span class="std std-doc">iterated local search</span></a>.</p>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>PSO and GWO use the limits of each variable (<code class="docutils literal notranslate"><span class="pre">ctx.bounds.lows</span></code> and <code class="docutils literal notranslate"><span class="pre">ups</span></code>), so
+<code class="docutils literal notranslate"><span class="pre">cm.integers</span></code> may give every variable its own limits.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../">Choosing problems for metaheuristics</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../#when-it-fits">When it fits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#when-it-does-not">When it does not</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#from-problem-to-model">From problem to model</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../#compare-fairly">Compare fairly</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">Choosing problems for metaheuristics</a><ul>
+      <li>Previous: <a href="../combinations/" title="previous chapter">Subsets and allocation</a></li>
+      <li>Next: <a href="../../api/" title="next chapter">API Reference</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/problems/reuse.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/problems/reuse.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

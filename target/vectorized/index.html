@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Vectorized targets &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/target/vectorized/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="NFE budget" href="../budget/" />
+    <link rel="prev" title="Scoring modes" href="../scoring/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="vectorized-targets">
+<h1>Vectorized targets<a class="headerlink" href="#vectorized-targets" title="Link to this heading">¶</a></h1>
+<p>Wrapping an objective with <code class="docutils literal notranslate"><span class="pre">cm.vectorized_target</span></code> declares that it can score
+a whole <code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">ndim)</span></code> block in one call. <code class="docutils literal notranslate"><span class="pre">KernelBuffer.apply</span></code> then dispatches
+the entire active block through a single <code class="docutils literal notranslate"><span class="pre">evaluate_matrix</span></code> instead of one
+call per individual.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sphere_block</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>            <span class="c1"># x: (pop, ndim) -&gt; (pop,)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">MyAlgorithm</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">best</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">vectorized_target</span><span class="p">(</span><span class="n">sphere_block</span><span class="p">),</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">pop_size</span><span class="p">)</span>
+</pre></div>
+</div>
+<section id="the-contract">
+<h2>The contract<a class="headerlink" href="#the-contract" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>In:</strong> a 2-D array of shape <code class="docutils literal notranslate"><span class="pre">(k,</span> <span class="pre">ndim)</span></code> — the active solutions.</p></li>
+<li><p><strong>Out:</strong> a 1-D array of shape <code class="docutils literal notranslate"><span class="pre">(k,)</span></code> — one fitness per row, in order.</p></li>
+<li><p>The block <code class="docutils literal notranslate"><span class="pre">x</span></code> <em>is</em> the live buffer’s solution rows: do not modify it.</p></li>
+<li><p>The result must be assignable to the fitness column — same length, numeric.</p></li>
+</ul>
+<p>Fitness equivalence with the row-by-row form is the whole point:
+<code class="docutils literal notranslate"><span class="pre">block(x)[i]</span> <span class="pre">==</span> <span class="pre">row(x[i])</span></code> for every row.</p>
+</section>
+<section id="how-the-marker-is-detected">
+<h2>How the marker is detected<a class="headerlink" href="#how-the-marker-is-detected" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">TargetFunction</span></code> checks <code class="docutils literal notranslate"><span class="pre">getattr(target,</span> <span class="pre">&quot;vectorized&quot;,</span> <span class="pre">False)</span> <span class="pre">is</span> <span class="pre">True</span></code>. The
+identity comparison means:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cm.vectorized_target(f)</span></code> — always works (the wrapper sets
+<code class="docutils literal notranslate"><span class="pre">vectorized</span> <span class="pre">=</span> <span class="pre">True</span></code>);</p></li>
+<li><p>a class with a <code class="docutils literal notranslate"><span class="pre">vectorized</span> <span class="pre">=</span> <span class="pre">True</span></code> attribute and a <code class="docutils literal notranslate"><span class="pre">__call__</span></code> scoring a
+block — also accepted;</p></li>
+<li><p>a truthy stand-in (<code class="docutils literal notranslate"><span class="pre">vectorized</span> <span class="pre">=</span> <span class="pre">1</span></code>, a non-empty string) — <strong>not</strong> accepted;</p></li>
+<li><p>a plain function — never vectorized.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">cm.vectorized_target</span></code> is the supported, self-documenting way to set it.
+Calling <code class="docutils literal notranslate"><span class="pre">evaluate_matrix</span></code> on a non-vectorized target raises:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>TypeError: Target is not vectorized; wrap it with `vectorized_target`.
+</pre></div>
+</div>
+</section>
+<section id="recipes">
+<h2>Recipes<a class="headerlink" href="#recipes" title="Link to this heading">¶</a></h2>
+<section id="pure-numpy">
+<h3>Pure NumPy<a class="headerlink" href="#pure-numpy" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">rastrigin_block</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">x</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rosenbrock_block</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">x</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span>
+                  <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="compiled-block-kernel">
+<h3>Compiled block kernel<a class="headerlink" href="#compiled-block-kernel" title="Link to this heading">¶</a></h3>
+<p>Combine a <a class="reference internal" href="../../compile/precompile/"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code></span></a> kernel with the
+wrapper — the kernel scores the block in Numba, the wrapper marks it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sphere_block</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="n">acc</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">acc</span> <span class="o">+=</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+        <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">acc</span>
+
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">vectorized_target</span><span class="p">(</span><span class="n">sphere_block</span><span class="p">),</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">pop_size</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Inside a <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> model the same kernel is a method and inherits the
+model’s compile options.</p>
+</section>
+</section>
+<section id="pitfalls">
+<h2>Pitfalls<a class="headerlink" href="#pitfalls" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Wrong axis</strong> — <code class="docutils literal notranslate"><span class="pre">np.sum(x**2)</span></code> sums the whole block into a scalar; use
+<code class="docutils literal notranslate"><span class="pre">axis=1</span></code>.</p></li>
+<li><p><strong>Returning a scalar or a list</strong> — must be a <code class="docutils literal notranslate"><span class="pre">(k,)</span></code> array; a scalar
+broadcasts and corrupts the fitness column.</p></li>
+<li><p><strong>Modifying <code class="docutils literal notranslate"><span class="pre">x</span></code></strong> — it is the population’s own storage.</p></li>
+<li><p><strong>dtype drift</strong> — return floats; integer outputs truncate fitness.</p></li>
+<li><p><strong>Shape mismatch</strong> — returning <code class="docutils literal notranslate"><span class="pre">(k,</span> <span class="pre">1)</span></code> or a transposed <code class="docutils literal notranslate"><span class="pre">(ndim,</span> <span class="pre">k)</span></code> fails
+(or silently broadcasts) when written to the fitness column.</p></li>
+</ul>
+</section>
+<section id="not-cm-vectorize">
+<span id="not-cmvectorize"></span><h2>Not <code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code><a class="headerlink" href="#not-cm-vectorize" title="Link to this heading">¶</a></h2>
+<p><a class="reference internal" href="../../compile/vectorize/"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code></span></a> builds a NumPy <em>ufunc</em> from a
+scalar kernel — it maps one value to one value and cannot turn <code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">ndim)</span></code>
+into <code class="docutils literal notranslate"><span class="pre">(pop,)</span></code>. For block objectives use <code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code> (or plain NumPy) and
+mark the result with <code class="docutils literal notranslate"><span class="pre">cm.vectorized_target</span></code>.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../population/">Population</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../">Target functions</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../#the-scoring-pipeline">The scoring pipeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#targetfunction-surface"><code class="docutils literal notranslate"><span class="pre">TargetFunction</span></code> surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#choosing-an-evaluation-mode">Choosing an evaluation mode</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../#where-to-go-next">Where to go next</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../scoring/">Scoring modes</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Vectorized targets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../budget/">NFE budget</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../multiobjective/">Multiobjective runs</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">Target functions</a><ul>
+      <li>Previous: <a href="../scoring/" title="previous chapter">Scoring modes</a></li>
+      <li>Next: <a href="../budget/" title="next chapter">NFE budget</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/target/vectorized.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/target/vectorized.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

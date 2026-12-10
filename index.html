@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>cmenpy &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="_static/cmenpy.css?v=6dceeeb9" />
+    <script src="_static/documentation_options.js?v=41910e1b"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/" />
+    <link rel="search" title="Search" href="search/" />
+    <link rel="next" title="Quickstart" href="quickstart/" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="cmenpy">
+<h1>cmenpy<a class="headerlink" href="#cmenpy" title="Link to this heading">¶</a></h1>
+<p><strong>C</strong>ompute <strong>M</strong>etaheuristic <strong>En</strong>gine for <strong>P</strong>ython (<em>cmenpy</em>, pronounced
+/siːmɛnpaɪ/) is an extensible, vectorized Python framework for designing and
+prototyping metaheuristic and population-based optimization algorithms.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>cmenpy<span class="w">          </span><span class="c1"># runtime: numpy only (pure-Python kernels)</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"cmenpy[numba]"</span><span class="w"> </span><span class="c1"># recommended: compiles kernels with Numba</span>
+</pre></div>
+</div>
+<p>An optimizer is a function — or a class — that steps a population forward one
+epoch at a time. This is a complete one:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">declare</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">2</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_algorithm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">ctx</span><span class="p">):</span>
+    <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+    <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">epoch</span><span class="p">:</span>
+        <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
+            <span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">extract</span> <span class="o">+</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">ndim</span><span class="p">)),</span>
+        <span class="p">)</span>
+
+
+<span class="n">best_fitness</span><span class="p">,</span> <span class="n">best_x</span> <span class="o">=</span> <span class="n">my_algorithm</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">15</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">solve</span></code> runs the model against any objective and returns the best solution
+found and its fitness.</p>
+<section id="what-you-get">
+<h2>What you get<a class="headerlink" href="#what-you-get" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Flat populations.</strong> Solutions live in one NumPy array — the fitness column
+and the vectors share a single buffer. No per-individual objects.</p></li>
+<li><p><strong>Two declaration styles.</strong> <code class="docutils literal notranslate"><span class="pre">&#64;cm.declare</span></code> wraps a function that drives the run;
+<code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> wraps a class with <code class="docutils literal notranslate"><span class="pre">initialize</span></code>/<code class="docutils literal notranslate"><span class="pre">evolve</span></code>. Both produce the same
+<code class="docutils literal notranslate"><span class="pre">solve</span></code> contract.</p></li>
+<li><p><strong>Search spaces.</strong> Permutations, bit vectors, integers, categories and mixes
+of them for tours, knapsacks and schedules — see
+<a class="reference internal" href="spaces/"><span class="std std-doc">Combinatorial problems</span></a> and
+<a class="reference internal" href="problems/"><span class="std std-doc">which problems suit a metaheuristic</span></a>.</p></li>
+<li><p><strong>Run control.</strong> Stop on a budget, a time limit or stagnation, watch every
+epoch, and record the run with <code class="docutils literal notranslate"><span class="pre">cm.Tracker</span></code> — see <a class="reference internal" href="runs/"><span class="std std-doc">Stopping a run</span></a>
+and <a class="reference internal" href="history/"><span class="std std-doc">Record a run</span></a>.</p></li>
+<li><p><strong>Several objectives.</strong> <code class="docutils literal notranslate"><span class="pre">sense=(&quot;min&quot;,</span> <span class="pre">&quot;min&quot;)</span></code> returns a Pareto front — see
+<a class="reference internal" href="target/multiobjective/"><span class="std std-doc">Multiobjective runs</span></a>.</p></li>
+<li><p><strong>Reusable operator modules.</strong> <code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code> bundles kernels, helpers and
+<code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> fields that any number of models inherit.</p></li>
+<li><p><strong>Compiled kernels.</strong> <code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code> and <code class="docutils literal notranslate"><span class="pre">&#64;cm.reduce</span></code> defer
+Numba compilation to first use and cast by annotation.</p></li>
+<li><p><strong>Benchmark ready.</strong> Reference test functions plug in directly from the
+LTSIM companions <a class="reference external" href="https://github.com/ltsim/opfunu-core"><code class="docutils literal notranslate"><span class="pre">opfunu-core</span></code></a> and
+<a class="reference external" href="https://github.com/ltsim/enoppy-core"><code class="docutils literal notranslate"><span class="pre">enoppy-core</span></code></a> — see
+<a class="reference internal" href="benchmarks/"><span class="std std-doc">Test functions</span></a>.</p></li>
+</ul>
+<p>Start with the <a class="reference internal" href="quickstart/"><span class="std std-doc">Quickstart</span></a>, benchmark with
+<a class="reference internal" href="benchmarks/"><span class="std std-doc">Test functions</span></a>, build your own optimizer with
+<a class="reference internal" href="tutorial-custom-model/"><span class="std std-doc">Build a custom model</span></a>, or look things up in the
+<a class="reference internal" href="api/"><span class="std std-doc">API reference</span></a>. See the <a class="reference internal" href="roadmap/"><span class="std std-doc">Roadmap</span></a> for what 2026b2
+contains and what comes later.</p>
+<p><em>Licensed under <a class="reference external" href="https://www.gnu.org/licenses/gpl-3.0">GNU GPLv3</a>. Developed by
+<a class="reference external" href="mailto:tsim&#37;&#52;&#48;cucei&#46;udg&#46;mx">LTSIM</a>.</em></p>
+<div class="toctree-wrapper compound">
+</div>
+<div class="toctree-wrapper compound">
+</div>
+<div class="toctree-wrapper compound">
+</div>
+<div class="toctree-wrapper compound">
+</div>
+<div class="toctree-wrapper compound">
+</div>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="#">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="#">Documentation overview</a><ul>
+      <li>Next: <a href="quickstart/" title="next chapter">Quickstart</a></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/index.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="_sources/index.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

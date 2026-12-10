@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>@cm.precompile (njit) &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/compile/precompile/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="@cm.vectorize (ufunc)" href="../vectorize/" />
+    <link rel="prev" title="Typing and cast specs" href="../specs/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="cm-precompile-njit">
+<span id="cmprecompile-njit"></span><h1><code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code> (njit)<a class="headerlink" href="#cm-precompile-njit" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code> maps to <code class="docutils literal notranslate"><span class="pre">numba.njit</span></code>. It is the general-purpose kernel: any
+function body — loops, branches, whole-block math — compiled with <code class="docutils literal notranslate"><span class="pre">nopython</span></code>
+always on.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">square</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">X</span><span class="o">**</span><span class="mi">2</span>
+</pre></div>
+</div>
+<section id="calling-forms">
+<h2>Calling forms<a class="headerlink" href="#calling-forms" title="Link to this heading">¶</a></h2>
+<p>All of these are accepted; combine freely.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Bare — lazy, inference at first call.</span>
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">X</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="c1"># Options.</span>
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">X</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="c1"># Positional specs (win over annotations).</span>
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">cm</span><span class="o">.</span><span class="n">Scalar</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="c1"># Annotations.</span>
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="c1"># Raw numba signature string.</span>
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="s2">"float64(float64)"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">x</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+</section>
+<section id="options">
+<h2>Options<a class="headerlink" href="#options" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fastmath=True</span></code></p></td>
+<td><p>Numba <code class="docutils literal notranslate"><span class="pre">fastmath</span></code> — faster, less precise FP</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">parallel=True</span></code></p></td>
+<td><p>Numba <code class="docutils literal notranslate"><span class="pre">parallel</span></code>; the body <strong>must</strong> use <code class="docutils literal notranslate"><span class="pre">nb.prange</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>any other kwarg</p></td>
+<td><p>forwarded to <code class="docutils literal notranslate"><span class="pre">njit</span></code> verbatim (<code class="docutils literal notranslate"><span class="pre">cache=True</span></code>, <code class="docutils literal notranslate"><span class="pre">boundscheck=False</span></code>, <code class="docutils literal notranslate"><span class="pre">nogil=True</span></code>, <code class="docutils literal notranslate"><span class="pre">inline=&quot;always&quot;</span></code>, …)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nb</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">Array</span><span class="p">,</span> <span class="n">cm</span><span class="o">.</span><span class="n">Scalar</span><span class="p">,</span> <span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scale_rows</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">factor</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">nb</span><span class="o">.</span><span class="n">prange</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>     <span class="c1"># prange is required for parallel</span>
+        <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">factor</span>
+
+    <span class="k">return</span> <span class="n">out</span>
+</pre></div>
+</div>
+<p>To keep a module importable without Numba, set <code class="docutils literal notranslate"><span class="pre">prange</span> <span class="pre">=</span> <span class="pre">range</span></code> at module
+level and loop with <code class="docutils literal notranslate"><span class="pre">prange</span></code>. A compiled kernel gets <code class="docutils literal notranslate"><span class="pre">numba.prange</span></code> in its
+place, and a pure-Python run uses <code class="docutils literal notranslate"><span class="pre">range</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">prange</span> <span class="o">=</span> <span class="nb">range</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">row_sums</span><span class="p">(</span><span class="n">X</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">prange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">)):</span>
+        <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">out</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cm.prange</span></code> is the same choice made on first access, and <code class="docutils literal notranslate"><span class="pre">cm.HAS_NUMBA</span></code> says
+whether Numba is installed. Reading either one imports Numba when it is there.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>parallel needs prange</p>
+<p><code class="docutils literal notranslate"><span class="pre">parallel=True</span></code> only parallelizes <code class="docutils literal notranslate"><span class="pre">numba.prange</span></code> loops. A kernel with no
+<code class="docutils literal notranslate"><span class="pre">prange</span></code> compiles fine but runs serially — see
+<a class="reference internal" href="../troubleshooting/#parallel-has-no-effect"><span class="std std-ref">Troubleshooting</span></a>.</p>
+</div>
+<p>For a model method, <code class="docutils literal notranslate"><span class="pre">parallel</span></code> has a second gate: the kernel must opt in
+<strong>and</strong> the model must enable it (see
+<a class="reference internal" href="../options/#parallel-precedence"><span class="std std-ref">Compilation options</span></a>). At module level only
+the decorator flag matters.</p>
+</section>
+<section id="return-conventions">
+<h2>Return conventions<a class="headerlink" href="#return-conventions" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Return a new array (<code class="docutils literal notranslate"><span class="pre">np.empty</span></code>, <code class="docutils literal notranslate"><span class="pre">np.empty_like</span></code>) or a scalar.</p></li>
+<li><p>In-place kernels that write into a passed <code class="docutils literal notranslate"><span class="pre">out</span></code> array work too, as long as
+the layout matches the spec.</p></li>
+<li><p>The returned dtype is whatever the body computes; declare specs if you need
+a specific one.</p></li>
+</ul>
+</section>
+<section id="recipes">
+<h2>Recipes<a class="headerlink" href="#recipes" title="Link to this heading">¶</a></h2>
+<section id="whole-block-objective">
+<h3>Whole-block objective<a class="headerlink" href="#whole-block-objective" title="Link to this heading">¶</a></h3>
+<p>The pattern from <a class="reference internal" href="../../target/vectorized/"><span class="std std-doc">Target functions</span></a>: score a whole
+<code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">ndim)</span></code> block in one call.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sphere_block</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="n">acc</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">acc</span> <span class="o">+=</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+        <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">acc</span>
+
+    <span class="k">return</span> <span class="n">out</span>
+</pre></div>
+</div>
+</section>
+<section id="mutation-with-clipping">
+<h3>Mutation with clipping<a class="headerlink" href="#mutation-with-clipping" title="Link to this heading">¶</a></h3>
+<p>The kernel from <a class="reference internal" href="../../tutorial-custom-model/"><span class="std std-doc">Build a custom model</span></a>: mutate a
+block of offspring and clip to bounds, with scalars cast from <code class="docutils literal notranslate"><span class="pre">ctx.bounds</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">mutate</span><span class="p">(</span><span class="n">K</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span> <span class="n">N</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span>
+           <span class="n">s</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">,</span> <span class="n">hi</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">K</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="n">N</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">lo</span><span class="p">),</span> <span class="n">hi</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">out</span>
+</pre></div>
+</div>
+</section>
+<section id="pairwise-distances">
+<h3>Pairwise distances<a class="headerlink" href="#pairwise-distances" title="Link to this heading">¶</a></h3>
+<p>A row-per-thread reduction, the classic <code class="docutils literal notranslate"><span class="pre">prange</span></code> case.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nb</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span><span class="p">(</span><span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">distances</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span> <span class="n">Y</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">):</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">nb</span><span class="o">.</span><span class="n">prange</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="n">acc</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="n">d</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">Y</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span>
+                <span class="n">acc</span> <span class="o">+=</span> <span class="n">d</span> <span class="o">*</span> <span class="n">d</span>
+            <span class="n">D</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">acc</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">D</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="method-vs-standalone">
+<h2>Method vs standalone<a class="headerlink" href="#method-vs-standalone" title="Link to this heading">¶</a></h2>
+<p>A kernel declared as a method of a <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> class is called on the
+instance (<code class="docutils literal notranslate"><span class="pre">self.mutate(...)</span></code>), which resolves the model’s compile options; a
+module-level kernel is called directly. Both compile on first use, and both
+can be inspected:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">MyModel</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">prepare</span><span class="p">())</span>        <span class="c1"># {"mutate": ["none(Array(float64, 2, C), ...)"]}</span>
+</pre></div>
+</div>
+<p>See <a class="reference internal" href="../options/"><span class="std std-doc">Compilation options</span></a> for what the model contributes and
+<a class="reference internal" href="../troubleshooting/"><span class="std std-doc">Troubleshooting</span></a> when a kernel compiles with unexpected
+options.</p>
+</section>
+<section id="calling-a-kernel-from-a-kernel">
+<h2>Calling a kernel from a kernel<a class="headerlink" href="#calling-a-kernel-from-a-kernel" title="Link to this heading">¶</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">cm.precompile</span></code> kernel can call another one by name. The callee compiles
+with the caller’s model options, and it must be a module-level kernel or a
+closure variable:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">double</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">x</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">quad</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">double</span><span class="p">(</span><span class="n">double</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Some limits apply:</p>
+<ul class="simple">
+<li><p>A method kernel can call a module-level kernel, but not a sibling method
+kernel: <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> replaces the class, and class attributes are not
+globals. Import the callee by name; <code class="docutils literal notranslate"><span class="pre">module.kernel(...)</span></code> is not linked.</p></li>
+<li><p>A callee declared with <code class="docutils literal notranslate"><span class="pre">numba=False</span></code> cannot be called from a compiled
+caller; the error names both kernels.</p></li>
+<li><p>Mutual recursion between kernels raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> when compiled. The
+pure-Python flavor runs it.</p></li>
+<li><p>An eagerly typed callee (<code class="docutils literal notranslate"><span class="pre">cm.precompile(cm.Array[float,</span> <span class="pre">1])</span></code>) needs
+argument types and layouts that match exactly what the caller passes.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">prange</span> <span class="pre">=</span> <span class="pre">range</span></code> at module level is turned into <code class="docutils literal notranslate"><span class="pre">numba.prange</span></code> when a kernel
+that uses it compiles, so the module still imports without numba.</p>
+</section>
+<section id="performance-notes">
+<h2>Performance notes<a class="headerlink" href="#performance-notes" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>First call pays the compile.</strong> Warm up with <code class="docutils literal notranslate"><span class="pre">model.prepare()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">solve(...,</span> <span class="pre">prepare=True)</span></code> before timing.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">cache=True</span></code></strong> (decorator kwarg or model flag) writes Numba’s on-disk
+cache, skipping compilation on the next process.</p></li>
+<li><p><strong>Keep dtypes stable.</strong> A <code class="docutils literal notranslate"><span class="pre">float32</span></code> argument into a float64 spec upcasts
+(one copy, one signature); a mix of dtypes compiles several signatures.</p></li>
+<li><p>Avoid Python objects (lists, dicts, strings) inside the body — Numba’s
+<code class="docutils literal notranslate"><span class="pre">nopython</span></code> mode rejects them.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../">Numba kernels</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../#the-three-families">The three families</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#where-kernels-live">Where kernels live</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#compilation-lifecycle">Compilation lifecycle</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../#api">API</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../specs/">Typing and cast specs</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code> (njit)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../vectorize/"><code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code> (ufunc)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reduce/"><code class="docutils literal notranslate"><span class="pre">&#64;cm.reduce</span></code> (guvectorize)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../options/">Compilation options</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">Numba kernels</a><ul>
+      <li>Previous: <a href="../specs/" title="previous chapter">Typing and cast specs</a></li>
+      <li>Next: <a href="../vectorize/" title="next chapter"><code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code> (ufunc)</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/compile/precompile.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/compile/precompile.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

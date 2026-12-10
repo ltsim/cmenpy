@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Quickstart &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/quickstart/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Examples" href="../examples/" />
+    <link rel="prev" title="cmenpy" href="../" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="quickstart">
+<h1>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h1>
+<section id="function-style-cm-declare">
+<span id="function-style-cmdeclare"></span><h2>Function style: <code class="docutils literal notranslate"><span class="pre">&#64;cm.declare</span></code><a class="headerlink" href="#function-style-cm-declare" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">declare</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">2</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_algorithm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">ctx</span><span class="p">):</span>
+    <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+    <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">epoch</span><span class="p">:</span>  <span class="c1"># one epoch of your operator, per iteration</span>
+        <span class="o">...</span>
+
+
+<span class="n">best</span> <span class="o">=</span> <span class="n">my_algorithm</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">15</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Full version: <code class="docutils literal notranslate"><span class="pre">example/hello_world_v1.py</span></code>.</p>
+</section>
+<section id="class-style-cm-template">
+<span id="class-style-cmtemplate"></span><h2>Class style: <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code><a class="headerlink" href="#class-style-cm-template" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyAlgorithm</span><span class="p">:</span>
+    <span class="n">a</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)]</span>
+
+    <span class="n">w</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Variable</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+        <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">ndim</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># ... generation `e` ...</span>
+        <span class="o">...</span>
+
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">MyAlgorithm</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">best</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">150</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Full version: <code class="docutils literal notranslate"><span class="pre">example/hello_world_v2.py</span></code>.</p>
+</section>
+<section id="the-solve-contract">
+<h2>The <code class="docutils literal notranslate"><span class="pre">solve</span></code> contract<a class="headerlink" href="#the-solve-contract" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="n">best_fitness</span><span class="p">,</span> <span class="n">best_x</span><span class="p">)</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="n">f</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">epochs</span><span class="p">,</span> <span class="n">pop_size</span><span class="p">,</span> <span class="n">pop_range</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sense</span><span class="o">=</span><span class="s2">"min"</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">f</span></code> is a callable <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">-&gt;</span> <span class="pre">float</span></code> over one solution vector (or a
+<a class="reference internal" href="../target/vectorized/"><span class="std std-doc">vectorized target</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bounds</span></code> is a <code class="docutils literal notranslate"><span class="pre">cm.Bounds</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">cm.Bounds([(-1,</span> <span class="pre">1)]</span> <span class="pre">*</span> <span class="pre">ndim)</span></code>) — a
+reference benchmark’s <code class="docutils literal notranslate"><span class="pre">f.bounds</span></code> satisfies the same contract
+(<a class="reference internal" href="../benchmarks/"><span class="std std-doc">Test functions</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sense</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>, or one of them per objective for a
+<a class="reference internal" href="../target/multiobjective/"><span class="std std-doc">multiobjective run</span></a>.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">solve</span></code> also takes <code class="docutils literal notranslate"><span class="pre">space=</span></code> instead of <code class="docutils literal notranslate"><span class="pre">bounds</span></code> for
+<a class="reference internal" href="../spaces/"><span class="std std-doc">combinatorial and mixed problems</span></a>, and <code class="docutils literal notranslate"><span class="pre">terminator=</span></code>, <code class="docutils literal notranslate"><span class="pre">callback=</span></code>
+and <code class="docutils literal notranslate"><span class="pre">history=</span></code> to <a class="reference internal" href="../runs/"><span class="std std-doc">control</span></a> and <a class="reference internal" href="../history/"><span class="std std-doc">record</span></a> a run.</p>
+</section>
+<section id="run-the-examples">
+<h2>Run the examples<a class="headerlink" href="#run-the-examples" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">example/</span></code> is not a declared dependency target and is excluded from the wheel.
+Every algorithm solves a reference test function from
+<a class="reference external" href="https://github.com/ltsim/opfunu-core"><code class="docutils literal notranslate"><span class="pre">opfunu-core</span></code></a>, so install the
+benchmark companions first:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>docs<span class="w"> </span>--extra<span class="w"> </span>benchmarks
+.venv/bin/python<span class="w"> </span>example/hello_world_v1.py
+.venv/bin/python<span class="w"> </span>example/reduce_demo.py
+</pre></div>
+</div>
+<p>See <a class="reference internal" href="../examples/"><span class="std std-doc">Examples</span></a> for the full catalogue and
+<a class="reference internal" href="../benchmarks/"><span class="std std-doc">Test functions</span></a> for the <code class="docutils literal notranslate"><span class="pre">opfunu</span></code> / <code class="docutils literal notranslate"><span class="pre">enoppy</span></code> patterns.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#function-style-cm-declare">Function style: <code class="docutils literal notranslate"><span class="pre">&#64;cm.declare</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#class-style-cm-template">Class style: <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#the-solve-contract">The <code class="docutils literal notranslate"><span class="pre">solve</span></code> contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#run-the-examples">Run the examples</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../">Documentation overview</a><ul>
+      <li>Previous: <a href="../" title="previous chapter">cmenpy</a></li>
+      <li>Next: <a href="../examples/" title="next chapter">Examples</a></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/quickstart.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../_sources/quickstart.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

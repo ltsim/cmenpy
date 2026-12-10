@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Build a custom model &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/tutorial-custom-model/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Population" href="../population/" />
+    <link rel="prev" title="Operator modules" href="../models/modules/" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="build-a-custom-model">
+<h1>Build a custom model<a class="headerlink" href="#build-a-custom-model" title="Link to this heading">¶</a></h1>
+<p>This tutorial walks through implementing a custom optimizer from scratch with
+the <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> class style. We will build a <strong>(μ + λ) Evolution Strategy</strong>
+(Es): keep a parent population of size μ, produce λ offspring by Gaussian
+mutation each epoch, and select the best μ from the union of parents and
+offspring (elitist selection).</p>
+<p>Along the way you will use every core piece of <code class="docutils literal notranslate"><span class="pre">cmenpy</span></code>: fields, the <code class="docutils literal notranslate"><span class="pre">ctx</span></code>
+object, the <a class="reference internal" href="../population/"><span class="std std-doc">Population</span></a> DSL, the <a class="reference internal" href="../api/functions/#comparators"><span class="std std-ref">comparators</span></a>,
+and a compiled <a class="reference internal" href="../compile/"><span class="std std-doc">numba kernel</span></a>.</p>
+<div class="info admonition">
+<p class="admonition-title">Prerequisites</p>
+<p>Comfortable with NumPy. You should have skimmed the
+<a class="reference internal" href="../quickstart/"><span class="std std-doc">Quickstart</span></a> and <a class="reference internal" href="../models/"><span class="std std-doc">Models</span></a> overview.</p>
+</div>
+<section id="what-we-are-building">
+<h2>What we are building<a class="headerlink" href="#what-we-are-building" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EvolutionStrategy</span><span class="p">:</span>
+    <span class="n">sigma</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="mf">0.5</span><span class="p">]</span>   <span class="c1"># mutation step (initial)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">EvolutionStrategy</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">best_fitness</span><span class="p">,</span> <span class="n">best_x</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">5</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Let’s build it step by step.</p>
+</section>
+<section id="step-1-declare-the-class-and-fields">
+<span id="step-1--declare-the-class-and-fields"></span><h2>Step 1 — Declare the class and fields<a class="headerlink" href="#step-1-declare-the-class-and-fields" title="Link to this heading">¶</a></h2>
+<p>Start with the skeleton. Class annotations declare tunable parameters with
+<code class="docutils literal notranslate"><span class="pre">cm.Argument[type,</span> <span class="pre">(min,</span> <span class="pre">max),</span> <span class="pre">default]</span></code> and free state with <code class="docutils literal notranslate"><span class="pre">cm.Variable[type]</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EvolutionStrategy</span><span class="p">:</span>
+    <span class="n">sigma</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="mf">0.5</span><span class="p">]</span>
+
+    <span class="n">offspring</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Variable</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sigma</span></code> is a <strong>tunable argument</strong>: range-checked, with a default, and settable
+at construction (<code class="docutils literal notranslate"><span class="pre">EvolutionStrategy(sigma=0.1)</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">offspring</span></code> is a <strong>variable</strong>: internal state with no range or default. We
+will store the current generation’s offspring here so <code class="docutils literal notranslate"><span class="pre">evolve</span></code> can both
+produce and score them.</p></li>
+</ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> model must implement two methods: <code class="docutils literal notranslate"><span class="pre">initialize(self,</span> <span class="pre">ctx)</span></code> (runs
+once) and <code class="docutils literal notranslate"><span class="pre">evolve(self,</span> <span class="pre">e,</span> <span class="pre">ctx)</span></code> (runs once per epoch). Let’s add them next.</p>
+</section>
+<section id="step-2-seed-the-population-in-initialize">
+<span id="step-2--seed-the-population-in-initialize"></span><h2>Step 2 — Seed the population in <code class="docutils literal notranslate"><span class="pre">initialize</span></code><a class="headerlink" href="#step-2-seed-the-population-in-initialize" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">initialize</span></code> runs before any epoch. Build a <code class="docutils literal notranslate"><span class="pre">PopulationSwarm</span></code> over the buffer
+and write an initial random population with <code class="docutils literal notranslate"><span class="pre">pop.compute</span> <span class="pre">&lt;&lt;</span> <span class="pre">...</span></code>, which both
+inserts <strong>and scores</strong> the solutions:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+    <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ctx.buff</span></code> is the flat buffer backing the population.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ctx.bounds.sample(ctx.rng,</span> <span class="pre">n)</span></code> draws <code class="docutils literal notranslate"><span class="pre">n</span></code> points, each dimension within its
+own interval. <code class="docutils literal notranslate"><span class="pre">ctx.bounds.lows</span></code> and <code class="docutils literal notranslate"><span class="pre">ctx.bounds.ups</span></code> hold the per-dimension
+limits (<code class="docutils literal notranslate"><span class="pre">low</span></code> / <code class="docutils literal notranslate"><span class="pre">up</span></code> are the first dimension only).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pop.size</span></code> is the number of active individuals.</p></li>
+</ul>
+<p>After this line the whole parent population is randomly placed and evaluated.</p>
+</section>
+<section id="step-3-produce-offspring-in-evolve">
+<span id="step-3--produce-offspring-in-evolve"></span><h2>Step 3 — Produce offspring in <code class="docutils literal notranslate"><span class="pre">evolve</span></code><a class="headerlink" href="#step-3-produce-offspring-in-evolve" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">evolve(self,</span> <span class="pre">e,</span> <span class="pre">ctx)</span></code> is called once per epoch with the epoch index <code class="docutils literal notranslate"><span class="pre">e</span></code>. We
+mutate μ randomly chosen parents λ times. First, grab the active parent
+solutions (<code class="docutils literal notranslate"><span class="pre">~pop.extract</span></code>), then sample parent indices and perturb:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+    <span class="n">parents</span> <span class="o">=</span> <span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">extract</span>                       <span class="c1"># (μ, ndim) active solutions</span>
+
+    <span class="c1"># Anneal the step size linearly over the run.</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">offspring</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">e</span> <span class="o">/</span> <span class="n">ctx</span><span class="o">.</span><span class="n">epochs</span><span class="p">)</span>
+
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>  <span class="c1"># λ = μ</span>
+    <span class="n">kids</span> <span class="o">=</span> <span class="n">parents</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>                            <span class="c1"># pick parents at random</span>
+
+    <span class="n">noise</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">kids</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">mutated</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">kids</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">offspring</span> <span class="o">*</span> <span class="n">noise</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>We reuse the buffer’s snapshot to score the offspring in isolation, without
+clobbering the parents yet:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>    <span class="n">n_pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="o">.</span><span class="n">snapshot</span><span class="p">)</span>
+    <span class="n">n_pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">mutated</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>ctx.buff.snapshot</p>
+<p><code class="docutils literal notranslate"><span class="pre">snapshot</span></code> returns an empty buffer of the same shape wired to the same
+objective and sense, whose active rows match the current population’s. It is
+the idiomatic place to evaluate a candidate generation before merging it back.</p>
+</div>
+</section>
+<section id="step-4-elitist-selection-with-cm-is-best">
+<span id="step-4--elitist-selection-with-cmis_best"></span><h2>Step 4 — Elitist selection with <code class="docutils literal notranslate"><span class="pre">cm.is_best</span></code><a class="headerlink" href="#step-4-elitist-selection-with-cm-is-best" title="Link to this heading">¶</a></h2>
+<p>Now merge: keep, for each row, whichever of {parent, offspring} is better. The
+<code class="docutils literal notranslate"><span class="pre">cm.is_best((new_F,</span> <span class="pre">old_F),</span> <span class="pre">ctx.sense)</span></code> comparator returns the row indices where
+<code class="docutils literal notranslate"><span class="pre">new</span></code> beats <code class="docutils literal notranslate"><span class="pre">old</span></code>, respecting the optimization direction:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>    <span class="n">mask</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">is_best</span><span class="p">((</span><span class="n">n_pop</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">F</span><span class="p">),</span> <span class="n">ctx</span><span class="o">.</span><span class="n">sense</span><span class="p">)</span>
+    <span class="n">pop</span><span class="o">.</span><span class="n">assign</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">&lt;&lt;</span> <span class="n">n_pop</span><span class="o">.</span><span class="n">access</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">n_pop.F</span></code> / <code class="docutils literal notranslate"><span class="pre">pop.F</span></code> are the fitness columns of the offspring and parents.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pop.assign[mask]</span> <span class="pre">&lt;&lt;</span> <span class="pre">n_pop.access[mask]</span></code> copies the winning offspring rows
+over their parents (<code class="docutils literal notranslate"><span class="pre">access</span></code> reads whole rows, <code class="docutils literal notranslate"><span class="pre">assign</span></code> writes them).</p></li>
+</ul>
+<p>Because we never introduce a worse individual, the best solution is monotonically
+non-worsening — classic elitism. Note we used <code class="docutils literal notranslate"><span class="pre">ctx.sense</span></code> rather than a hard-coded
+comparison, so this model works for <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> alike.</p>
+</section>
+<section id="step-5-compile-the-mutation-with-a-numba-kernel">
+<span id="step-5--compile-the-mutation-with-a-numba-kernel"></span><h2>Step 5 — Compile the mutation with a numba kernel<a class="headerlink" href="#step-5-compile-the-mutation-with-a-numba-kernel" title="Link to this heading">¶</a></h2>
+<p>The mutation loop above is plain NumPy. To make it run at numba speed, move the
+per-gene math into a <code class="docutils literal notranslate"><span class="pre">&#64;cm.precompile</span></code> kernel declared as a method. Annotate the
+parameters so <code class="docutils literal notranslate"><span class="pre">cmenpy</span></code> knows how to cast and type them:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EvolutionStrategy</span><span class="p">:</span>
+    <span class="n">sigma</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="mf">0.5</span><span class="p">]</span>
+    <span class="n">offspring</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Variable</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>
+
+    <span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mutate</span><span class="p">(</span>
+        <span class="n">K</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span>
+        <span class="n">N</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span>
+        <span class="n">s</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">,</span>
+        <span class="n">lo</span><span class="p">:</span> <span class="s2">"Array[float, 1]"</span><span class="p">,</span>
+        <span class="n">hi</span><span class="p">:</span> <span class="s2">"Array[float, 1]"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="n">v</span> <span class="o">=</span> <span class="n">K</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="n">N</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">lo</span><span class="p">[</span><span class="n">j</span><span class="p">]),</span> <span class="n">hi</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>   <span class="c1"># clip to each bound</span>
+        <span class="k">return</span> <span class="n">out</span>
+</pre></div>
+</div>
+<p>Then call it from <code class="docutils literal notranslate"><span class="pre">evolve</span></code> instead of the inline NumPy:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>    <span class="n">mutated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mutate</span><span class="p">(</span><span class="n">kids</span><span class="p">,</span> <span class="n">noise</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">offspring</span><span class="p">,</span>
+                          <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">lows</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">ups</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Because <code class="docutils literal notranslate"><span class="pre">mutate</span></code> is a method on a <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> class, it participates in the
+model’s compile options — you can force <code class="docutils literal notranslate"><span class="pre">parallel</span></code>, <code class="docutils literal notranslate"><span class="pre">fastmath</span></code> or <code class="docutils literal notranslate"><span class="pre">cache</span></code> at
+construction (see <a class="reference internal" href="../compile/options/"><span class="std std-doc">Compilation options</span></a>). The kernel
+compiles lazily on first use; call <code class="docutils literal notranslate"><span class="pre">model.prepare()</span></code> to compile eagerly and
+inspect the signatures.</p>
+</section>
+<section id="step-6-run-it">
+<span id="step-6--run-it"></span><h2>Step 6 — Run it<a class="headerlink" href="#step-6-run-it" title="Link to this heading">¶</a></h2>
+<p>Wire it all together and solve:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">EvolutionStrategy</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">sphere</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+
+    <span class="n">best_fitness</span><span class="p">,</span> <span class="n">best_x</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+        <span class="n">sphere</span><span class="p">,</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">5</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"best fitness:"</span><span class="p">,</span> <span class="n">best_fitness</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"best solution:"</span><span class="p">,</span> <span class="n">best_x</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">solve</span></code> returns <code class="docutils literal notranslate"><span class="pre">(best_fitness,</span> <span class="pre">best_x)</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">history=cm.Tracker()</span></code> to record
+the run’s data, read from <code class="docutils literal notranslate"><span class="pre">model.history</span></code>, and <code class="docutils literal notranslate"><span class="pre">sense=&quot;max&quot;</span></code> to switch to
+maximization. See <a class="reference internal" href="../history/"><span class="std std-doc">Record a run</span></a>.</p>
+</section>
+<section id="full-example">
+<h2>Full example<a class="headerlink" href="#full-example" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cmenpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cm</span>
+
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EvolutionStrategy</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A (mu + lambda) Evolution Strategy with elitist selection."""</span>
+
+    <span class="n">sigma</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="mf">0.5</span><span class="p">]</span>
+
+    <span class="n">offspring</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Variable</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>
+
+    <span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mutate</span><span class="p">(</span>
+        <span class="n">K</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span>
+        <span class="n">N</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span>
+        <span class="n">s</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">,</span>
+        <span class="n">lo</span><span class="p">:</span> <span class="s2">"Array[float, 1]"</span><span class="p">,</span>
+        <span class="n">hi</span><span class="p">:</span> <span class="s2">"Array[float, 1]"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="n">v</span> <span class="o">=</span> <span class="n">K</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="n">N</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">lo</span><span class="p">[</span><span class="n">j</span><span class="p">]),</span> <span class="n">hi</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+        <span class="n">pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="p">)</span>
+        <span class="n">parents</span> <span class="o">=</span> <span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">extract</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">offspring</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">e</span> <span class="o">/</span> <span class="n">ctx</span><span class="o">.</span><span class="n">epochs</span><span class="p">)</span>
+
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+        <span class="n">kids</span> <span class="o">=</span> <span class="n">parents</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+        <span class="n">noise</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">kids</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+        <span class="n">mutated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mutate</span><span class="p">(</span>
+            <span class="n">kids</span><span class="p">,</span> <span class="n">noise</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">offspring</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">lows</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">ups</span>
+        <span class="p">)</span>
+
+        <span class="n">n_pop</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="o">.</span><span class="n">snapshot</span><span class="p">)</span>
+        <span class="n">n_pop</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">mutated</span>
+
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">is_best</span><span class="p">((</span><span class="n">n_pop</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">pop</span><span class="o">.</span><span class="n">F</span><span class="p">),</span> <span class="n">ctx</span><span class="o">.</span><span class="n">sense</span><span class="p">)</span>
+        <span class="n">pop</span><span class="o">.</span><span class="n">assign</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">&lt;&lt;</span> <span class="n">n_pop</span><span class="o">.</span><span class="n">access</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">EvolutionStrategy</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">sphere</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+
+    <span class="n">best_fitness</span><span class="p">,</span> <span class="n">best_x</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+        <span class="n">sphere</span><span class="p">,</span> <span class="n">cm</span><span class="o">.</span><span class="n">Bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">5</span><span class="p">),</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"best fitness:"</span><span class="p">,</span> <span class="n">best_fitness</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"best solution:"</span><span class="p">,</span> <span class="n">best_x</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="where-to-go-next">
+<h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Function style</strong> — prefer <code class="docutils literal notranslate"><span class="pre">&#64;cm.declare</span></code>? See
+<a class="reference internal" href="../models/declare/"><span class="std std-doc">Function style (<code class="docutils literal notranslate"><span class="pre">declare</span></code>)</span></a> and
+<code class="docutils literal notranslate"><span class="pre">example/hello_world_v1.py</span></code>.</p></li>
+<li><p><strong>More operators</strong> — tournament selection, crossover and archives appear in
+the algorithms under <code class="docutils literal notranslate"><span class="pre">example/optimizers/</span></code> (see <a class="reference internal" href="../examples/"><span class="std std-doc">Examples</span></a>).</p></li>
+<li><p><strong>Vectorized targets</strong> — score a whole population in one call with
+<a class="reference internal" href="../target/vectorized/"><span class="std std-doc">Vectorized targets</span></a>.</p></li>
+<li><p><strong>Test functions</strong> — benchmark the finished optimizer against published
+numerical and engineering problems in
+<a class="reference internal" href="../benchmarks/"><span class="std std-doc">Test functions</span></a>.</p></li>
+<li><p><strong>Kernel recipes</strong> — <code class="docutils literal notranslate"><span class="pre">&#64;cm.vectorize</span></code> for elementwise ufuncs and <code class="docutils literal notranslate"><span class="pre">&#64;cm.reduce</span></code>
+for generalized ufuncs in <a class="reference internal" href="../compile/"><span class="std std-doc">Numba kernels</span></a>.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../models/">Models</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../models/#where-and-when-to-use-which">Where and when to use which</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/#lifecycle">Lifecycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/#solve-parameters"><code class="docutils literal notranslate"><span class="pre">solve</span></code> parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/#the-ctx-object">The <code class="docutils literal notranslate"><span class="pre">ctx</span></code> object</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../models/#where-to-go-next">Where to go next</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../models/declare/">Function style (<code class="docutils literal notranslate"><span class="pre">&#64;cm.declare</span></code>)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../models/template/">Class style (<code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code>)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../models/fields/">Fields and markers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../models/modules/">Operator modules</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Build a custom model</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../">Documentation overview</a><ul>
+  <li><a href="../models/">Models</a><ul>
+      <li>Previous: <a href="../models/modules/" title="previous chapter">Operator modules</a></li>
+      <li>Next: <a href="../population/" title="next chapter">Population</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/tutorial-custom-model.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../_sources/tutorial-custom-model.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Modules &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/api/modules/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Roadmap" href="../../roadmap/" />
+    <link rel="prev" title="Functions" href="../functions/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="modules">
+<h1>Modules<a class="headerlink" href="#modules" title="Link to this heading">¶</a></h1>
+<p>The package layout of <code class="docutils literal notranslate"><span class="pre">cmenpy</span></code>, one entry per subpackage. Only the module
+docstrings are repeated here — the full autodoc for every symbol lives in
+<a class="reference internal" href="../classes/"><span class="std std-doc">Classes</span></a> and <a class="reference internal" href="../functions/"><span class="std std-doc">Functions</span></a>, and each entry links to
+the sections that document it.</p>
+<section id="cmenpy">
+<h2>cmenpy<a class="headerlink" href="#cmenpy" title="Link to this heading">¶</a></h2>
+<p>The top-level package. Re-exports the whole public surface (see
+<a class="reference external" href="https://github.com/ltsim/cmenpy/blob/main/cmenpy/__init__.py"><code class="docutils literal notranslate"><span class="pre">__all__</span></code> in the source</a>) and carries <code class="docutils literal notranslate"><span class="pre">__version__</span></code>.</p>
+<p id="module-cmenpy">Compute Metaheuristic Engine for Python (cmenpy).</p>
+</section>
+<section id="cmenpy-compile">
+<span id="cmenpycompile"></span><h2>cmenpy.compile<a class="headerlink" href="#cmenpy-compile" title="Link to this heading">¶</a></h2>
+<p>Numba kernel decorators, their typing markers and introspection helpers.
+Re-exported at the top level, so <code class="docutils literal notranslate"><span class="pre">cmenpy.precompile</span></code> and
+<code class="docutils literal notranslate"><span class="pre">cmenpy.compile.precompile</span></code> are the same object.</p>
+<p>Documented in <a class="reference internal" href="../functions/#kernel-decorators"><span class="std std-ref">Functions → Kernel decorators</span></a>,
+<a class="reference internal" href="../functions/#signature-markers"><span class="std std-ref">Functions → Signature markers</span></a> and
+<a class="reference internal" href="../functions/#introspection"><span class="std std-ref">Functions → Introspection</span></a>.</p>
+<p id="module-cmenpy.compile">Numba kernel decorators, their typing markers and introspection helpers.</p>
+</section>
+<section id="cmenpy-decoder">
+<span id="cmenpydecoder"></span><h2>cmenpy.decoder<a class="headerlink" href="#cmenpy-decoder" title="Link to this heading">¶</a></h2>
+<p>Combinatorial search spaces: sampling, repair and decoding of rows.</p>
+<p>Documented in <a class="reference internal" href="../classes/#search-space"><span class="std std-ref">Classes → Search space</span></a> and
+<a class="reference internal" href="../functions/#search-spaces"><span class="std std-ref">Functions → Search spaces</span></a>.</p>
+<p id="module-cmenpy.decoder">Decoders: the combinatorial search spaces accepted by <code class="docutils literal notranslate"><span class="pre">solve(space=...)</span></code>.</p>
+<p>The population buffer stays a flat <code class="docutils literal notranslate"><span class="pre">float64</span></code> array. A decoder says what its
+rows mean: how to sample them, how to repair them, and how to turn them into
+the solution handed to the objective.</p>
+</section>
+<section id="cmenpy-model">
+<span id="cmenpymodel"></span><h2>cmenpy.model<a class="headerlink" href="#cmenpy-model" title="Link to this heading">¶</a></h2>
+<p>Model declaration: the function-style <code class="docutils literal notranslate"><span class="pre">declare</span></code> and class-style <code class="docutils literal notranslate"><span class="pre">template</span></code>
+decorators, the field markers, the optimizer classes and the builders that
+turn a declaration into a runnable model.</p>
+<p>Documented in <a class="reference internal" href="../classes/#optimizers"><span class="std std-ref">Classes → Optimizers</span></a>,
+<a class="reference internal" href="../classes/#field-markers"><span class="std std-ref">Classes → Field markers</span></a>,
+<a class="reference internal" href="../classes/#protocols"><span class="std std-ref">Classes → Protocols</span></a> and
+<a class="reference internal" href="../functions/#declaration-decorators"><span class="std std-ref">Functions → Declaration decorators</span></a>.</p>
+<p id="module-cmenpy.model">Model declaration API: the function-style <code class="docutils literal notranslate"><span class="pre">declare</span></code> and class-style <code class="docutils literal notranslate"><span class="pre">template</span></code>.</p>
+</section>
+<section id="cmenpy-population">
+<span id="cmenpypopulation"></span><h2>cmenpy.population<a class="headerlink" href="#cmenpy-population" title="Link to this heading">¶</a></h2>
+<p>Population abstractions: the <code class="docutils literal notranslate"><span class="pre">PopulationSwarm</span></code> handle, the stream operators
+and pipelines, the matrix views and the roster/iteration bases.</p>
+<p>Documented in <a class="reference internal" href="../classes/#population"><span class="std std-ref">Classes → Population</span></a>.</p>
+<p id="module-cmenpy.population">Population abstractions (<code class="docutils literal notranslate"><span class="pre">PopulationSwarm</span></code>).</p>
+</section>
+<section id="cmenpy-kernel">
+<span id="cmenpykernel"></span><h2>cmenpy.kernel<a class="headerlink" href="#cmenpy-kernel" title="Link to this heading">¶</a></h2>
+<p>The flat population buffer (<code class="docutils literal notranslate"><span class="pre">KernelBuffer</span></code>) plus the mask, size and ranking
+support types.</p>
+<p>Documented in <a class="reference internal" href="../classes/#buffer"><span class="std std-ref">Classes → Buffer</span></a> and
+<a class="reference internal" href="../functions/#builders-and-factories"><span class="std std-ref">Functions → Builders and factories</span></a>.</p>
+<p id="module-cmenpy.kernel">Population buffer types (<code class="docutils literal notranslate"><span class="pre">KernelBuffer</span></code>, <code class="docutils literal notranslate"><span class="pre">KernelMask</span></code>, <code class="docutils literal notranslate"><span class="pre">KernelSize</span></code>).</p>
+</section>
+<section id="cmenpy-target">
+<span id="cmenpytarget"></span><h2>cmenpy.target<a class="headerlink" href="#cmenpy-target" title="Link to this heading">¶</a></h2>
+<p>Objective wrappers: the vectorized-target marker and the NFE-counting
+<code class="docutils literal notranslate"><span class="pre">TargetFunction</span></code> that enforces the evaluation budget.</p>
+<p>Documented in <a class="reference internal" href="../classes/#objectives"><span class="std std-ref">Classes → Objectives</span></a> and
+<a class="reference internal" href="../functions/#declaration-decorators"><span class="std std-ref">Functions → Declaration decorators</span></a>.</p>
+<p id="module-cmenpy.target">Objective wrappers: vectorized targets and the NFE-counting <code class="docutils literal notranslate"><span class="pre">TargetFunction</span></code>.</p>
+</section>
+<section id="cmenpy-bounds">
+<span id="cmenpybounds"></span><h2>cmenpy.bounds<a class="headerlink" href="#cmenpy-bounds" title="Link to this heading">¶</a></h2>
+<p>The search-space description handed to <code class="docutils literal notranslate"><span class="pre">solve</span></code>.</p>
+<p>Documented in <a class="reference internal" href="../classes/#search-space"><span class="std std-ref">Classes → Search space</span></a> and
+<a class="reference internal" href="../functions/#builders-and-factories"><span class="std std-ref">Functions → Builders and factories</span></a>.</p>
+<p id="module-cmenpy.bounds">Search-space bounds: one <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">up)</span></code> pair per dimension.</p>
+</section>
+<section id="cmenpy-context">
+<span id="cmenpycontext"></span><h2>cmenpy.context<a class="headerlink" href="#cmenpy-context" title="Link to this heading">¶</a></h2>
+<p>The per-epoch run context handed to models, and its owner.</p>
+<p>Documented in <a class="reference internal" href="../classes/#runtime"><span class="std std-ref">Classes → Runtime</span></a>.</p>
+<p id="module-cmenpy.context">Per-epoch run context (<code class="docutils literal notranslate"><span class="pre">Context</span></code>) and its owner (<code class="docutils literal notranslate"><span class="pre">MainContextManager</span></code>).</p>
+</section>
+<section id="cmenpy-epoch">
+<span id="cmenpyepoch"></span><h2>cmenpy.epoch<a class="headerlink" href="#cmenpy-epoch" title="Link to this heading">¶</a></h2>
+<p>The epoch iterator that drives a run.</p>
+<p>Documented in <a class="reference internal" href="../classes/#runtime"><span class="std std-ref">Classes → Runtime</span></a>.</p>
+<p id="module-cmenpy.epoch">The epoch iterator (<code class="docutils literal notranslate"><span class="pre">EpochIteration</span></code>) driving a run.</p>
+</section>
+<section id="cmenpy-tracker">
+<span id="cmenpytracker"></span><h2>cmenpy.tracker<a class="headerlink" href="#cmenpy-tracker" title="Link to this heading">¶</a></h2>
+<p>Deprecated: the per-epoch recorder and its snapshots, enabled with
+<code class="docutils literal notranslate"><span class="pre">debug=True</span></code>. <code class="docutils literal notranslate"><span class="pre">cm.Tracker</span></code> lives in <code class="docutils literal notranslate"><span class="pre">cmenpy.history</span></code>.</p>
+<p>Documented in <a class="reference internal" href="../classes/#runtime"><span class="std std-ref">Classes → Runtime</span></a>.</p>
+<p id="module-cmenpy.tracker">Per-epoch history recorder (<code class="docutils literal notranslate"><span class="pre">Tracker</span></code>) and its snapshots.</p>
+</section>
+<section id="cmenpy-terminator">
+<span id="cmenpyterminator"></span><h2>cmenpy.terminator<a class="headerlink" href="#cmenpy-terminator" title="Link to this heading">¶</a></h2>
+<p>Stopping criteria, the record taken after each epoch and the run report.</p>
+<p>Documented in <a class="reference internal" href="../classes/#run-control"><span class="std std-ref">Classes → Run control</span></a>.</p>
+<p id="module-cmenpy.terminator">Stopping criteria for a run: terminators, the epoch record they read, and Ctrl-C.</p>
+</section>
+<section id="cmenpy-history">
+<span id="cmenpyhistory"></span><h2>cmenpy.history<a class="headerlink" href="#cmenpy-history" title="Link to this heading">¶</a></h2>
+<p>Run history: recording a run, writing it out and reading it back.</p>
+<p>See <a class="reference internal" href="../../history/"><span class="std std-doc">Record a run</span></a>.</p>
+<p id="module-cmenpy.history">Run history (<code class="docutils literal notranslate"><span class="pre">cm.history</span></code>): the <code class="docutils literal notranslate"><span class="pre">Tracker</span></code> that records a run.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">history=True</span></code> or a <code class="docutils literal notranslate"><span class="pre">cm.Tracker</span></code> to <code class="docutils literal notranslate"><span class="pre">solve</span></code>, then read the run from
+<code class="docutils literal notranslate"><span class="pre">model.history</span></code>. <code class="docutils literal notranslate"><span class="pre">cm.metrics</span></code> declares custom columns and hooks. A tracker
+also writes the run out when given an open file (jsonl for text, npz for
+binary), <code class="docutils literal notranslate"><span class="pre">cm.CSV</span></code>, <code class="docutils literal notranslate"><span class="pre">cm.HDF5</span></code> or your own <code class="docutils literal notranslate"><span class="pre">cm.Storage</span></code>; <code class="docutils literal notranslate"><span class="pre">load</span></code> reads a file of
+any of these formats back.</p>
+</section>
+<section id="cmenpy-multiobjective">
+<span id="cmenpymultiobjective"></span><h2>cmenpy.multiobjective<a class="headerlink" href="#cmenpy-multiobjective" title="Link to this heading">¶</a></h2>
+<p>Pareto dominance, sorting, crowding and the archive of a front.</p>
+<p>See <a class="reference internal" href="../../target/multiobjective/"><span class="std std-doc">Multiobjective runs</span></a>.</p>
+<p id="module-cmenpy.multiobjective">Pareto dominance, non-dominated sorting, crowding and an elite archive.</p>
+<p>Every function takes objectives as rows of an <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">m)</span></code> array and a <code class="docutils literal notranslate"><span class="pre">sense</span></code>
+that says, per objective, whether smaller (<code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code>) or larger (<code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>) is
+better. A single string applies to every objective; a sequence gives one word
+per objective. Rows that contain NaN are never non-dominated.</p>
+<p>The helpers are pure NumPy and vectorized over the population. The dominance
+table they share is <code class="docutils literal notranslate"><span class="pre">O(n^2</span> <span class="pre">*</span> <span class="pre">m)</span></code> in time and memory, which suits the
+populations used by the population-based optimizers in this package.</p>
+</section>
+<section id="cmenpy-generator">
+<span id="cmenpygenerator"></span><h2>cmenpy.generator<a class="headerlink" href="#cmenpy-generator" title="Link to this heading">¶</a></h2>
+<p>The seeded random generator handed to models as <code class="docutils literal notranslate"><span class="pre">ctx.rng</span></code>.</p>
+<p>Documented in <a class="reference internal" href="../classes/#runtime"><span class="std std-ref">Classes → Runtime</span></a>.</p>
+<p id="module-cmenpy.generator">Seeded random generator handed to models as <code class="docutils literal notranslate"><span class="pre">ctx.rng</span></code>.</p>
+</section>
+<section id="cmenpy-functools">
+<span id="cmenpyfunctools"></span><h2>cmenpy.functools<a class="headerlink" href="#cmenpy-functools" title="Link to this heading">¶</a></h2>
+<p>Sense-aware fitness comparators used by selection operators.</p>
+<p>Documented in <a class="reference internal" href="../functions/#comparators"><span class="std std-ref">Functions → Comparators</span></a>.</p>
+<p id="module-cmenpy.functools">Sense-aware fitness comparators (<code class="docutils literal notranslate"><span class="pre">is_best</span></code>, <code class="docutils literal notranslate"><span class="pre">is_worst</span></code>, <code class="docutils literal notranslate"><span class="pre">best_index</span></code>, …).</p>
+</section>
+<section id="cmenpy-mixin">
+<span id="cmenpymixin"></span><h2>cmenpy.mixin<a class="headerlink" href="#cmenpy-mixin" title="Link to this heading">¶</a></h2>
+<p>Reusable Operator Modules (<code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code>) for composing model behavior.</p>
+<p>Documented in <a class="reference internal" href="../functions/#declaration-decorators"><span class="std std-ref">Functions → Declaration decorators</span></a>.</p>
+<p id="module-cmenpy.mixin">Reusable Operator Modules (<code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code>) for composing model behavior.</p>
+</section>
+<section id="cmenpy-hints">
+<span id="cmenpyhints"></span><h2>cmenpy.hints<a class="headerlink" href="#cmenpy-hints" title="Link to this heading">¶</a></h2>
+<p>Typing aliases, cast-spec markers and the structural protocols shared across
+<code class="docutils literal notranslate"><span class="pre">cmenpy</span></code>. A pure numpy/typing leaf — it imports nothing from the rest of the
+package.</p>
+<p>Documented in <a class="reference internal" href="../classes/#protocols"><span class="std std-ref">Classes → Protocols</span></a> and
+<a class="reference internal" href="../classes/#support-types-and-aliases"><span class="std std-ref">Classes → Support types and aliases</span></a>.</p>
+<p id="module-cmenpy.hints">Typing aliases and cast-spec markers shared across cmenpy.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../#symbol-index">Symbol index</a></li>
+</ul>
+</li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">API Reference</a><ul>
+      <li>Previous: <a href="../functions/" title="previous chapter">Functions</a></li>
+      <li>Next: <a href="../../roadmap/" title="next chapter">Roadmap</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/api/modules.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/api/modules.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

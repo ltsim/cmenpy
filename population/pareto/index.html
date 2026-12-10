@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Pareto ranking &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/population/pareto/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Target functions" href="../../target/" />
+    <link rel="prev" title="Iteration and ranking" href="../ranking/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="pareto-ranking">
+<h1>Pareto ranking<a class="headerlink" href="#pareto-ranking" title="Link to this heading">¶</a></h1>
+<p>In a <a class="reference internal" href="../../target/multiobjective/"><span class="std std-doc">multiobjective run</span></a> the buffer is
+<code class="docutils literal notranslate"><span class="pre">(pop_size,</span> <span class="pre">m</span> <span class="pre">+</span> <span class="pre">ndim)</span></code>: the first <code class="docutils literal notranslate"><span class="pre">m</span></code> columns are the objectives.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Read</p></th>
+<th class="head"><p>Shape</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pop.F</span></code>, <code class="docutils literal notranslate"><span class="pre">ctx.buff.fitness</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">m)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pop.X</span></code>, <code class="docutils literal notranslate"><span class="pre">ctx.buff.solutions</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">ndim)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pop.access</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">m</span> <span class="pre">+</span> <span class="pre">ndim)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ctx.buff.m</span></code></p></td>
+<td><p>the number of objectives</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ctx.sense</span></code></p></td>
+<td><p>a tuple, one word per objective</p></td>
+</tr>
+</tbody>
+</table>
+<p>No row is “the best”, so <code class="docutils literal notranslate"><span class="pre">pop.best</span></code>, <code class="docutils literal notranslate"><span class="pre">pop.worst</span></code>, <code class="docutils literal notranslate"><span class="pre">pop.sort</span></code> and the same
+lookups on <code class="docutils literal notranslate"><span class="pre">pop.idx</span></code> raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. So do <code class="docutils literal notranslate"><span class="pre">cm.is_best</span></code>, <code class="docutils literal notranslate"><span class="pre">cm.is_worst</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cm.best_index</span></code> and <code class="docutils literal notranslate"><span class="pre">cm.worst_index</span></code> on a 2-D array of several columns, or with
+a tuple <code class="docutils literal notranslate"><span class="pre">sense</span></code>. Rank with:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pop</span><span class="o">.</span><span class="n">front</span>        <span class="c1"># row indices of the non-dominated active rows</span>
+<span class="n">pop</span><span class="o">.</span><span class="n">pareto</span>       <span class="c1"># the same</span>
+<span class="n">pop</span><span class="o">.</span><span class="n">crowding</span>     <span class="c1"># crowding distance of each active row, in row order</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">pop.crowding</span></code> measures all scored active rows together and gives <code class="docutils literal notranslate"><span class="pre">0</span></code> to a row
+with a NaN objective. NSGA-II measures crowding front by front; use the
+functions of <code class="docutils literal notranslate"><span class="pre">cmenpy.multiobjective</span></code> for that:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cmenpy.multiobjective</span><span class="w"> </span><span class="kn">import</span> <span class="n">crowding_distance</span><span class="p">,</span> <span class="n">non_dominated_sort</span>
+
+<span class="n">rank</span> <span class="o">=</span> <span class="n">non_dominated_sort</span><span class="p">(</span><span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">sense</span><span class="p">)</span>       <span class="c1"># 0 is the best front</span>
+<span class="n">crowd</span> <span class="o">=</span> <span class="n">crowding_distance</span><span class="p">((</span><span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">F</span><span class="p">)[</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">])</span>
+</pre></div>
+</div>
+<section id="keeping-the-survivors">
+<h2>Keeping the survivors<a class="headerlink" href="#keeping-the-survivors" title="Link to this heading">¶</a></h2>
+<p>Score offspring in a snapshot, then write whole rows back with <code class="docutils literal notranslate"><span class="pre">pop.assign</span></code>, so
+no row is scored twice:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">trial</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">PopulationSwarm</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">buff</span><span class="o">.</span><span class="n">snapshot</span><span class="p">)</span>
+<span class="n">trial</span><span class="o">.</span><span class="n">compute</span> <span class="o">&lt;&lt;</span> <span class="n">children</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="o">~</span><span class="n">pop</span><span class="o">.</span><span class="n">access</span><span class="p">,</span> <span class="o">~</span><span class="n">trial</span><span class="o">.</span><span class="n">access</span><span class="p">])</span>
+<span class="n">order</span> <span class="o">=</span> <span class="o">...</span>                       <span class="c1"># rank the rows[:, : ctx.buff.m]</span>
+<span class="n">pop</span><span class="o">.</span><span class="n">assign</span> <span class="o">&lt;&lt;</span> <span class="n">rows</span><span class="p">[</span><span class="n">order</span><span class="p">[:</span> <span class="n">pop</span><span class="o">.</span><span class="n">size</span><span class="p">]]</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">pop.assign</span> <span class="pre">&lt;&lt;</span></code> writes the whole buffer, so this needs a fixed population size.
+The complete algorithm is <code class="docutils literal notranslate"><span class="pre">example/optimizers/nsga2/nsga2_algorithm.py</span></code>.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../">Population</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../#what-the-swarm-composes">What the swarm composes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#the-buffer-model">The buffer model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#second-tour">60-second tour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../#i-want-to">I want to…</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../#where-to-go-next">Where to go next</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../views/">Matrix views</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operators/">Stream operators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ranking/">Iteration and ranking</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Pareto ranking</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/">API Reference</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">Population</a><ul>
+      <li>Previous: <a href="../ranking/" title="previous chapter">Iteration and ranking</a></li>
+      <li>Next: <a href="../../target/" title="next chapter">Target functions</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/population/pareto.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/population/pareto.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

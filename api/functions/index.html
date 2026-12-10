@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Functions &#8212; cmenpy</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=a46e773d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/cmenpy.css?v=6dceeeb9" />
+    <script src="../../_static/documentation_options.js?v=41910e1b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="canonical" href="https://ltsim.github.io/cmenpy/api/functions/" />
+    <link rel="search" title="Search" href="../../search/" />
+    <link rel="next" title="Modules" href="../modules/" />
+    <link rel="prev" title="Classes" href="../classes/" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section class="tex2jax_ignore mathjax_ignore" id="functions">
+<h1>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h1>
+<p>Every decorator and free function the framework exposes, grouped by role.
+Classes live in <a class="reference internal" href="../classes/"><span class="std std-doc">Classes</span></a>; the packages themselves are described
+in <a class="reference internal" href="../modules/"><span class="std std-doc">Modules</span></a>.</p>
+<section id="declaration-decorators">
+<h2>Declaration decorators<a class="headerlink" href="#declaration-decorators" title="Link to this heading">¶</a></h2>
+<p>The two ways to declare a model (<code class="docutils literal notranslate"><span class="pre">declare</span></code> function-style, <code class="docutils literal notranslate"><span class="pre">template</span></code>
+class-style), the Operator Module decorator, and the vectorized-objective
+decorator.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.declare">
+<span class="sig-name descname"><span class="pre">declare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.model.optimizer.functions.AlgorithmFunction" title="cmenpy.model.optimizer.functions.protocols.AlgorithmFunction"><span class="pre">AlgorithmFunction</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../classes/#cmenpy.model.optimizer.FunctionOptimizerModel" title="cmenpy.model.optimizer.functions.FunctionOptimizerModel"><span class="pre">FunctionOptimizerModel</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.declare" title="Link to this definition">¶</a></dt>
+<dd><p>Turn a function into a model (the function-style API).</p>
+<p>The decorated function receives <code class="docutils literal notranslate"><span class="pre">(args,</span> <span class="pre">epoch,</span> <span class="pre">ctx)</span></code> and runs the
+whole optimization inside its body. Parameters are declared with
+<code class="docutils literal notranslate"><span class="pre">cm.Argument</span></code> and bound by calling the returned model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>**kwargs</strong> – <code class="docutils literal notranslate"><span class="pre">name=cm.Argument[...]</span></code> field declarations.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A decorator wrapping the function in a <code class="docutils literal notranslate"><span class="pre">FunctionOptimizerModel</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">declare</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">2</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_algorithm</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">my_algorithm</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.template">
+<span class="sig-name descname"><span class="pre">template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.model.optimizer.ModelProtocol" title="cmenpy.model.optimizer.template.protocols.ModelProtocol"><span class="pre">ModelProtocol</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.model.optimizer.TemplateOptimizerModel" title="cmenpy.model.optimizer.template.TemplateOptimizerModel"><span class="pre">TemplateOptimizerModel</span></a></span></span><a class="headerlink" href="#cmenpy.template" title="Link to this definition">¶</a></dt>
+<dd><p>Turn a class into a model (the class-style API).</p>
+<p>The class must define <code class="docutils literal notranslate"><span class="pre">initialize(self,</span> <span class="pre">ctx)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">evolve(self,</span> <span class="pre">e,</span> <span class="pre">ctx)</span></code>; fields are declared with <code class="docutils literal notranslate"><span class="pre">cm.Argument</span></code> /
+<code class="docutils literal notranslate"><span class="pre">cm.Variable</span></code> / <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code>. <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> fields are read-only and
+never bound by the constructor. Kernels declared on the class receive the
+model’s compile options (<code class="docutils literal notranslate"><span class="pre">numba</span></code>/<code class="docutils literal notranslate"><span class="pre">parallel</span></code>/<code class="docutils literal notranslate"><span class="pre">fastmath</span></code>/<code class="docutils literal notranslate"><span class="pre">cache</span></code>) at
+instantiation, and <code class="docutils literal notranslate"><span class="pre">prepare=True</span></code> compiles them right away.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>model</strong> – The class to wrap.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A model wrapping the class.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">model</span></code> is not a class.</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyAlgorithm</span><span class="p">:</span>
+    <span class="n">a</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Argument</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.module">
+<span class="sig-name descname"><span class="pre">module</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cls</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><span class="pre">_ModuleT</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><span class="pre">_ModuleT</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.module" title="Link to this definition">¶</a></dt>
+<dd><p>Mark <code class="docutils literal notranslate"><span class="pre">cls</span></code> as a reusable Operator Module that models can mix in.</p>
+<p>A class decorated with <code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code> behaves like a Ruby <code class="docutils literal notranslate"><span class="pre">module</span></code>: it
+groups metaheuristic operators — <code class="docutils literal notranslate"><span class="pre">cm.precompile</span></code> / <code class="docutils literal notranslate"><span class="pre">cm.vectorize</span></code> /
+<code class="docutils literal notranslate"><span class="pre">cm.reduce</span></code> kernels, plain helper methods and <code class="docutils literal notranslate"><span class="pre">cm.Argument</span></code> /
+<code class="docutils literal notranslate"><span class="pre">cm.Variable</span></code> / <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> fields — so several <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code>
+models can inherit the same behavior. Note that <code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code> returns a
+<strong>class</strong>, not a Python module.</p>
+<p>The decorator keeps the class identity and materializes its
+<code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> annotations, so a constant is reachable (<code class="docutils literal notranslate"><span class="pre">MyOps.P</span></code>) even
+before any model includes the mixin. Mixin application is ordinary
+inheritance; name collisions resolve through the normal MRO, with the
+leftmost base winning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cls</strong> – The Operator Module class to mark.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The same class, with its <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> fields materialized.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">cls</span></code> is not a class (for example a <code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code>
+    model instance, which is not reusable as a mixin).</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">module</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Selection</span><span class="p">:</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Constant</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">]</span>
+
+    <span class="nd">@cm</span><span class="o">.</span><span class="n">vectorize</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Array</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Scalar</span><span class="p">,</span> <span class="n">hi</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Scalar</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">lo</span><span class="p">),</span> <span class="n">hi</span><span class="p">)</span>
+
+<span class="nd">@cm</span><span class="o">.</span><span class="n">template</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GA</span><span class="p">(</span><span class="n">Selection</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="o">...</span>  <span class="c1"># can use self.pressure and self.clamp(...)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.vectorized_target">
+<span class="sig-name descname"><span class="pre">vectorized_target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.target.Target" title="cmenpy.hints.protocol.target.Target"><span class="pre">Target</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.VectorizedTarget" title="cmenpy.target.VectorizedTarget"><span class="pre">VectorizedTarget</span></a></span></span><a class="headerlink" href="#cmenpy.vectorized_target" title="Link to this definition">¶</a></dt>
+<dd><p>Declare <code class="docutils literal notranslate"><span class="pre">target</span></code> as able to evaluate a whole <code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">ndim)</span></code> block.</p>
+<p>The wrapped callable receives a 2-D array and must return one value per
+row, so <code class="docutils literal notranslate"><span class="pre">np.sum(x**2,</span> <span class="pre">axis=1)</span></code> replaces a per-row comprehension. The
+result is identical to the row-by-row evaluation, only dispatched once.</p>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">sphere</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>           <span class="c1"># x: (pop, ndim) -&gt; (pop,)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">vectorized_target</span><span class="p">(</span><span class="n">sphere</span><span class="p">),</span> <span class="n">bounds</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">40</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+<section id="custom-metrics">
+<h2>Custom metrics<a class="headerlink" href="#custom-metrics" title="Link to this heading">¶</a></h2>
+<p>What <code class="docutils literal notranslate"><span class="pre">cm.Tracker(metrics=...)</span></code> records beyond the built-in columns.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.metrics">
+<span class="sig-name descname"><span class="pre">metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">_ClassT</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">_ClassT</span></span></span><a class="headerlink" href="#cmenpy.metrics" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">mixins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">_ClassT</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">_ClassT</span><span class="p"><span class="pre">]</span></span></span></span></dt>
+<dd><p>Declare a class of custom metrics for <code class="docutils literal notranslate"><span class="pre">cm.Tracker(metrics=...)</span></code>.</p>
+<p>Methods marked with <code class="docutils literal notranslate"><span class="pre">cm.metric</span></code> become data columns and methods marked
+with a hook fill <code class="docutils literal notranslate"><span class="pre">tracker.events</span></code>; <code class="docutils literal notranslate"><span class="pre">cm.Record</span></code> fields are columns
+filled by <code class="docutils literal notranslate"><span class="pre">ctx.record</span></code>. Fields are declared and bound as in
+<code class="docutils literal notranslate"><span class="pre">cm.template</span></code>. An optional <code class="docutils literal notranslate"><span class="pre">initialize(self,</span> <span class="pre">state)</span></code> runs at the start
+of each run, before any evaluation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>*mixins</strong> – <code class="docutils literal notranslate"><span class="pre">cm.module</span></code> classes to include. A single class that is not
+one is the class being declared (<code class="docutils literal notranslate"><span class="pre">&#64;cm.metrics</span></code>).</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The metrics class, or a decorator.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If a mixin is not a <code class="docutils literal notranslate"><span class="pre">cm.module</span></code> class, or a name is not
+    allowed for a column or hook.</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">metrics</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">DiversityMetrics</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMetrics</span><span class="p">:</span>
+    <span class="n">mu_f</span><span class="p">:</span> <span class="n">cm</span><span class="o">.</span><span class="n">Record</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+
+    <span class="nd">@cm</span><span class="o">.</span><span class="n">metric</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">gap</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">abs</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">best</span><span class="p">)</span>
+
+<span class="n">tracker</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">Tracker</span><span class="p">(</span><span class="n">metrics</span><span class="o">=</span><span class="n">MyMetrics</span><span class="p">())</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.metric">
+<span class="sig-name descname"><span class="pre">metric</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">_MethodT</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">_MethodT</span></span></span><a class="headerlink" href="#cmenpy.metric" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">metric</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">per_objective</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span></span></span></dt>
+<dd><p>Record a method of a metrics class as a data column.</p>
+<p>The method receives a <code class="docutils literal notranslate"><span class="pre">cm.history.State</span></code> at every kept boundary and
+returns a number.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>method</strong> – The method, when used as <code class="docutils literal notranslate"><span class="pre">&#64;cm.metric</span></code>.</p></li>
+<li><p><strong>per_objective</strong> – The method returns one value per objective.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The method, or a decorator when called with options only.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If the method is already a metric or a hook.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.on_improve">
+<span class="sig-name descname"><span class="pre">on_improve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">_MethodT</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">_MethodT</span></span></span><a class="headerlink" href="#cmenpy.on_improve" title="Link to this definition">¶</a></dt>
+<dd><p>Call the method after a block that improves the best or changes the front.</p>
+<p>A hook receives a <code class="docutils literal notranslate"><span class="pre">cm.history.Event</span></code> and returns a number to store in
+<code class="docutils literal notranslate"><span class="pre">tracker.events</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>method</strong> – A method of a metrics class.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The method.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If the method is already a metric or a hook.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.on_nfe">
+<span class="sig-name descname"><span class="pre">on_nfe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.on_nfe" title="Link to this definition">¶</a></dt>
+<dd><p>Call the method once, after the block that holds evaluation <code class="docutils literal notranslate"><span class="pre">n</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>n</strong> – The evaluation count, 1 or more.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The decorator of a hook; see <code class="docutils literal notranslate"><span class="pre">on_improve</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n</span></code> is not an integer.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">n</span></code> is below 1.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.on_target">
+<span class="sig-name descname"><span class="pre">on_target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">_MethodT</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.on_target" title="Link to this definition">¶</a></dt>
+<dd><p>Call the method once, when a solution first reaches the target.</p>
+<p>A solution reaches it when every objective is at least as good as its
+value, following the <code class="docutils literal notranslate"><span class="pre">sense</span></code> of the run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>*values</strong> – One value per objective; <code class="docutils literal notranslate"><span class="pre">solve</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
+otherwise.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The decorator of a hook; see <code class="docutils literal notranslate"><span class="pre">on_improve</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="run-files">
+<h2>Run files<a class="headerlink" href="#run-files" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.history.load">
+<span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.history.Run" title="cmenpy.history.storage.Run"><span class="pre">Run</span></a></span></span><a class="headerlink" href="#cmenpy.history.load" title="Link to this definition">¶</a></dt>
+<dd><p>Read a history written by a <code class="docutils literal notranslate"><span class="pre">Tracker</span></code> from an open file.</p>
+<p>The format is told from the content, so a file’s name plays no part. A
+jsonl or csv file of a run still going holds its rows, but no trace, events
+or front yet.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file</strong> – An open file, text or binary, read from its current position.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The run.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ImportError" title="(in Python v3.15)"><strong>ImportError</strong></a> – If the content is HDF5 and h5py is not installed.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">file</span></code> is not an open file, such as a path.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the content is not a run history, or is cut short.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="search-spaces">
+<h2>Search spaces<a class="headerlink" href="#search-spaces" title="Link to this heading">¶</a></h2>
+<p>Combinatorial spaces for <code class="docutils literal notranslate"><span class="pre">solve(space=...)</span></code>; see
+<a class="reference internal" href="../../spaces/"><span class="std std-doc">Combinatorial problems</span></a>.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.permutations">
+<span class="sig-name descname"><span class="pre">permutations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Permutations" title="cmenpy.decoder.Permutations"><span class="pre">Permutations</span></a></span></span><a class="headerlink" href="#cmenpy.permutations" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of orderings of <code class="docutils literal notranslate"><span class="pre">n</span></code> items. See <code class="docutils literal notranslate"><span class="pre">Permutations</span></code>.</p>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">space</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">permutations</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cities</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"native"</span><span class="p">)</span>
+<span class="n">best</span><span class="p">,</span> <span class="n">tour</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+    <span class="n">length</span><span class="p">,</span> <span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">40</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.binaries">
+<span class="sig-name descname"><span class="pre">binaries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Binaries" title="cmenpy.decoder.Binaries"><span class="pre">Binaries</span></a></span></span><a class="headerlink" href="#cmenpy.binaries" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of vectors of <code class="docutils literal notranslate"><span class="pre">n</span></code> bits. See <code class="docutils literal notranslate"><span class="pre">Binaries</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.integers">
+<span class="sig-name descname"><span class="pre">integers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">low</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">up</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Integers" title="cmenpy.decoder.Integers"><span class="pre">Integers</span></a></span></span><a class="headerlink" href="#cmenpy.integers" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of integer vectors. See <code class="docutils literal notranslate"><span class="pre">Integers</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.floats">
+<span class="sig-name descname"><span class="pre">floats</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">low</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">up</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Floats" title="cmenpy.decoder.Floats"><span class="pre">Floats</span></a></span></span><a class="headerlink" href="#cmenpy.floats" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of real vectors between <code class="docutils literal notranslate"><span class="pre">low</span></code> and <code class="docutils literal notranslate"><span class="pre">up</span></code>. See <code class="docutils literal notranslate"><span class="pre">Floats</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.categories">
+<span class="sig-name descname"><span class="pre">categories</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">choices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Categories" title="cmenpy.decoder.Categories"><span class="pre">Categories</span></a></span></span><a class="headerlink" href="#cmenpy.categories" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of vectors whose entries are picked from <code class="docutils literal notranslate"><span class="pre">choices</span></code>.</p>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">optimizer</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">categories</span><span class="p">(</span><span class="s2">"sgd"</span><span class="p">,</span> <span class="s2">"adam"</span><span class="p">,</span> <span class="s2">"rmsprop"</span><span class="p">,</span> <span class="n">n_vars</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.strings">
+<span class="sig-name descname"><span class="pre">strings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">choices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Categories" title="cmenpy.decoder.Categories"><span class="pre">Categories</span></a></span></span><a class="headerlink" href="#cmenpy.strings" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of vectors whose entries are picked from <code class="docutils literal notranslate"><span class="pre">str</span></code> choices.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If a choice is not a <code class="docutils literal notranslate"><span class="pre">str</span></code>. Use <code class="docutils literal notranslate"><span class="pre">categories</span></code> for other values.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.booleans">
+<span class="sig-name descname"><span class="pre">booleans</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Booleans" title="cmenpy.decoder.Booleans"><span class="pre">Booleans</span></a></span></span><a class="headerlink" href="#cmenpy.booleans" title="Link to this definition">¶</a></dt>
+<dd><p>Declare a space of vectors of <code class="docutils literal notranslate"><span class="pre">n</span></code> booleans. See <code class="docutils literal notranslate"><span class="pre">Booleans</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.tours">
+<span class="sig-name descname"><span class="pre">tours</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dist</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Tours" title="cmenpy.decoder.problems.Tours"><span class="pre">Tours</span></a></span></span><a class="headerlink" href="#cmenpy.tours" title="Link to this definition">¶</a></dt>
+<dd><p>Declare the tours of the cities of <code class="docutils literal notranslate"><span class="pre">dist</span></code>. See <code class="docutils literal notranslate"><span class="pre">Tours</span></code>.</p>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">space</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">tours</span><span class="p">(</span><span class="n">dist</span><span class="p">)</span>
+<span class="n">best</span><span class="p">,</span> <span class="n">tour</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">40</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.knapsack">
+<span class="sig-name descname"><span class="pre">knapsack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Knapsack" title="cmenpy.decoder.problems.Knapsack"><span class="pre">Knapsack</span></a></span></span><a class="headerlink" href="#cmenpy.knapsack" title="Link to this definition">¶</a></dt>
+<dd><p>Declare the subsets of items that fit within <code class="docutils literal notranslate"><span class="pre">capacity</span></code>. See <code class="docutils literal notranslate"><span class="pre">Knapsack</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.choose">
+<span class="sig-name descname"><span class="pre">choose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'keys'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'native'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'keys'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Choose" title="cmenpy.decoder.problems.Choose"><span class="pre">Choose</span></a></span></span><a class="headerlink" href="#cmenpy.choose" title="Link to this definition">¶</a></dt>
+<dd><p>Declare the choices of <code class="docutils literal notranslate"><span class="pre">k</span></code> items out of <code class="docutils literal notranslate"><span class="pre">n</span></code>. See <code class="docutils literal notranslate"><span class="pre">Choose</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.decoder.tour.improve_tours">
+<span class="sig-name descname"><span class="pre">improve_tours</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tours</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dist</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetric</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">float64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.decoder.tour.improve_tours" title="Link to this definition">¶</a></dt>
+<dd><p>Run the 2-opt and Or-opt local search on a block of tours.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tours</strong> – <code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">n)</span></code> block of tours, each a permutation of <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">..</span> <span class="pre">n-1</span></code>.
+A single tour is accepted as a <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">n)</span></code> block.</p></li>
+<li><p><strong>dist</strong> – <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">n)</span></code> distance matrix, symmetric or not. <code class="docutils literal notranslate"><span class="pre">inf</span></code> marks a
+forbidden edge.</p></li>
+<li><p><strong>near</strong> – <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">k)</span></code> nearest neighbours, from <code class="docutils literal notranslate"><span class="pre">neighbours</span></code>. The default
+uses the 10 nearest cities of each city.</p></li>
+<li><p><strong>symmetric</strong> – <code class="docutils literal notranslate"><span class="pre">np.array_equal(dist,</span> <span class="pre">dist.T)</span></code>, to compute it once when
+calling repeatedly. The default computes it. A wrong <code class="docutils literal notranslate"><span class="pre">True</span></code> can
+keep the search from ending.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A <code class="docutils literal notranslate"><span class="pre">(pop,</span> <span class="pre">n)</span></code> float block of locally optimal tours. The input is not
+changed. Each tour is no longer than the one it came from.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">dist</span></code> is not square or holds NaN, or a row of
+    <code class="docutils literal notranslate"><span class="pre">tours</span></code> is not a permutation of <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">..</span> <span class="pre">n-1</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.decoder.tour.neighbours">
+<span class="sig-name descname"><span class="pre">neighbours</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dist</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.decoder.tour.neighbours" title="Link to this definition">¶</a></dt>
+<dd><p>Return the <code class="docutils literal notranslate"><span class="pre">k</span></code> nearest other cities of every city.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dist</strong> – <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">n)</span></code> distance matrix.</p></li>
+<li><p><strong>k</strong> – Number of neighbours per city. It is capped at <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">min(k,</span> <span class="pre">n</span> <span class="pre">-</span> <span class="pre">1))</span></code> int64 array. Row <code class="docutils literal notranslate"><span class="pre">i</span></code> lists the neighbours
+of city <code class="docutils literal notranslate"><span class="pre">i</span></code>, nearest first.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="multiobjective">
+<h2>Multiobjective<a class="headerlink" href="#multiobjective" title="Link to this heading">¶</a></h2>
+<p>Pareto dominance, sorting and crowding over <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">m)</span></code> objective matrices,
+with <code class="docutils literal notranslate"><span class="pre">sense</span></code> per objective. Module: <code class="docutils literal notranslate"><span class="pre">cmenpy.multiobjective</span></code>.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.multiobjective.dominates">
+<span class="sig-name descname"><span class="pre">dominates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.bool" title="(in NumPy v2.5)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.multiobjective.dominates" title="Link to this definition">¶</a></dt>
+<dd><p>Tell whether <code class="docutils literal notranslate"><span class="pre">a</span></code> Pareto-dominates <code class="docutils literal notranslate"><span class="pre">b</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">a</span></code> dominates <code class="docutils literal notranslate"><span class="pre">b</span></code> when it is at least as good in every objective and
+strictly better in at least one. The last axis holds the objectives; the
+leading axes broadcast, so a full table comes from <code class="docutils literal notranslate"><span class="pre">F[:,</span> <span class="pre">None]</span></code> against
+<code class="docutils literal notranslate"><span class="pre">F[None,</span> <span class="pre">:]</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>a</strong> – Objective vector <code class="docutils literal notranslate"><span class="pre">(m,)</span></code>, or a broadcastable stack of them.</p></li>
+<li><p><strong>b</strong> – Objective vector <code class="docutils literal notranslate"><span class="pre">(m,)</span></code>, or a broadcastable stack of them.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> for every objective, or one word each.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A plain <code class="docutils literal notranslate"><span class="pre">bool</span></code> when both inputs are single vectors, otherwise a
+boolean array with the broadcast leading shape.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> does not match the number of objectives.</p>
+</dd>
+</dl>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dominates</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]))</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.multiobjective.non_dominated">
+<span class="sig-name descname"><span class="pre">non_dominated</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">F</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.multiobjective.non_dominated" title="Link to this definition">¶</a></dt>
+<dd><p>Return the indices of the rows that no other row dominates.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>F</strong> – Objective matrix of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">m)</span></code>.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> for every objective, or one word each.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Ascending indices of the non-dominated rows. Rows with NaN are excluded.
+Duplicate points all survive, because none dominates another.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">F</span></code> is not 2-D or <code class="docutils literal notranslate"><span class="pre">sense</span></code> does not match <code class="docutils literal notranslate"><span class="pre">m</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.multiobjective.non_dominated_sort">
+<span class="sig-name descname"><span class="pre">non_dominated_sort</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">F</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.multiobjective.non_dominated_sort" title="Link to this definition">¶</a></dt>
+<dd><p>Rank every row by Pareto front, peeling the fronts off one at a time.</p>
+<p>Front 0 is the non-dominated set, front 1 is what becomes non-dominated
+once front 0 is removed, and so on. Rows with NaN are ranked behind every
+clean row, so their rank is the number of clean fronts (at least 1).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>F</strong> – Objective matrix of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">m)</span></code>.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> for every objective, or one word each.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Front rank per row, as an integer array of shape <code class="docutils literal notranslate"><span class="pre">(n,)</span></code>. <code class="docutils literal notranslate"><span class="pre">0</span></code> is the
+best front.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">F</span></code> is not 2-D or <code class="docutils literal notranslate"><span class="pre">sense</span></code> does not match <code class="docutils literal notranslate"><span class="pre">m</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.multiobjective.crowding_distance">
+<span class="sig-name descname"><span class="pre">crowding_distance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">F</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">float64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.multiobjective.crowding_distance" title="Link to this definition">¶</a></dt>
+<dd><p>Measure how isolated each row is along the front (NSGA-II crowding).</p>
+<p>For every objective the rows are sorted, and each interior row gains the
+normalized gap between its two neighbours. The extreme row of each
+objective gets <code class="docutils literal notranslate"><span class="pre">inf</span></code> so it is always kept. An objective whose range is
+zero adds nothing and gives no <code class="docutils literal notranslate"><span class="pre">inf</span></code>, so identical points score zero.</p>
+<p>Infinite values do not set the scale: the range is taken over the finite
+values, infinities are clipped to it before the gaps are measured, and the
+extreme finite rows get <code class="docutils literal notranslate"><span class="pre">inf</span></code> as well as the two sorted ends.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>F</strong> – Objective matrix of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">m)</span></code>, without NaN.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Distance per row, shape <code class="docutils literal notranslate"><span class="pre">(n,)</span></code>. Larger means less crowded.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">F</span></code> is not 2-D.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="kernel-decorators">
+<h2>Kernel decorators<a class="headerlink" href="#kernel-decorators" title="Link to this heading">¶</a></h2>
+<p>Numba kernel decorators, re-exported at the top level, so <code class="docutils literal notranslate"><span class="pre">cmenpy.precompile</span></code>
+and <code class="docutils literal notranslate"><span class="pre">cmenpy.compile.precompile</span></code> are the same object.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.precompile">
+<span class="sig-name descname"><span class="pre">precompile</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fastmath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parallel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="headerlink" href="#cmenpy.precompile" title="Link to this definition">¶</a></dt>
+<dd><p>Precompile a static method with <code class="docutils literal notranslate"><span class="pre">numba.njit</span></code>.</p>
+<p>Specs can be passed positionally (<code class="docutils literal notranslate"><span class="pre">cm.Array</span></code>, <code class="docutils literal notranslate"><span class="pre">cm.Array[float,</span> <span class="pre">2]</span></code>) or
+declared as annotations in the decorated function:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">precompile</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">hunt</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="s2">"Array[float, 2]"</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">fastmath</span></code> and <code class="docutils literal notranslate"><span class="pre">parallel</span></code> map to the <code class="docutils literal notranslate"><span class="pre">numba.njit</span></code> options of the
+same name (<code class="docutils literal notranslate"><span class="pre">parallel</span></code> also needs <code class="docutils literal notranslate"><span class="pre">numba.prange</span></code> in the body). A model
+can also enable them for every kernel at instantiation. Any other numba
+option (<code class="docutils literal notranslate"><span class="pre">cache=True</span></code>, <code class="docutils literal notranslate"><span class="pre">boundscheck=False</span></code>, …) is forwarded through
+keyword arguments. Pass <code class="docutils literal notranslate"><span class="pre">numba=False</span></code> to force this kernel to run as
+plain Python even when numba is available.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.vectorize">
+<span class="sig-name descname"><span class="pre">vectorize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fastmath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parallel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="headerlink" href="#cmenpy.vectorize" title="Link to this definition">¶</a></dt>
+<dd><p>Vectorize a static method, optionally precompiling it.</p>
+<p>Specs can be passed positionally (<code class="docutils literal notranslate"><span class="pre">cm.Array</span></code>, <code class="docutils literal notranslate"><span class="pre">cm.Scalar[float,</span> <span class="pre">[...]]</span></code>)
+or declared as annotations in the decorated function:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">vectorize</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">affine</span><span class="p">(</span><span class="n">r</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="s2">"Scalar[float]"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Scalar[float]"</span><span class="p">:</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>Precompilation needs a full signature because numba requires the return
+type. <code class="docutils literal notranslate"><span class="pre">fastmath</span></code> and <code class="docutils literal notranslate"><span class="pre">parallel</span></code> can be forced on the kernel, and a model
+can also provide them for every kernel at instantiation. Any other option is
+forwarded as a keyword. Pass <code class="docutils literal notranslate"><span class="pre">numba=False</span></code> to run the kernel elementwise
+with <code class="docutils literal notranslate"><span class="pre">numpy.vectorize</span></code> instead of compiling it.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.reduce">
+<span class="sig-name descname"><span class="pre">reduce</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signatures</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layout</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">fastmath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parallel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="headerlink" href="#cmenpy.reduce" title="Link to this definition">¶</a></dt>
+<dd><p>Build a generalized ufunc (<code class="docutils literal notranslate"><span class="pre">numba.guvectorize</span></code>) static method.</p>
+<p>Three additive forms are supported:</p>
+<ul>
+<li><p>Legacy numba style: a list of core type specs plus a layout, e.g.
+<code class="docutils literal notranslate"><span class="pre">[cm.Array[float,</span> <span class="pre">1],</span> <span class="pre">cm.Scalar[float],</span> <span class="pre">cm.Array[float,</span> <span class="pre">1]]</span></code> with
+<code class="docutils literal notranslate"><span class="pre">&quot;(n),()-&gt;(n)&quot;</span></code>.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">Contract</span></code> marker, which encodes the core types and layout:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="n">Contract</span><span class="p">[[</span><span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m,n"</span><span class="p">],</span>
+                           <span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"n,k"</span><span class="p">]],</span>
+                          <span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m,k"</span><span class="p">]])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">out</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+</li>
+<li><p>Fully typed annotations, with the layout inferred (the last parameter is
+the output):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@cm</span><span class="o">.</span><span class="n">reduce</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">matmul</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="s2">"Array[float, 'm,n']"</span><span class="p">,</span>
+           <span class="n">b</span><span class="p">:</span> <span class="s2">"Array[float, 'n,k']"</span><span class="p">,</span>
+           <span class="n">out</span><span class="p">:</span> <span class="s2">"Array[float, 'm,k']"</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">fastmath</span></code> maps to the numba option and <code class="docutils literal notranslate"><span class="pre">parallel</span></code> sets
+<code class="docutils literal notranslate"><span class="pre">target=&quot;parallel&quot;</span></code>; any other option is forwarded as a keyword. A model
+can also provide <code class="docutils literal notranslate"><span class="pre">fastmath</span></code>/<code class="docutils literal notranslate"><span class="pre">parallel</span></code>/<code class="docutils literal notranslate"><span class="pre">cache</span></code> at instantiation.
+Pass <code class="docutils literal notranslate"><span class="pre">numba=False</span></code> (here or on the model) to run the kernel as a
+pure-Python layout-driven loop instead of a compiled gufunc.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.jit">
+<span class="sig-name descname"><span class="pre">jit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fastmath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parallel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="headerlink" href="#cmenpy.jit" title="Link to this definition">¶</a></dt>
+<dd><p>Deprecated alias of <code class="docutils literal notranslate"><span class="pre">precompile</span></code>.</p>
+</dd></dl>
+
+</section>
+<section id="signature-markers">
+<h2>Signature markers<a class="headerlink" href="#signature-markers" title="Link to this heading">¶</a></h2>
+<p>Typing markers that appear in kernel signatures: the <code class="docutils literal notranslate"><span class="pre">Array</span></code>/<code class="docutils literal notranslate"><span class="pre">Scalar</span></code> spec
+markers and the <code class="docutils literal notranslate"><span class="pre">Contract</span></code> signature marker for <code class="docutils literal notranslate"><span class="pre">reduce</span></code>.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="cmenpy.Array">
+<span class="sig-name descname"><span class="pre">Array</span></span><a class="headerlink" href="#cmenpy.Array" title="Link to this definition">¶</a></dt>
+<dd><p>Marker describing how an array parameter is cast and typed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ndim</span></code> can be an integer (the rank) or a string of comma-separated
+dimension labels (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;m,n&quot;</span></code>) used by generalized ufuncs.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="cmenpy.Scalar">
+<span class="sig-name descname"><span class="pre">Scalar</span></span><a class="headerlink" href="#cmenpy.Scalar" title="Link to this definition">¶</a></dt>
+<dd><p>Marker describing how a scalar parameter is cast and typed.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="cmenpy.Contract">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Contract</span></span><a class="headerlink" href="#cmenpy.Contract" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Signature marker for <code class="docutils literal notranslate"><span class="pre">reduce</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">Contract[[...],</span> <span class="pre">out]</span></code>.</p>
+<p>Each input/output is a cast spec (<code class="docutils literal notranslate"><span class="pre">Array</span></code> / <code class="docutils literal notranslate"><span class="pre">Scalar</span></code>) or a plain dtype.
+A plain dtype is shorthand for <code class="docutils literal notranslate"><span class="pre">Array[dtype,</span> <span class="pre">&quot;n&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">...</span></code> is a scalar of
+default <code class="docutils literal notranslate"><span class="pre">float</span></code> dtype. <code class="docutils literal notranslate"><span class="pre">Array[dtype]</span></code> is a whole-array argument with a
+private dimension, and <code class="docutils literal notranslate"><span class="pre">Array[dtype,</span> <span class="pre">&quot;m,n&quot;]</span></code> names its dimensions:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Contract</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span>          <span class="c1"># (n),(n),(),(),()-&gt;(n)</span>
+<span class="n">Contract</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">]],</span> <span class="nb">float</span><span class="p">]</span>                   <span class="c1"># (n),(k)-&gt;(n)</span>
+<span class="n">Contract</span><span class="p">[[</span><span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m,n"</span><span class="p">],</span> <span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"n,k"</span><span class="p">]],</span>
+         <span class="n">Array</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="s2">"m,k"</span><span class="p">]]</span>                            <span class="c1"># (m,n),(n,k)-&gt;(m,k)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+<section id="builders-and-factories">
+<h2>Builders and factories<a class="headerlink" href="#builders-and-factories" title="Link to this heading">¶</a></h2>
+<p>The helpers that turn a declaration into a runnable model, and the small
+factories for bounds and buffers.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.model.declare_from_func">
+<span class="sig-name descname"><span class="pre">declare_from_func</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.model.optimizer.functions.AlgorithmFunction" title="cmenpy.model.optimizer.functions.protocols.AlgorithmFunction"><span class="pre">AlgorithmFunction</span></a></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.model.optimizer.FunctionOptimizerModel" title="cmenpy.model.optimizer.functions.FunctionOptimizerModel"><span class="pre">FunctionOptimizerModel</span></a></span></span><a class="headerlink" href="#cmenpy.model.declare_from_func" title="Link to this definition">¶</a></dt>
+<dd><p>Bind <code class="docutils literal notranslate"><span class="pre">func</span></code> to a fresh <code class="docutils literal notranslate"><span class="pre">FunctionOptimizerModel</span></code> built from <code class="docutils literal notranslate"><span class="pre">kwargs</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>func</strong> – The <code class="docutils literal notranslate"><span class="pre">(args,</span> <span class="pre">epoch,</span> <span class="pre">ctx)</span> <span class="pre">-&gt;</span> <span class="pre">None</span></code> algorithm function.</p></li>
+<li><p><strong>kwargs</strong> – <code class="docutils literal notranslate"><span class="pre">name=cm.Argument[...]</span></code> field declarations.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The model wrapping <code class="docutils literal notranslate"><span class="pre">func</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If any field is a <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code>. Constants are a
+    class-style feature (<code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> / <code class="docutils literal notranslate"><span class="pre">&#64;cm.module</span></code>) and are
+    never constructor-bound, so they have no meaning in the function
+    style.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.model.declare_from_class">
+<span class="sig-name descname"><span class="pre">declare_from_class</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cls</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.model.optimizer.ModelProtocol" title="cmenpy.model.optimizer.template.protocols.ModelProtocol"><span class="pre">ModelProtocol</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.model.optimizer.TemplateOptimizerModel" title="cmenpy.model.optimizer.template.TemplateOptimizerModel"><span class="pre">TemplateOptimizerModel</span></a></span></span><a class="headerlink" href="#cmenpy.model.declare_from_class" title="Link to this definition">¶</a></dt>
+<dd><p>Wrap <code class="docutils literal notranslate"><span class="pre">cls</span></code> in a <code class="docutils literal notranslate"><span class="pre">TemplateOptimizerModel</span></code> with a dynamic <code class="docutils literal notranslate"><span class="pre">__init__</span></code>.</p>
+<p>The generated <code class="docutils literal notranslate"><span class="pre">__init__</span></code> extracts the compile options (<code class="docutils literal notranslate"><span class="pre">numba</span></code>/
+<code class="docutils literal notranslate"><span class="pre">parallel</span></code>/<code class="docutils literal notranslate"><span class="pre">fastmath</span></code>/<code class="docutils literal notranslate"><span class="pre">cache</span></code>), reads the class type hints
+(<code class="docutils literal notranslate"><span class="pre">Annotated</span></code> metadata carries ranges and defaults), validates the
+arguments and stores them as instance attributes before delegating to
+the original <code class="docutils literal notranslate"><span class="pre">__init__</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">numba</span></code> controls whether the class kernels are compiled: <code class="docutils literal notranslate"><span class="pre">False</span></code> runs
+them as pure Python/NumPy, <code class="docutils literal notranslate"><span class="pre">True</span></code> demands compilation (<code class="docutils literal notranslate"><span class="pre">ImportError</span></code>
+without numba), and leaving it out compiles when numba is available.
+<code class="docutils literal notranslate"><span class="pre">prepare</span></code> forces compilation at construction: <code class="docutils literal notranslate"><span class="pre">prepare=True</span></code> compiles
+(or reports) every kernel during <code class="docutils literal notranslate"><span class="pre">__init__</span></code> — the equivalent of calling
+<code class="docutils literal notranslate"><span class="pre">model.prepare()</span></code> immediately — while <code class="docutils literal notranslate"><span class="pre">prepare=False</span></code> (the default)
+keeps compilation lazy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> fields are materialized as read-only class descriptors by
+<code class="docutils literal notranslate"><span class="pre">install_constants</span></code> and skipped by the generated <code class="docutils literal notranslate"><span class="pre">__init__</span></code>: they are
+never constructor-bound, so passing one raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cls</strong> – The class to wrap; must define <code class="docutils literal notranslate"><span class="pre">initialize</span></code> and <code class="docutils literal notranslate"><span class="pre">evolve</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The model wrapping <code class="docutils literal notranslate"><span class="pre">cls</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If a <code class="docutils literal notranslate"><span class="pre">cm.Constant</span></code> field is passed to the constructor.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.model.optimizer.base.build_context_manager">
+<span class="sig-name descname"><span class="pre">build_context_manager</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.target.Target" title="cmenpy.hints.protocol.target.Target"><span class="pre">Target</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.Bounds" title="cmenpy.bounds.Bounds"><span class="pre">Bounds</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.hints.primitives.ScalarType" title="cmenpy.hints.primitives.ScalarType"><span class="pre">ScalarType</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.hints.primitives.ScalarType" title="cmenpy.hints.primitives.ScalarType"><span class="pre">ScalarType</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">pop_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">pop_range</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">debug</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Sequence" title="(in Python v3.15)"><span class="pre">Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.BaseDecoder" title="cmenpy.decoder.BaseDecoder"><span class="pre">BaseDecoder</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">terminator</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.BaseTerminator" title="cmenpy.terminator.BaseTerminator"><span class="pre">BaseTerminator</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.EpochRecord" title="cmenpy.terminator.EpochRecord"><span class="pre">EpochRecord</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">history</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.Tracker" title="cmenpy.history.recorder.Tracker"><span class="pre">Tracker</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arguments</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><span class="pre">Callable</span></a><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Mapping" title="(in Python v3.15)"><span class="pre">Mapping</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compile_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Mapping" title="(in Python v3.15)"><span class="pre">Mapping</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.context.MainContextManager" title="cmenpy.context.MainContextManager"><span class="pre">MainContextManager</span></a></span></span><a class="headerlink" href="#cmenpy.model.optimizer.base.build_context_manager" title="Link to this definition">¶</a></dt>
+<dd><p>Validate the arguments of <code class="docutils literal notranslate"><span class="pre">solve</span></code> and build a <code class="docutils literal notranslate"><span class="pre">MainContextManager</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>f</strong> – The objective callable.</p></li>
+<li><p><strong>bounds</strong> – The search space (or bounds sequence).</p></li>
+<li><p><strong>epochs</strong> – Total number of epochs.</p></li>
+<li><p><strong>pop_size</strong> – Initial population size.</p></li>
+<li><p><strong>pop_range</strong> – <code class="docutils literal notranslate"><span class="pre">(min,</span> <span class="pre">max)</span></code> allowed population sizes.</p></li>
+<li><p><strong>seed</strong> – Random seed.</p></li>
+<li><p><strong>debug</strong> – Record per-epoch history.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>, or one of them per objective.</p></li>
+<li><p><strong>space</strong> – Decoder of a combinatorial space, instead of <code class="docutils literal notranslate"><span class="pre">bounds</span></code>.</p></li>
+<li><p><strong>terminator</strong> – Stopping criterion of the run.</p></li>
+<li><p><strong>callback</strong> – Called with each epoch record; a truthy return stops the run.</p></li>
+<li><p><strong>alias</strong> – Model name, stored in the run data.</p></li>
+<li><p><strong>history</strong> – What records the run; see <code class="docutils literal notranslate"><span class="pre">solve</span></code>.</p></li>
+<li><p><strong>arguments</strong> – Returns the bound model arguments, for the run data.</p></li>
+<li><p><strong>compile_options</strong> – Compile options of the model, for the run data.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The wired per-run resource holder.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">epochs</span></code> or <code class="docutils literal notranslate"><span class="pre">pop_size</span></code> is missing, not exactly one
+    of <code class="docutils literal notranslate"><span class="pre">bounds</span></code> and <code class="docutils literal notranslate"><span class="pre">space</span></code> is given, or <code class="docutils literal notranslate"><span class="pre">history</span></code> is not a
+    <code class="docutils literal notranslate"><span class="pre">Tracker</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#IndexError" title="(in Python v3.15)"><strong>IndexError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">pop_size</span></code> falls outside <code class="docutils literal notranslate"><span class="pre">pop_range</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> is invalid, or <code class="docutils literal notranslate"><span class="pre">terminator</span></code> needs a single
+    fitness in a multiobjective run.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.model.optimizer.base.normalize_sense">
+<span class="sig-name descname"><span class="pre">normalize_sense</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Sequence" title="(in Python v3.15)"><span class="pre">Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.model.optimizer.base.normalize_sense" title="Link to this definition">¶</a></dt>
+<dd><p>Turn the <code class="docutils literal notranslate"><span class="pre">sense</span></code> argument of <code class="docutils literal notranslate"><span class="pre">solve</span></code> into the sense of the run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>, or a sequence with one of them per
+objective.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The string for one objective, else a tuple with one entry each.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a word is not <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>, or a sequence
+    is empty.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.terminator.reject_fitness_terminators">
+<span class="sig-name descname"><span class="pre">reject_fitness_terminators</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">terminator</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../classes/#cmenpy.BaseTerminator" title="cmenpy.terminator.BaseTerminator"><span class="pre">BaseTerminator</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">objectives</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#cmenpy.terminator.reject_fitness_terminators" title="Link to this definition">¶</a></dt>
+<dd><p>Check that the fitness terminators of a run name an existing objective.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>terminator</strong> – The terminator of the run, possibly a composition.</p></li>
+<li><p><strong>objectives</strong> – Number of objectives of the run; <code class="docutils literal notranslate"><span class="pre">1</span></code> for a single one.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a <code class="docutils literal notranslate"><span class="pre">TargetFitness</span></code> names an objective the run does not
+    have, or, with several objectives, if it contains <code class="docutils literal notranslate"><span class="pre">SpreadFitness</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.bounds.create_bounds">
+<span class="sig-name descname"><span class="pre">create_bounds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.hints.primitives.ScalarType" title="cmenpy.hints.primitives.ScalarType"><span class="pre">ScalarType</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../classes/#cmenpy.hints.primitives.ScalarType" title="cmenpy.hints.primitives.ScalarType"><span class="pre">ScalarType</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="../classes/#cmenpy.Bounds" title="cmenpy.bounds.Bounds"><span class="pre">Bounds</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../classes/#cmenpy.Bounds" title="cmenpy.bounds.Bounds"><span class="pre">Bounds</span></a></span></span><a class="headerlink" href="#cmenpy.bounds.create_bounds" title="Link to this definition">¶</a></dt>
+<dd><p>Coerce <code class="docutils literal notranslate"><span class="pre">bounds</span></code> into a <code class="docutils literal notranslate"><span class="pre">Bounds</span></code>, passing instances through.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>bounds</strong> – Either an already-built <code class="docutils literal notranslate"><span class="pre">Bounds</span></code> or a sequence of
+<code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">up)</span></code> pairs.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A <code class="docutils literal notranslate"><span class="pre">Bounds</span></code> instance wrapping the input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.kernel.low.init_buffer">
+<span class="sig-name descname"><span class="pre">init_buffer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_pop</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">ndim</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.number" title="(in NumPy v2.5)"><span class="pre">number</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.kernel.low.init_buffer" title="Link to this definition">¶</a></dt>
+<dd><p>Allocate a <code class="docutils literal notranslate"><span class="pre">(n_pop,</span> <span class="pre">m</span> <span class="pre">+</span> <span class="pre">ndim)</span></code> buffer filled with <code class="docutils literal notranslate"><span class="pre">NaN</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_pop</strong> – Number of rows (population capacity).</p></li>
+<li><p><strong>ndim</strong> – Number of solution dimensions.</p></li>
+<li><p><strong>m</strong> – Number of objectives; the first <code class="docutils literal notranslate"><span class="pre">m</span></code> columns hold fitness.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The freshly allocated <code class="docutils literal notranslate"><span class="pre">NaN</span></code> buffer.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="introspection">
+<h2>Introspection<a class="headerlink" href="#introspection" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.compile.kernels">
+<span class="sig-name descname"><span class="pre">kernels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cls</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compile_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.compile.kernels" title="Link to this definition">¶</a></dt>
+<dd><p>Return the numba kernels declared on <code class="docutils literal notranslate"><span class="pre">cls</span></code> and its bases.</p>
+<p>Names are resolved through the MRO, so an operator mixin inherited by a
+<code class="docutils literal notranslate"><span class="pre">&#64;cm.template</span></code> model is reported too, and a subclass redefinition wins
+over the base entry.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.prepare">
+<span class="sig-name descname"><span class="pre">prepare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.prepare" title="Link to this definition">¶</a></dt>
+<dd><p>Force/report the precompilation of the kernels of a model or class.</p>
+</dd></dl>
+
+</section>
+<section id="casting">
+<h2>Casting<a class="headerlink" href="#casting" title="Link to this heading">¶</a></h2>
+<p>Explicit casting helper for population views and array-like values.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.cast">
+<span class="sig-name descname"><span class="pre">cast</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DTypeLike</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">layout</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'A'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'C'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'F'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'A'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="headerlink" href="#cmenpy.cast" title="Link to this definition">¶</a></dt>
+<dd><p>Cast a cmenpy view or array-like to an ndarray with a dtype and layout.</p>
+<p>Buffer views (<code class="docutils literal notranslate"><span class="pre">pop.X</span></code>/<code class="docutils literal notranslate"><span class="pre">pop.F</span></code>) are unwrapped through their explicit
+<code class="docutils literal notranslate"><span class="pre">to_numpy</span></code> conversion, so <code class="docutils literal notranslate"><span class="pre">cm.cast</span></code> never relies on NumPy’s implicit
+<code class="docutils literal notranslate"><span class="pre">__array__</span></code> cast.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>value</strong> – A cmenpy buffer view, an array, a list, or a scalar.</p></li>
+<li><p><strong>dtype</strong> – Target dtype; <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps the original one.</p></li>
+<li><p><strong>layout</strong> – Storage order for arrays. <code class="docutils literal notranslate"><span class="pre">&quot;A&quot;</span></code> (default) leaves the array as
+it is; <code class="docutils literal notranslate"><span class="pre">&quot;C&quot;</span></code>/<code class="docutils literal notranslate"><span class="pre">&quot;F&quot;</span></code> return a contiguous array, which is what a
+typed <code class="docutils literal notranslate"><span class="pre">cm.Array</span></code> kernel signature expects.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> (or a NumPy scalar when <code class="docutils literal notranslate"><span class="pre">value</span></code> is a scalar and a
+<code class="docutils literal notranslate"><span class="pre">dtype</span></code> is requested).</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pop</span><span class="o">.</span><span class="n">X</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+<span class="n">block</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pop</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"C"</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+<section id="comparators">
+<h2>Comparators<a class="headerlink" href="#comparators" title="Link to this heading">¶</a></h2>
+<p>Sense-aware fitness comparators used by selection operators.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.is_best">
+<span class="sig-name descname"><span class="pre">is_best</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ab</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.is_best" title="Link to this definition">¶</a></dt>
+<dd><p>Indices where the first element of the pair beats the second.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ab</strong> – A <code class="docutils literal notranslate"><span class="pre">(new,</span> <span class="pre">old)</span></code> pair of fitness arrays (or scalars) to compare.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>; selects the direction of
+“better”.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Integer indices where <code class="docutils literal notranslate"><span class="pre">new</span></code> is better than <code class="docutils literal notranslate"><span class="pre">old</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> is not a string, or the fitness has several
+    columns.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.is_worst">
+<span class="sig-name descname"><span class="pre">is_worst</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ab</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">NDArray</span><span class="p"><span class="pre">[</span></span><span class="pre">int64</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#cmenpy.is_worst" title="Link to this definition">¶</a></dt>
+<dd><p>Indices where the first element of the pair is worse than the second.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ab</strong> – A <code class="docutils literal notranslate"><span class="pre">(new,</span> <span class="pre">old)</span></code> pair of fitness arrays (or scalars) to compare.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>; selects the direction of
+“worse”.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Integer indices where <code class="docutils literal notranslate"><span class="pre">new</span></code> is worse than <code class="docutils literal notranslate"><span class="pre">old</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> is not a string, or the fitness has several
+    columns.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.best_index">
+<span class="sig-name descname"><span class="pre">best_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#cmenpy.best_index" title="Link to this definition">¶</a></dt>
+<dd><p>Index of the best value in <code class="docutils literal notranslate"><span class="pre">values</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>values</strong> – Fitness values to scan.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Index of the minimum (<code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code>) or maximum (<code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>) value.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> is not a string, or <code class="docutils literal notranslate"><span class="pre">values</span></code> has several
+    columns.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cmenpy.worst_index">
+<span class="sig-name descname"><span class="pre">worst_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sense</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'min'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'max'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'min'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#cmenpy.worst_index" title="Link to this definition">¶</a></dt>
+<dd><p>Index of the worst value in <code class="docutils literal notranslate"><span class="pre">values</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>values</strong> – Fitness values to scan.</p></li>
+<li><p><strong>sense</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Index of the maximum (<code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code>) or minimum (<code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>) value.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">sense</span></code> is not a string, or <code class="docutils literal notranslate"><span class="pre">values</span></code> has several
+    columns.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../">cmenpy</a></h1>
+
+
+
+<p class="blurb">Compute Metaheuristic Engine for Python</p>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search/" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../images/">Image examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarks/">Test functions</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../models/">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../population/">Population</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../target/">Target functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../runs/">Stopping a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history/">Record a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spaces/">Combinatorial problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../compile/">Numba kernels</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problems</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problems/">Choosing problems for metaheuristics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="../#symbol-index">Symbol index</a></li>
+</ul>
+</li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../roadmap/">Roadmap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changelog/">Changelog</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../">Documentation overview</a><ul>
+  <li><a href="../">API Reference</a><ul>
+      <li>Previous: <a href="../classes/" title="previous chapter">Classes</a></li>
+      <li>Next: <a href="../modules/" title="next chapter">Modules</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+  <h3>This Page</h3>
+  <ul class="this-page-menu">
+    <li>
+      <a href="https://github.com/ltsim/cmenpy/edit/main/docs/api/functions.md"
+         rel="nofollow"
+      >Edit on GitHub</a
+      >
+    </li>
+  </ul>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LTSIM.
+      
+      |
+      <a href="../../_sources/api/functions.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
